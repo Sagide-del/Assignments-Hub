@@ -1,3 +1,10 @@
+import { AiModule } from "../ai/ai.module";
+import { SchemeOfWorkService } from "./sow.service";
+import { TPADService } from "./tpad.service";
+import { TeacherProductivityAccess } from "./productivity-access.service";
+import { SowController } from "./sow.controller";
+import { TpadController } from "./tpad.controller";
+import { PdfService } from "../pdf/pdf.service";
 import { Module } from "@nestjs/common";
 import { PrismaModule } from "../prisma/prisma.module";
 import { TeacherPaymentsModule } from "../payments/payments.module";
@@ -6,9 +13,21 @@ import { TeacherSubscriptionController } from "./subscription.controller";
 import { TeacherSubscriptionService } from "./subscription.service";
 import { PaywallGuard } from "./paywall.guard";
 @Module({
-  imports: [PrismaModule, TeacherPaymentsModule],
-  controllers: [TeacherSubscriptionController, TeacherIntasendController],
-  providers: [TeacherSubscriptionService, PaywallGuard],
+  imports: [PrismaModule, TeacherPaymentsModule, AiModule],
+  controllers: [
+    TeacherSubscriptionController,
+    TeacherIntasendController,
+    SowController,
+    TpadController,
+  ],
+  providers: [
+    TeacherSubscriptionService,
+    PaywallGuard,
+    SchemeOfWorkService,
+    TPADService,
+    TeacherProductivityAccess,
+    PdfService,
+  ],
   exports: [TeacherSubscriptionService, PaywallGuard],
 })
 export class TeacherModule {}

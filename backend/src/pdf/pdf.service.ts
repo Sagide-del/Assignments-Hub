@@ -1,0 +1,99 @@
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import puppeteer from "puppeteer-core";
+import chromium from "@sparticuz/chromium";
+import * as Handlebars from "handlebars";
+import { readFile } from "fs/promises";
+import { join } from "path";
+import { validateWeeks } from "../teacher/sow.service";
+@Injectable()
+export class PdfService {
+  private busy = false;
+  constructor(private readonly config: ConfigService) {}
+  async sowHtml(scheme: any, teacher: any) {
+    const weeks = validateWeeks(scheme.weeks_json).map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([k, v]) => [
+          k,
+          Array.isArray(v) ? v.join("\n") : v,
+        ]),
+      ),
+    );
+    return this.html("scheme-of-work", {
+      ...scheme,
+      weeks,
+      teacher_name: teacher.name,
+      school_name: teacher.school?.name ?? "",
+      document_title: `Scheme of Work · ${scheme.subject}`,
+    });
+  }
+  async tpadHtml(portfolio: any, teacher: any, school: any) {
+    return this.html("tpad-portfolio", {
+      ...portfolio,
+      evidence: portfolio.evidence_json,
+      teacher_name: teacher.name,
+      school_name: school?.name ?? "",
+      document_title: "TPAD Portfolio",
+    });
+  }
+  private async html(name: "scheme-of-work" | "tpad-portfolio", data: any) {
+    const template = await readFile(
+      join(__dirname, "templates", name + ".hbs"),
+      "utf8",
+    );
+    const logo = await readFile(
+      join(__dirname, "../study-hub/assets/assignment-hub.png"),
+    );
+    return Handlebars.compile(template, { strict: true })({
+      ...data,
+      brand: "data:image/png;base64," + logo.toString("base64"),
+    });
+  }
+  async generateSoWPdf(scheme: any, teacher: any) {
+    return this.render(await this.sowHtml(scheme, teacher), true);
+  }
+  async generateTPADPdf(portfolio: any, teacher: any, school: any) {
+    return this.render(await this.tpadHtml(portfolio, teacher, school), false);
+  }
+  private async render(html: string, landscape: boolean) {
+    if (this.busy)
+      throw new ServiceUnavailableException(
+        "A teacher PDF is rendering. Retry shortly.",
+      );
+    this.busy = true;
+    let browser;
+    try {
+      browser = await puppeteer.launch({
+        executablePath:
+          this.config.get<string>("TEACHER_PDF_CHROMIUM_EXECUTABLE") ||
+          (await chromium.executablePath()),
+        args: chromium.args,
+        headless: true,
+        timeout: 30000,
+      });
+      const page = await browser.newPage();
+      await page.setJavaScriptEnabled(false);
+      await page.setRequestInterception(true);
+      page.on("request", (r) =>
+        r.url().startsWith("data:") ? r.continue() : r.abort(),
+      );
+      await page.setContent(html, { waitUntil: "load", timeout: 30000 });
+      return Buffer.from(
+        await page.pdf({
+          format: "A4",
+          landscape,
+          margin: { top: "14mm", bottom: "18mm", left: "12mm", right: "12mm" },
+          printBackground: true,
+          displayHeaderFooter: true,
+          headerTemplate: "<span></span>",
+          footerTemplate:
+            '<div style="font:8px Arial;width:100%;text-align:center;color:#53615b">Assignment Hub · Teacher workspace · Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+          timeout: 30000,
+        }),
+      );
+    } finally {
+      if (browser) await browser.close().catch(() => {});
+      this.busy = false;
+    }
+  }
+}
