@@ -149,6 +149,7 @@ jobs:
       - name: Verify teacher data isolation against PostgreSQL
         working-directory: backend
         env:
+          NODE_OPTIONS: --max-old-space-size=3072
           DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/rbac_test
           RBAC_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/rbac_test
           CMS_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/cms_publish_test
@@ -161,6 +162,7 @@ jobs:
           MATH_ENGINE_TEST_PYTHON: ${{ github.workspace }}/backend/.math-venv/bin/python
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
+          trap 'printf "::error title=PostgreSQL integration command failed::%s\n" "$BASH_COMMAND"' ERR
           npx prisma db push --skip-generate
           docker exec "$TEST_POSTGRES_CONTAINER" psql -U rbac_test -d postgres -c 'CREATE DATABASE cms_publish_test'
           DATABASE_URL="$CMS_TEST_DATABASE_URL" npx prisma migrate deploy
@@ -176,7 +178,18 @@ jobs:
           DATABASE_URL="$REPORT_BOOK_TEST_DATABASE_URL" npx prisma migrate deploy
           docker exec "$TEST_POSTGRES_CONTAINER" psql -U rbac_test -d postgres -c 'CREATE DATABASE teacher_subscription_test'
           DATABASE_URL="$TEACHER_SUBSCRIPTION_TEST_DATABASE_URL" npx prisma migrate deploy
-          npm test -- --runInBand
+          integration_status=0
+          npm test -- --runInBand --json --outputFile="$RUNNER_TEMP/backend-integration-results.json" || integration_status=$?
+          node scripts/deployment/report-jest-results.cjs "$RUNNER_TEMP/backend-integration-results.json"
+          exit "$integration_status"
+      - name: Save backend integration test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-integration-${{ github.sha }}
+          path: ${{ runner.temp }}/backend-integration-results.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Wait for CMS distributions and migrated storage
         working-directory: frontend
         run: node scripts/check-cms-distributions.mjs
