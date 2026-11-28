@@ -6,7 +6,7 @@ import {
   createContext,
   useContext,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useBlocker } from "react-router-dom";
 import {
   CalendarDays,
   BookOpen,
@@ -616,7 +616,7 @@ function Schemes({
     return () => window.removeEventListener("beforeunload", handler);
   }, [edited]);
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>Schemes of work</h2>
@@ -782,7 +782,7 @@ function Schemes({
         </div>
       </div>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 function Plans({ period }: { period: Period }) {
@@ -797,7 +797,7 @@ function Plans({ period }: { period: Period }) {
     (s: Row) => s.term === period.term && s.year === period.year,
   );
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>Lesson plans</h2>
@@ -939,7 +939,7 @@ function Plans({ period }: { period: Period }) {
         </div>
       </div>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 function Records({
@@ -970,7 +970,7 @@ function Records({
     await resource.reload();
   };
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>Records of work</h2>
@@ -1173,7 +1173,7 @@ function Records({
         </div>
       </details>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 function Notes({ pairs }: { pairs: TeachingClass[] }) {
@@ -1182,7 +1182,7 @@ function Notes({ pairs }: { pairs: TeachingClass[] }) {
     action = useActions(),
     [draft, setDraft, editDraft] = useDocumentDraft<Row | null>(null);
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>Lesson notes</h2>
@@ -1193,6 +1193,7 @@ function Notes({ pairs }: { pairs: TeachingClass[] }) {
         </div>
         <button
           onClick={() =>
+            (!unsaved || window.confirm("Discard unsaved note edits?")) &&
             setDraft({
               assignment_id: pairs[0]?.id || "",
               topic: "",
@@ -1304,7 +1305,7 @@ function Notes({ pairs }: { pairs: TeachingClass[] }) {
         </div>
       </div>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 function Conduct() {
@@ -1330,7 +1331,7 @@ function Conduct() {
       );
   }, []);
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>Learner conduct</h2>
@@ -1482,7 +1483,7 @@ function Conduct() {
         </table>
       </div>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 function Portfolio({ period }: { period: Period }) {
@@ -1501,7 +1502,7 @@ function Portfolio({ period }: { period: Period }) {
       applicable: true,
     });
   return (
-    <>
+    <fieldset disabled={action.busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
           <h2>TPAD portfolio</h2>
@@ -1730,7 +1731,7 @@ function Portfolio({ period }: { period: Period }) {
         ))}
       </details>
       <ActionStatus action={action} />
-    </>
+    </fieldset>
   );
 }
 const TABS = [
@@ -1774,6 +1775,17 @@ export default function TeacherProductivity() {
     window.addEventListener("teacher-document-dirty", listener);
     return () => window.removeEventListener("teacher-document-dirty", listener);
   }, []);
+  const navigationBlocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (navigationBlocker.state === "blocked") {
+      if (window.confirm("Leave without saving your document changes?"))
+        navigationBlocker.proceed();
+      else navigationBlocker.reset();
+    }
+  }, [navigationBlocker]);
   const locked = dirty && tab === "timetable";
   const mayLeave = () =>
     !dirty ||
