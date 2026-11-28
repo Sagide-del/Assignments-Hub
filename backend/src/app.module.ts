@@ -1,3 +1,4 @@
+import { TeacherModule } from "./teacher/teacher.module";
 import { ReportBookModule } from "./report-book/report-book.module";
 import { CareerModule } from './career/career.module';
 import { StudentModule } from './student/student.module';
@@ -80,6 +81,7 @@ import { IndependentTrialGuard } from './common/guards/independent-trial.guard';
     ReportBookModule,
     CareerModule,
     TeacherScopeModule,
+    TeacherModule,
     SbaModule,
     CslModule,
 

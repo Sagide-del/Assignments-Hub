@@ -41,7 +41,7 @@ describe('AuthService school learner login', () => {
       prisma as never,
       jwtService as never,
       auditService as never,
-      configService as never,
+      configService as never, {} as any,
     );
   });
 

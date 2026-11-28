@@ -32,7 +32,7 @@ function setup() {
     prisma as never,
     { sign: jest.fn().mockReturnValue("token") } as never,
     audit as never,
-    { get: jest.fn().mockReturnValue("15m") } as never,
+    { get: jest.fn().mockReturnValue("15m") } as never, {} as any,
   );
   return { service, prisma, audit };
 }

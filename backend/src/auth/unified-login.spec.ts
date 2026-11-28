@@ -5,7 +5,7 @@ describe("Unified login account resolution", () => {
   let service: AuthService, prisma: any;
   beforeEach(() => {
     prisma = { user: { findMany: jest.fn() } };
-    service = new AuthService(prisma, {} as any, {} as any, {} as any);
+    service = new AuthService(prisma, {} as any, {} as any, {} as any, {} as any);
     jest
       .spyOn(service, "loginStaff")
       .mockResolvedValue({ user: { role: Role.TEACHER } } as any);

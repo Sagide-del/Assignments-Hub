@@ -390,6 +390,10 @@ model School {
 }
 
 model User {
+  teacher_subscription    Teacher_Subscription?
+  teacher_payments        Teacher_Payment[]
+  schemes_of_work         Scheme_of_Work[]
+  tpad_portfolios         TPAD_Portfolio[]
   reportBookClasses       ClassTeacherAssignment[] @relation("ReportBookClassTeacher")
   reportBookMarks         Assessment_Record[]      @relation("ReportBookStudentMarks")
   reportBookCards         Report_Card[]            @relation("ReportBookStudentCards")
@@ -3520,4 +3524,53 @@ model ReportBookChange {
   period     ReportBookPeriod? @relation(fields: [period_id, school_id], references: [id, school_id], onDelete: Restrict)
 
   @@index([school_id, created_at])
+}
+
+// Teacher productivity and paid teacher access. User/School identifiers remain Int.
+model Teacher_Subscription {
+  id            String   @id @default(uuid())
+  teacher_id    Int      @unique
+  status        String // ACTIVE, INACTIVE, EXPIRED
+  amount_paid   Float    @default(199)
+  mpesa_receipt String?
+  start_date    DateTime
+  end_date      DateTime
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  teacher       User     @relation(fields: [teacher_id], references: [id])
+}
+
+model Teacher_Payment {
+  id                  String   @id @default(uuid())
+  teacher_id          Int
+  amount              Float    @default(199)
+  checkout_request_id String?  @unique
+  mpesa_receipt       String?
+  status              String // PENDING, SUCCESS, FAILED
+  created_at          DateTime @default(now())
+  teacher             User     @relation(fields: [teacher_id], references: [id])
+}
+
+model Scheme_of_Work {
+  id          String   @id @default(uuid())
+  teacher_id  Int
+  school_id   Int
+  subject     String
+  grade_level Int
+  term        String
+  year        Int
+  weeks_json  Json // 13 weeks: week, strand, sub_strand, outcomes, resources, assessment
+  status      String   @default("DRAFT")
+  created_at  DateTime @default(now())
+  teacher     User     @relation(fields: [teacher_id], references: [id])
+}
+
+model TPAD_Portfolio {
+  id            String   @id @default(uuid())
+  teacher_id    Int
+  term          String
+  year          Int
+  evidence_json Json
+  created_at    DateTime @default(now())
+  teacher       User     @relation(fields: [teacher_id], references: [id])
 }

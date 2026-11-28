@@ -16,7 +16,7 @@ integration('Grade 10 STEM demo provisioning',()=>{
  it('creates three isolated accounts with working credentials and the right grade/track/teacher scope',async()=>{
   const c=await provisionGrade10Demo(db);expect(c.grade).toBe('Grade 10');
   const users=await db.user.findMany({where:{schoolId:c.schoolId}});expect(users.map(u=>u.role).sort()).toEqual(['SCHOOL_ADMIN','STUDENT','TEACHER']);expect(users.some(u=>u.role==='PLATFORM_ADMIN')).toBe(false);
-  const auth=new AuthService(db as any,new JwtService({secret:'local-grade10-fixture'}),{record:async()=>{}} as any,new ConfigService());
+  const auth=new AuthService(db as any,new JwtService({secret:'local-grade10-fixture'}),{record:async()=>{}} as any,new ConfigService(), {} as any);
   const admin=await auth.loginStaff({schoolCode:c.schoolCode,...c.admin});expect(admin.user.role).toBe('SCHOOL_ADMIN');const teacher=await auth.loginStaff({schoolCode:c.schoolCode,...c.teacher});expect(teacher.user.role).toBe('TEACHER');const student=await auth.loginStudent({schoolCode:c.schoolCode,...c.student});expect(student.user.grade).toBe('Grade 10');
   const scope=await new StudentScopeService(db as any).getStudentScope(c.studentId,c.schoolId);expect(scope.pathway).toBe('STEM');expect(scope.track).toBe('Pure Sciences');expect(scope.grade).toBe(10);
   const pairs=await db.teacherAssignment.findMany({where:{teacher_id:c.teacherId},include:{stream:true}});expect(pairs).toHaveLength(4);expect(pairs.every(p=>p.stream.name==='10A'&&p.school_id===c.schoolId)).toBe(true);

@@ -1,3 +1,4 @@
+import { TeacherSubscriptionService, TEACHER_PAYMENT_PREFIX } from "../teacher/subscription.service";
 import { PaymentService } from "../payment/payment.service";
 import {
   BadRequestException,
@@ -48,6 +49,7 @@ export class IntasendPaymentsService {
     private readonly provider: IntasendStkProvider,
     private readonly independent: IndependentStudentsService,
     @Optional() private readonly schoolPayments?: PaymentService,
+    @Optional() private readonly teacherPayments?: TeacherSubscriptionService,
   ) {}
   async capabilities() {
     await this.prisma.independentIntasendPayment.count({ where: { id: -1 } });
@@ -268,6 +270,9 @@ export class IntasendPaymentsService {
           throw new BadRequestException(
             "School payment verification rejected.",
           );
+      } else if (typeof body.api_ref === "string" && body.api_ref.startsWith(TEACHER_PAYMENT_PREFIX)) {
+        if (!this.teacherPayments) throw new BadRequestException("Teacher payment verifier unavailable.");
+        await this.teacherPayments.verify(body.api_ref, body.invoice_id);
       } else await this.verify(body.api_ref, body.invoice_id);
       await this.prisma.paymentWebhookEvent.update({
         where: { id },

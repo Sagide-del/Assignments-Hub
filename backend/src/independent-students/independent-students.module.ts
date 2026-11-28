@@ -1,3 +1,4 @@
+import { TeacherModule } from "../teacher/teacher.module";
 import { PaymentModule } from "../payment/payment.module";
 import {
   IntasendPaymentsController,
@@ -27,7 +28,7 @@ import { UsersModule } from "../users/users.module";
 import { SmsModule } from "../sms/sms.module";
 
 @Module({
-  imports: [UsersModule, SmsModule, PaymentModule, ScheduleModule.forRoot()],
+  imports: [TeacherModule, UsersModule, SmsModule, PaymentModule, ScheduleModule.forRoot()],
   controllers: [
     IndependentStudentsController,
     IntasendPaymentsController,
