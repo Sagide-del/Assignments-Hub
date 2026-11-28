@@ -53,10 +53,12 @@ export function RichTextEditor({
   value,
   onChange,
   placeholder,
+  includeLinks = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  includeLinks?: boolean;
 }) {
   const toolbarId = `rich-toolbar-${useId().replace(/:/g, '')}`;
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -89,6 +91,7 @@ export function RichTextEditor({
           <button type="button" className="ql-bold" />
           <button type="button" className="ql-italic" />
           <button type="button" className="ql-underline" />
+          {includeLinks && <button type="button" className="ql-link" aria-label="Insert reference link" />}
         </span>
         <span className="ql-formats">
           <button type="button" className="ql-list" value="ordered" />

@@ -11,7 +11,7 @@ export class PdfService {
   private busy = false;
   constructor(private readonly config: ConfigService) {}
   async sowHtml(scheme: any, teacher: any) {
-    const weeks = validateWeeks(scheme.weeks_json).map((row) =>
+    const weeks = validateWeeks(scheme.weeks_json, null).map((row) =>
       Object.fromEntries(
         Object.entries(row).map(([k, v]) => [
           k,
@@ -30,13 +30,22 @@ export class PdfService {
   async tpadHtml(portfolio: any, teacher: any, school: any) {
     return this.html("tpad-portfolio", {
       ...portfolio,
-      evidence: portfolio.evidence_json,
+      evidence: {
+        checklist: [],
+        documents: [],
+        evidence_scope:
+          "Legacy evidence snapshot. Generate a new portfolio to include editable documents.",
+        ...portfolio.evidence_json,
+      },
       teacher_name: teacher.name,
       school_name: school?.name ?? "",
       document_title: "TPAD Portfolio",
     });
   }
-  private async html(name: "scheme-of-work" | "tpad-portfolio", data: any) {
+  private async html(
+    name: "scheme-of-work" | "tpad-portfolio" | "teacher-document",
+    data: any,
+  ) {
     const template = await readFile(
       join(__dirname, "templates", name + ".hbs"),
       "utf8",
@@ -46,6 +55,9 @@ export class PdfService {
     );
     return Handlebars.compile(template, { strict: true })({
       ...data,
+      document_title: data.document_title || data.title || "Teacher document",
+      school_name: data.school_name || "",
+      content_html: data.content_html || "",
       brand: "data:image/png;base64," + logo.toString("base64"),
     });
   }
@@ -54,6 +66,9 @@ export class PdfService {
   }
   async generateTPADPdf(portfolio: any, teacher: any, school: any) {
     return this.render(await this.tpadHtml(portfolio, teacher, school), false);
+  }
+  async generateTeacherDocument(data: any, landscape = false) {
+    return this.render(await this.html("teacher-document", data), landscape);
   }
   private async render(html: string, landscape: boolean) {
     if (this.busy)

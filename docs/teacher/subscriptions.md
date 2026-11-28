@@ -43,7 +43,7 @@ TeacherModule exports PaywallGuard. Apply it on future Teacher Productivity PDF 
 
 Keep the existing ownership, school and stream checks: payment is not permission to access another teacher's portfolio. Never expose the paid file through a separate public asset URL.
 
-There are no Scheme of Work or TPAD PDF endpoints yet in this repository. This phase supplies the tested guard; it does not create dummy download routes or change school report permissions.
+Scheme of Work, TPAD and editable teacher document exports now apply this guard. See [editable workspace](editable-workspace.md) for the routes and ownership rules. Existing school report permissions are unchanged.
 
 ## Tests
 

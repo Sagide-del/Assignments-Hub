@@ -5,6 +5,9 @@ import SchoolSbaDashboard from "../../pages/admin/school/sba";
 import TeacherSba from "../../pages/teacher/sba";
 import { TeacherAssignments } from "../../features/school-admin/TeacherAssignments";
 import { lazy } from 'react';
+const TeacherProductivity = lazy(() => import('../../pages/teacher/productivity'));
+const TeacherSubscribe = lazy(() => import('../../pages/teacher/subscribe'));
+
 function LegacyLessonRedirect(){const {subject,topic}=useParams();const p=new URLSearchParams();if(subject)p.set('focus',subject);if(topic){p.set('topic',topic);p.set('lesson','1');}return <Navigate replace to={'/student/learning-coach'+(p.size?'?'+p:'')}/>;}
 const MusicAssessment = lazy(() => import("../../pages/teacher/MusicAssessment"));
 const StudentLabRouter = lazy(() => import("../../features/student/StudentLabRouter"));
@@ -157,6 +160,7 @@ const studentNav = [
 
 
 const teacherNav = [
+  {to:"/teacher/productivity",label:"Teaching workspace"},
   { to: "/teacher/report-book", label: "Report Book" },
   {to:"/teacher/music",label:"Music submissions"},
   { to: "/teacher/sba", label: "SBA scorebook" },
@@ -435,6 +439,8 @@ export const router = createBrowserRouter([
       {
         element: <DashboardLayout nav={teacherNav} />,
         children: [
+          {path:'/teacher/productivity',element:<TeacherProductivity/>},
+          {path:'/teacher/subscribe',element:<TeacherSubscribe/>},
           {path:'/teacher/report-book',element:<ReportBook/>},
           {path:'/teacher/music',element:<MusicAssessment/>},
           {

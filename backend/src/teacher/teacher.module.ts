@@ -1,3 +1,5 @@
+import { TeacherEditableService } from "./editable.service";
+import { TeacherEditableController } from "./editable.controller";
 import { AiModule } from "../ai/ai.module";
 import { SchemeOfWorkService } from "./sow.service";
 import { TPADService } from "./tpad.service";
@@ -17,6 +19,7 @@ import { PaywallGuard } from "./paywall.guard";
   controllers: [
     TeacherSubscriptionController,
     TeacherIntasendController,
+    TeacherEditableController,
     SowController,
     TpadController,
   ],
@@ -27,6 +30,7 @@ import { PaywallGuard } from "./paywall.guard";
     TPADService,
     TeacherProductivityAccess,
     PdfService,
+    TeacherEditableService,
   ],
   exports: [TeacherSubscriptionService, PaywallGuard],
 })

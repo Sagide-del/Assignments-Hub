@@ -53,9 +53,9 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     reporting_start: "2026-01-01",
     reporting_end: "2026-04-30",
   };
-  const api = (path: string, user = teacher, body?: any) =>
+  const api = (path: string, user = teacher, body?: any, method?: string) =>
     fetch(base + path, {
-      method: body ? "POST" : "GET",
+      method: method || (body ? "POST" : "GET"),
       headers: {
         Authorization: `Bearer ${jwt.sign({ sub: user.id, schoolId: user.schoolId, role: user.role })}`,
         "Content-Type": "application/json",
@@ -67,6 +67,15 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       where: { code: { in: ["PRODUCTIVITY_TEST_A", "PRODUCTIVITY_TEST_B"] } },
     });
     const ids = schools.map((s) => s.id);
+    for (const model of [
+      db.conduct_Record,
+      db.teacher_Evidence,
+      db.lesson_Note,
+      db.records_Of_Work,
+      db.lesson_Plan,
+      db.teacher_Timetable,
+    ])
+      await (model as any).deleteMany({ where: { school_id: { in: ids } } });
     await db.scheme_of_Work.deleteMany({ where: { school_id: { in: ids } } });
     await db.tPAD_Portfolio.deleteMany({
       where: { teacher: { schoolId: { in: ids } } },
@@ -178,6 +187,12 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
   });
   it("requires teacher authentication and validates generation input", async () => {
     expect((await fetch(base + "/teacher/sow")).status).toBe(401);
+    const ready = await fetch(base + "/teacher/productivity/capabilities");
+    expect(ready.status).toBe(200);
+    expect(await ready.json()).toMatchObject({
+      teacherProductivityVersion: 2,
+      pdfPaywall: true,
+    });
     expect((await api("/teacher/sow", student)).status).toBe(403);
     expect(
       (
@@ -382,6 +397,317 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       );
     }
   }, 60000);
+
+  it("creates and edits an assigned timetable, rejects overlaps and stale saves", async () => {
+    const pair = await db.teacherAssignment.findFirstOrThrow({
+      where: { teacher_id: teacher.id },
+    });
+    const value = {
+      periods: [
+        { id: "p1", start_time: "08:00", end_time: "08:40", kind: "LESSON" },
+        { id: "b1", start_time: "08:40", end_time: "09:00", kind: "BREAK" },
+      ],
+      slots: [{ day: "Monday", period_id: "p1", assignment_id: pair.id }],
+    };
+    let res = await api("/teacher/timetable", teacher, {
+      ...period,
+      timetable_json: value,
+      teacher_id: foreign.id,
+    });
+    expect(res.status).toBe(201);
+    const created = await res.json();
+    expect(created.teacher_id).toBe(teacher.id);
+    res = await api("/teacher/timetable", teacher, {
+      ...period,
+      timetable_json: value,
+      revision: created.revision,
+    });
+    expect(res.status).toBe(201);
+    expect((await res.json()).revision).toBe(1);
+    expect(
+      (
+        await api("/teacher/timetable", teacher, {
+          ...period,
+          timetable_json: value,
+          revision: 0,
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await api("/teacher/timetable", teacher, {
+          ...period,
+          timetable_json: {
+            ...value,
+            periods: [
+              ...value.periods,
+              {
+                id: "bad",
+                start_time: "08:20",
+                end_time: "09:00",
+                kind: "LESSON",
+              },
+            ],
+          },
+          revision: 1,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await api("/teacher/timetable", teacher, {
+          ...period,
+          timetable_json: {
+            ...value,
+            slots: [
+              { day: "Monday", period_id: "p1", assignment_id: randomUUID() },
+            ],
+          },
+          revision: 1,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      await (
+        await api("/teacher/timetable?term=Term%201&year=2026", peer)
+      ).text(),
+    ).toBe("");
+  });
+  it("edits scheme weeks with revision checks without allowing another teacher to edit", async () => {
+    const value = [
+      ...scheme.weeks_json,
+      { ...scheme.weeks_json[12], week: 14 },
+    ];
+    const response = await api(
+      "/teacher/sow/" + scheme.id,
+      teacher,
+      { weeks_json: value, revision: scheme.revision },
+      "PATCH",
+    );
+    expect(response.status).toBe(200);
+    scheme = await response.json();
+    expect(scheme.weeks_json).toHaveLength(14);
+    expect(
+      (
+        await api(
+          "/teacher/sow/" + scheme.id,
+          peer,
+          { weeks_json: value, revision: scheme.revision },
+          "PATCH",
+        )
+      ).status,
+    ).toBe(404);
+  });
+  it("generates a lesson plan from an owned scheme and persists teacher edits", async () => {
+    ai.generateAssignment.mockResolvedValueOnce({
+      content: {
+        topic: "Gas exchange",
+        outcomes: "Explain diffusion",
+        activities: "Observe model and discuss evidence",
+        assessment: "Draw and label an alveolus",
+      },
+    });
+    const r = await api("/teacher/lesson-plan/generate", teacher, {
+      scheme_id: scheme.id,
+      week: 1,
+    });
+    expect(r.status).toBe(201);
+    const plan = await r.json();
+    expect(plan.status).toBe("DRAFT");
+    const edit = await api(
+      "/teacher/lesson-plan/" + plan.id,
+      teacher,
+      {
+        revision: plan.revision,
+        outcomes: "Explain diffusion with an example",
+        activities: plan.activities,
+        assessment: plan.assessment,
+      },
+      "PATCH",
+    );
+    expect(edit.status).toBe(200);
+    expect((await edit.json()).outcomes).toContain("with an example");
+    expect((await api("/teacher/lesson-plan/" + plan.id, foreign)).status).toBe(
+      404,
+    );
+  });
+  it("saves sanitized rich-text notes and blocks cross-owner edits", async () => {
+    const pair = await db.teacherAssignment.findFirstOrThrow({
+      where: { teacher_id: teacher.id },
+    });
+    const r = await api("/teacher/lesson-note", teacher, {
+      assignment_id: pair.id,
+      topic: "Respiration notes",
+      content_html:
+        '<h2>Gas exchange</h2><p onclick="evil()"><strong>Diffusion</strong></p><script>alert(1)</script><a href="javascript:evil()">bad</a><img src="data:image/png;base64,bad">',
+    });
+    expect(r.status).toBe(201);
+    const note = await r.json();
+    expect(note.content_html).toContain("<strong>Diffusion</strong>");
+    expect(note.content_html).not.toMatch(
+      /script|onclick|javascript|data:image/,
+    );
+    expect(
+      (
+        await api(
+          "/teacher/lesson-note/" + note.id,
+          peer,
+          {
+            assignment_id: pair.id,
+            topic: "Stolen",
+            content_html: "<p>x</p>",
+            revision: note.revision,
+          },
+          "PATCH",
+        )
+      ).status,
+    ).toBe(403);
+    const pdf = await api("/teacher/lesson-note/" + note.id + "/pdf");
+    expect(pdf.status).toBe(200);
+    expect(
+      Buffer.from(await pdf.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+    ).toBe("%PDF-");
+  }, 30000);
+  it("saves work records and labels HOD review as teacher-reported, clearing it after edits", async () => {
+    const pair = await db.teacherAssignment.findFirstOrThrow({
+      where: { teacher_id: teacher.id },
+    });
+    const entries = [
+      {
+        id: randomUUID(),
+        date: "2026-02-02",
+        assignment_id: pair.id,
+        topic: "Gas exchange experiment",
+        checked_by_hod: true,
+      },
+    ];
+    const r = await api("/teacher/records/2", teacher, {
+      ...period,
+      entries_json: entries,
+      hod_review_reported: true,
+    });
+    expect(r.status).toBe(201);
+    let row = await r.json();
+    expect(row.hod_review_reported).toBe(false);
+    const check = await api(
+      "/teacher/records/2/check",
+      teacher,
+      { ...period, revision: row.revision, reported: true },
+      "PATCH",
+    );
+    expect(check.status).toBe(200);
+    row = await check.json();
+    expect(row.hod_review_reported).toBe(true);
+    const updated = await api("/teacher/records/2", teacher, {
+      ...period,
+      revision: row.revision,
+      entries_json: entries,
+    });
+    expect(updated.status).toBe(201);
+    expect((await updated.json()).hod_review_reported).toBe(false);
+    const suggestions = await api(
+      "/teacher/records/2/suggestions?start=2026-02-01&end=2026-02-07",
+    );
+    expect(suggestions.status).toBe(200);
+    expect((await suggestions.json())[0]).toMatchObject({
+      source: "PLATFORM_SUGGESTION",
+    });
+  });
+  it("creates conduct only for assigned learners and excludes other streams and schools", async () => {
+    await db.user.update({
+      where: { id: student.id },
+      data: { grade: "Grade 10" },
+    });
+    await db.studentProfile.create({
+      data: { userId: student.id, grade: "Grade 10", stream: "1B" },
+    });
+    const outside = await db.user.create({
+      data: {
+        name: "Other stream learner",
+        role: "STUDENT",
+        schoolId: school.id,
+        grade: "Grade 10",
+        studentProfile: { create: { stream: "1A" } },
+      },
+    });
+    const r = await api("/teacher/conduct", teacher, {
+      student_id: student.id,
+      date: "2026-02-03",
+      incident: "Excellent participation",
+      action_taken: "Positive feedback",
+    });
+    expect(r.status).toBe(201);
+    expect(
+      (
+        await api("/teacher/conduct", teacher, {
+          student_id: outside.id,
+          date: "2026-02-03",
+          incident: "Wrong stream",
+          action_taken: "No",
+        })
+      ).status,
+    ).toBe(403);
+    const rows = await (await api("/teacher/conduct")).json();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].student.name).toBe(student.name);
+    expect((await api("/teacher/conduct", foreign)).status).toBe(403);
+  });
+  it("records evidence links without fetching them and compiles actual editable documents", async () => {
+    expect(
+      (
+        await api("/teacher/productivity/evidence", teacher, {
+          ...period,
+          kind: "TEACHING_AIDS",
+          title: "Bad link",
+          notes: "x",
+          url: "javascript:alert(1)",
+        })
+      ).status,
+    ).toBe(400);
+    const r = await api("/teacher/productivity/evidence", teacher, {
+      ...period,
+      kind: "TEACHING_AIDS",
+      title: "Demonstration",
+      notes: "Teacher-created lung model",
+      url: "https://example.com/my-aid",
+    });
+    expect(r.status).toBe(201);
+    const res = await app.get(TPADService).generate(teacher.id, period);
+    const evidence = res.evidence_json as any;
+    expect(evidence.checklist).toHaveLength(18);
+    expect(
+      evidence.checklist.find((e: any) => e.kind === "APPRAISAL").status,
+    ).toBe("NOT_RECORDED");
+    expect(
+      evidence.checklist.find((e: any) => e.kind === "TEACHING_AIDS").status,
+    ).toBe("EVIDENCE_RECORDED");
+    expect(
+      evidence.documents.some((d: any) => d.title.includes("Lesson plan")),
+    ).toBe(true);
+    expect(
+      evidence.documents.some((d: any) => d.title.includes("conduct")),
+    ).toBe(true);
+    const pdf = await api("/teacher/tpad/" + res.id + "/pdf");
+    expect(pdf.status).toBe(200);
+    const bytes = Buffer.from(await pdf.arrayBuffer());
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    await writeFile(
+      "/workspace/artifacts/teacher-productivity/compiled-portfolio-sample.pdf",
+      bytes,
+    );
+  }, 30000);
+  it("exports saved timetable with an active subscription", async () => {
+    const r = await api("/teacher/timetable/pdf?term=Term%201&year=2026");
+    expect(r.status).toBe(200);
+    expect(
+      Buffer.from(await r.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+    ).toBe("%PDF-");
+  });
+
   it("fails closed after expiry and school transfer", async () => {
     await db.teacher_Subscription.update({
       where: { teacher_id: teacher.id },

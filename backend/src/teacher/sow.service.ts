@@ -17,16 +17,24 @@ export const WEEK_FIELDS = [
   "resources",
   "assessment_methods",
 ] as const;
-export function validateWeeks(value: unknown) {
+export function validateWeeks(
+  value: unknown,
+  requiredLength: number | null = 13,
+) {
   const rows = Array.isArray(value) ? value : (value as any)?.weeks;
-  if (!Array.isArray(rows) || rows.length !== 13)
+  if (
+    !Array.isArray(rows) ||
+    (requiredLength !== null
+      ? rows.length !== requiredLength
+      : rows.length < 1 || rows.length > 53)
+  )
     throw new UnprocessableEntityException(
-      "AI scheme must contain exactly 13 weeks.",
+      "Scheme has an invalid number of weeks.",
     );
   return rows.map((row: any, i: number) => {
     if (!row || row.week !== i + 1)
       throw new UnprocessableEntityException(
-        "Scheme weeks must be numbered 1–13 in order.",
+        "Scheme weeks must be numbered consecutively in order.",
       );
     const out: Record<string, any> = { week: row.week };
     for (const key of WEEK_FIELDS) {

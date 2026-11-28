@@ -1,3 +1,4 @@
+import { TeacherEditableService } from "./editable.service";
 import {
   Injectable,
   BadRequestException,
@@ -29,6 +30,7 @@ export class TPADService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: TeacherProductivityAccess,
+    private readonly workspace: TeacherEditableService,
   ) {}
   async generate(teacherId: number, dto: GenerateTpadDto) {
     const teacher = await this.access.teacher(teacherId);
@@ -77,7 +79,25 @@ export class TPADService {
           _sum: { hours_logged: true },
           _count: { id: true },
         });
+        const workspace = await this.workspace.portfolio(
+          tx,
+          teacherId,
+          teacher.schoolId,
+          {
+            term: dto.term,
+            year: dto.year,
+            reporting_start: dto.reporting_start,
+            reporting_end: dto.reporting_end,
+          },
+        );
+        for (const row of workspace.checklist) {
+          if (row.kind === "ASSESSMENTS" && sba + marks > 0)
+            row.status = "AVAILABLE_IN_WORKSPACE";
+          if (row.kind === "COMMUNITY" && (csl._sum.hours_logged ?? 0) > 0)
+            row.status = "AVAILABLE_IN_WORKSPACE";
+        }
         const evidence = {
+          ...workspace,
           school_id: teacher.schoolId,
           school_name: teacher.school?.name ?? "",
           teacher_name: teacher.name,

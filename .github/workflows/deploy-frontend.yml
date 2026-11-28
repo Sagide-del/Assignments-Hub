@@ -44,6 +44,9 @@ on:
       - 'backend/src/independent-students/**'
       - 'backend/src/payment/**'
       - 'backend/src/auth/**'
+      - 'backend/src/teacher/**'
+      - 'backend/src/pdf/**'
+      - 'backend/src/payments/**'
       - 'backend/src/lab-sessions/**'
       - 'backend/src/question-bank/**'
       - 'backend/src/mnemonic-cards/**'
@@ -136,6 +139,13 @@ jobs:
           DATABASE_URL: postgresql://schema_check:unused@127.0.0.1:5432/schema_check
           NODE_OPTIONS: --max-old-space-size=3072
         run: npm ci && npx prisma validate && npm test -- --runInBand src/cms src/kjsea src/submissions src/lab-sessions src/question-bank src/mnemonic-cards src/teacher-scope src/assignments src/reports src/sba src/__tests__/exam.spec.ts src/__tests__/sba.spec.ts src/__tests__/sba-import.spec.ts src/__tests__/csl.spec.ts src/__tests__/timetable.spec.ts src/__tests__/filtering.spec.ts src/__tests__/content-delivery-phase1.spec.ts && npm test -- --runInBand src/ai-content src/ai/openai.service.spec.ts src/ai/ai-provider-router.service.spec.ts && npm test -- --runInBand src/independent-students src/payment src/auth && npm run build
+      - name: Install live verification browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rbac-browser" --no-package-lock --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/rbac-browser/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/rbac-browser/node_modules" >> "$GITHUB_ENV"
+          teacher_chromium=$(NODE_PATH="$RUNNER_TEMP/rbac-browser/node_modules" node -p "require('playwright').chromium.executablePath()")
+          echo "TEACHER_PDF_TEST_CHROMIUM=$teacher_chromium" >> "$GITHUB_ENV"
       - name: Verify teacher data isolation against PostgreSQL
         working-directory: backend
         env:
@@ -147,6 +157,7 @@ jobs:
           LEARNING_HUB_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/coach_loop_test
           SKILLS_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/focused_skills_test
           INTASEND_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/intasend_test
+          TEACHER_SUBSCRIPTION_TEST_DATABASE_URL: postgresql://rbac_test:rbac_test_local_only@127.0.0.1:5432/teacher_subscription_test
           MATH_ENGINE_TEST_PYTHON: ${{ github.workspace }}/backend/.math-venv/bin/python
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
@@ -163,6 +174,8 @@ jobs:
           DATABASE_URL="$LEARNING_HUB_TEST_DATABASE_URL" npx prisma migrate deploy
           docker exec "$TEST_POSTGRES_CONTAINER" psql -U rbac_test -d postgres -c 'CREATE DATABASE report_book_test'
           DATABASE_URL="$REPORT_BOOK_TEST_DATABASE_URL" npx prisma migrate deploy
+          docker exec "$TEST_POSTGRES_CONTAINER" psql -U rbac_test -d postgres -c 'CREATE DATABASE teacher_subscription_test'
+          DATABASE_URL="$TEACHER_SUBSCRIPTION_TEST_DATABASE_URL" npx prisma migrate deploy
           npm test -- --runInBand
       - name: Wait for CMS distributions and migrated storage
         working-directory: frontend
@@ -191,6 +204,9 @@ jobs:
       - name: Wait for SBA and SVG blueprint schema
         working-directory: frontend
         run: node scripts/check-sba-api.mjs
+      - name: Wait for editable teacher workspace API and migration
+        working-directory: frontend
+        run: node scripts/check-teacher-productivity.mjs
       - name: Wait for teacher scope API and migration
         working-directory: frontend
         run: node scripts/check-teacher-api.mjs
@@ -240,11 +256,6 @@ jobs:
       - name: Wait for first-party journey tracking
         working-directory: frontend
         run: node scripts/check-acquisition-api.mjs
-      - name: Install live verification browser
-        run: |
-          npm install --prefix "$RUNNER_TEMP/rbac-browser" --no-package-lock --ignore-scripts playwright@1.56.1
-          "$RUNNER_TEMP/rbac-browser/node_modules/.bin/playwright" install --with-deps chromium
-          echo "NODE_PATH=$RUNNER_TEMP/rbac-browser/node_modules" >> "$GITHUB_ENV"
       - name: Verify unified login and registration flow
         working-directory: frontend
         env:
@@ -256,6 +267,7 @@ jobs:
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           node scripts/run-browser-check.mjs scripts/auth-ui.browser.cjs
           node scripts/run-browser-check.mjs scripts/unified-login.browser.cjs
+          node scripts/run-browser-check.mjs scripts/teacher-productivity.browser.cjs
           node scripts/run-browser-check.mjs scripts/homepage.browser.cjs
           node scripts/run-browser-check.mjs scripts/public-revision.browser.cjs
           node scripts/run-browser-check.mjs scripts/seo-conversion.browser.cjs

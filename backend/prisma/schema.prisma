@@ -390,6 +390,14 @@ model School {
 }
 
 model User {
+  productivityTimetables Teacher_Timetable[]
+  productivityPlans      Lesson_Plan[]
+  productivityWork       Records_Of_Work[]
+  productivityNotes      Lesson_Note[]
+  productivityConduct    Conduct_Record[]    @relation("ConductTeacher")
+  learnerConduct         Conduct_Record[]    @relation("ConductStudent")
+  productivityEvidence   Teacher_Evidence[]
+
   teacher_subscription    Teacher_Subscription?
   teacher_payments        Teacher_Payment[]
   schemes_of_work         Scheme_of_Work[]
@@ -3552,6 +3560,8 @@ model Teacher_Payment {
 }
 
 model Scheme_of_Work {
+  revision    Int      @default(0)
+  updated_at  DateTime @default(now()) @updatedAt
   id          String   @id @default(uuid())
   teacher_id  Int
   school_id   Int
@@ -3573,4 +3583,115 @@ model TPAD_Portfolio {
   evidence_json Json
   created_at    DateTime @default(now())
   teacher       User     @relation(fields: [teacher_id], references: [id])
+}
+
+model Teacher_Timetable {
+  id             String   @id @default(uuid())
+  teacher_id     Int
+  school_id      Int
+  revision       Int      @default(0)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @default(now()) @updatedAt
+  term           String
+  year           Int
+  timetable_json Json
+  teacher        User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([teacher_id, school_id, term, year])
+  @@index([school_id, teacher_id])
+}
+
+model Lesson_Plan {
+  id          String   @id @default(uuid())
+  teacher_id  Int
+  school_id   Int
+  revision    Int      @default(0)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
+  subject     String
+  grade_level Int
+  topic       String
+  term        String
+  year        Int
+  week        Int
+  scheme_id   String
+  outcomes    String   @db.Text
+  activities  String   @db.Text
+  assessment  String   @db.Text
+  status      String   @default("DRAFT")
+  teacher     User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([school_id, teacher_id])
+}
+
+model Records_Of_Work {
+  id                     String    @id @default(uuid())
+  teacher_id             Int
+  school_id              Int
+  revision               Int       @default(0)
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @default(now()) @updatedAt
+  week                   Int
+  term                   String
+  year                   Int
+  entries_json           Json
+  hod_review_reported    Boolean   @default(false)
+  hod_review_reported_at DateTime?
+  teacher                User      @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([teacher_id, school_id, term, year, week])
+  @@index([school_id, teacher_id])
+}
+
+model Lesson_Note {
+  id           String   @id @default(uuid())
+  teacher_id   Int
+  school_id    Int
+  revision     Int      @default(0)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @default(now()) @updatedAt
+  subject      String
+  grade_level  Int
+  topic        String
+  content_html String   @db.Text
+  teacher      User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([school_id, teacher_id])
+}
+
+model Conduct_Record {
+  id           String   @id @default(uuid())
+  teacher_id   Int
+  school_id    Int
+  revision     Int      @default(0)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @default(now()) @updatedAt
+  student_id   Int
+  date         DateTime @db.Date
+  incident     String   @db.Text
+  action_taken String   @db.Text
+  student      User     @relation("ConductStudent", fields: [student_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  teacher      User     @relation("ConductTeacher", fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([school_id, teacher_id])
+}
+
+model Teacher_Evidence {
+  id         String   @id @default(uuid())
+  teacher_id Int
+  school_id  Int
+  revision   Int      @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  term       String
+  year       Int
+  kind       String
+  title      String
+  url        String?
+  notes      String   @db.Text
+  applicable Boolean  @default(true)
+  teacher    User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([teacher_id, school_id, term, year])
+  @@index([school_id, teacher_id])
 }
