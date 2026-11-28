@@ -697,6 +697,16 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       "/workspace/artifacts/teacher-productivity/compiled-portfolio-sample.pdf",
       bytes,
     );
+    const assignment = await db.teacherAssignment.findFirstOrThrow({
+      where: { teacher_id: teacher.id },
+    });
+    await db.teacherAssignment.delete({ where: { id: assignment.id } });
+    expect((await api("/teacher/tpad/" + res.id)).status).toBe(403);
+    const summaries = await (await api("/teacher/tpad")).json();
+    expect(summaries.every((row: any) => !row.evidence_json.documents)).toBe(
+      true,
+    );
+    await db.teacherAssignment.create({ data: assignment });
   }, 30000);
   it("exports saved timetable with an active subscription", async () => {
     const r = await api("/teacher/timetable/pdf?term=Term%201&year=2026");

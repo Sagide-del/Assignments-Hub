@@ -1,8 +1,10 @@
+import { studentScope } from "../teacher-scope/scope";
 import { TeacherEditableService } from "./editable.service";
 import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -131,17 +133,38 @@ export class TPADService {
     });
     if (!row || (row.evidence_json as any)?.school_id !== teacher.schoolId)
       throw new NotFoundException("Portfolio not found.");
+    for (const document of (row.evidence_json as any)?.documents ?? []) {
+      if (document.title !== "Confidential learner conduct records") continue;
+      const ids = document.student_ids;
+      if (!Array.isArray(ids) || !ids.length)
+        throw new ForbiddenException(
+          "Regenerate this portfolio to refresh learner evidence permissions.",
+        );
+      const scope = await studentScope(this.prisma, teacher as any);
+      const visible = await this.prisma.user.count({
+        where: { AND: [scope, { id: { in: [...new Set<number>(ids)] } }] },
+      });
+      if (visible !== new Set(ids).size)
+        throw new ForbiddenException(
+          "This portfolio contains learner evidence outside your current assigned streams. Generate a new portfolio.",
+        );
+    }
     return row;
   }
   async listForTeacher(teacherId: number) {
     const teacher = await this.access.teacher(teacherId);
-    return this.prisma.tPAD_Portfolio.findMany({
+    const rows = await this.prisma.tPAD_Portfolio.findMany({
       where: {
         teacher_id: teacherId,
         evidence_json: { path: ["school_id"], equals: teacher.schoolId },
       },
       orderBy: { created_at: "desc" },
       take: 100,
+    });
+    // Lists expose summaries; detailed snapshots require the current scope check above.
+    return rows.map((row) => {
+      const { documents, ...summary } = row.evidence_json as any;
+      return { ...row, evidence_json: summary };
     });
   }
 }

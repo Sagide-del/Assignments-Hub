@@ -781,6 +781,7 @@ export class TeacherEditableService {
     if (conduct.length)
       documents.push({
         title: "Confidential learner conduct records",
+        student_ids: conduct.map((row: any) => row.student_id),
         lines: conduct.map(
           (row: any) =>
             row.date.toISOString().slice(0, 10) +
