@@ -56,3 +56,11 @@ On 28 November 2026: the complete backend suite passed 635 tests (121 optional t
 Historical conduct evidence is also permission-checked: portfolio list responses omit document bodies, and detailed reads/PDFs recheck every snapshotted learner against the teacher's current assigned streams. A portfolio containing learners no longer assigned to that teacher is blocked until regenerated. The PostgreSQL integration checks verify revocation after a snapshot has been generated.
 
 The full local reproduction with the CI database configuration passed 752 tests (5 optional tests skipped). Hosted CI now preserves a JSON integration report and exposes failed-test details as GitHub annotations; the integration runner uses the same 3 GB Node heap budget as the assessment stage. Test failures continue to block publishing.
+
+## Node runtime and sanitizer compatibility
+
+The backend and deployment workflow use Node 22 LTS (at least 22.12), selected by `backend/.node-version`, package engines and GitHub setup-node. Keep sanitize-html pinned at patched 2.18.2. Its maintained parser is ESM; Jest 29 converts only the parser dependency graph using the existing TypeScript compiler. Production uses native Node 22 module support. Application TypeScript diagnostics, sanitizer behavior and security tests remain enabled.
+
+The earlier CI migration output was successful. The failure came from Jest loading the ESM parser after a clean dependency install; a cached local installation had used an older parser. Validation now uses a genuinely fresh npm ci and the supported Node runtime. Older Node-20-compatible sanitizer releases have published XSS advisories and were not shipped as the fix. The public teacher capability check includes runtime compatibility, and publishing waits for it. If Render has an explicit NODE_VERSION environment override, it must also select Node 22.
+
+On 29 November 2026, a clean npm ci with Node 22.23.5 and the patched sanitizer passed 752 database-enabled tests (5 optional tests skipped), both production builds, real PDF checks, all seven workspace browser flows and the four-role unified login browser checks. The built backend also loaded the native sanitizer successfully outside Jest.

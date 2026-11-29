@@ -78,7 +78,12 @@ export class TeacherEditableService {
         select: { revision: true, updated_at: true },
       }),
     ]);
-    return { teacherProductivityVersion: 2, pdfPaywall: true };
+    const [major, minor] = process.versions.node.split(".").map(Number);
+    return {
+      teacherProductivityVersion: 2,
+      pdfPaywall: true,
+      runtimeCompatible: major > 22 || (major === 22 && minor >= 12),
+    };
   }
   async context(id: number) {
     const teacher = await this.access.teacher(id);

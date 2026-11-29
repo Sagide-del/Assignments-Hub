@@ -192,6 +192,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     expect(await ready.json()).toMatchObject({
       teacherProductivityVersion: 2,
       pdfPaywall: true,
+      runtimeCompatible: true,
     });
     expect((await api("/teacher/sow", student)).status).toBe(403);
     expect(
