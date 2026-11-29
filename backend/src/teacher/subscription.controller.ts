@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
@@ -24,8 +25,9 @@ export class TeacherSubscriptionController {
   constructor(private readonly subscriptions: TeacherSubscriptionService) {}
   @Get("status") @Header("Cache-Control", "no-store") status(
     @Req() req: { user: AuthenticatedUser },
+    @Query("recover") recover?: string,
   ) {
-    return this.subscriptions.getStatus(req.user.id);
+    return this.subscriptions.getStatus(req.user.id, recover !== "false");
   }
   @Post("initiate")
   @UseGuards(ThrottlerGuard)

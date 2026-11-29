@@ -54,3 +54,7 @@ Several existing authentication test fixtures required the SMS dependency added 
 ## Validation results
 
 Backend TypeScript checking and Nest build passed. The complete backend suite passed: 98 suites, 603 tests; 10 suites / 121 tests requiring other optional integration environments were skipped. Teacher subscription and existing IntaSend database tests ran against isolated migrated PostgreSQL with mocked provider calls. The additive schema migration was applied locally; production deployment and live payment testing were not performed.
+
+## Payment confirmation recovery
+
+`GET /teacher/subscription/status` restores the signed-in teacher's latest payment and verifies an unresolved invoice directly with IntaSend. Recovery retains amount, currency, invoice, reference and live-mode checks; it never sends another STK request. Temporary provider failures leave payment pending and return a safe retry indication. Existing paid entitlement checks do not trigger provider requests. Payment detail responses include both `id` and `paymentId` for compatibility. The subscription page normalizes either field, keeps polling pending payments, and resumes checking after reload.

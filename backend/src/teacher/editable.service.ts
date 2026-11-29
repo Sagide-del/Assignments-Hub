@@ -82,6 +82,7 @@ export class TeacherEditableService {
     ]);
     const [major, minor] = process.versions.node.split(".").map(Number);
     return {
+      teacherPaymentRecoveryVersion: 1,
       teacherDownloadsOnlyPaywall: true,
       independentTeacherRegistrationVersion: 1,
       teacherProductivityVersion: 2,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Check, Lock, Smartphone } from "lucide-react";
 import { productivityApi as api } from "../../api/productivity.api";
@@ -10,14 +10,22 @@ export default function TeacherSubscribe() {
     [payment, setPayment] = useState<any>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const checking = useRef(false);
   const check = async (id?: string) => {
+    if (checking.current) return;
+    checking.current = true;
     setError("");
     try {
-      if (id) setPayment(await api.get("subscription/payment/" + id));
-      setStatus(await api.get("subscription/status"));
+      if (id) {
+        const current = await api.get("subscription/payment/" + id);
+        setPayment({...current,id:current.id ?? current.paymentId ?? id});
+      }
+      const currentStatus = await api.get("subscription/status", id ? {recover:"false"} : undefined);
+      setStatus(currentStatus);
+      if (currentStatus.payment) setPayment({...currentStatus.payment,id:currentStatus.payment.id ?? currentStatus.payment.paymentId});
     } catch (e) {
       setError(apiErrorMessage(e));
-    }
+    } finally { checking.current = false; }
   };
   useEffect(() => {
     void check();
@@ -77,6 +85,8 @@ export default function TeacherSubscribe() {
         ) : (
           <p className="tp-muted">Download access is currently inactive.</p>
         )}
+        {status?.isActive && <Link to="/teacher/productivity" className="tp-primary">Continue to downloads</Link>}
+        {status?.verificationPending && <p role="status" className="tp-muted">Payment verification is temporarily unavailable. Keep this reference and check again. Do not pay again.</p>}
         <div className="tp-section-head">
           <h2>KES 199</h2>
           <span>30 days of document downloads</span>
@@ -99,7 +109,7 @@ export default function TeacherSubscribe() {
         </label>
         <button
           className="tp-primary"
-          disabled={busy || !phone || payment?.status === "PENDING"}
+          disabled={busy || status?.isActive || !phone || payment?.status === "PENDING"}
           onClick={() => void initiate()}
         >
           <Smartphone size={17} />

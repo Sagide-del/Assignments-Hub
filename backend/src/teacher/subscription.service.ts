@@ -34,23 +34,67 @@ export class TeacherSubscriptionService {
       throw new ForbiddenException("Teacher access required.");
     return teacher;
   }
-  async getStatus(teacherId: number) {
+  async getStatus(teacherId: number, recoverPayment = false) {
     await this.teacher(teacherId);
+    let payment: any = null;
+    let verificationPending = false;
+    if (recoverPayment) {
+      payment = await this.prisma.teacher_Payment.findFirst({
+        where: { teacher_id: teacherId },
+        orderBy: { created_at: "desc" },
+      });
+      if (
+        payment &&
+        payment.status !== "SUCCESS" &&
+        payment.checkout_request_id
+      ) {
+        try {
+          await this.verify(
+            TEACHER_PAYMENT_PREFIX + payment.id,
+            payment.checkout_request_id,
+          );
+          payment = await this.prisma.teacher_Payment.findUniqueOrThrow({
+            where: { id: payment.id },
+          });
+        } catch {
+          verificationPending = true;
+          this.logger.warn(
+            `Teacher payment ${payment.id} awaits provider confirmation; no new charge initiated.`,
+          );
+        }
+      }
+    }
     const sub = await this.prisma.teacher_Subscription.findUnique({
       where: { teacher_id: teacherId },
     });
-    if (!sub) return { isActive: false };
     const now = new Date();
     return {
-      isActive:
-        sub.status === "ACTIVE" && sub.start_date <= now && sub.end_date > now,
-      status:
-        sub.end_date <= now
-          ? "EXPIRED"
-          : sub.start_date > now
-            ? "INACTIVE"
-            : sub.status,
-      expiresAt: sub.end_date,
+      ...(sub
+        ? {
+            isActive:
+              sub.status === "ACTIVE" &&
+              sub.start_date <= now &&
+              sub.end_date > now,
+            status:
+              sub.end_date <= now
+                ? "EXPIRED"
+                : sub.start_date > now
+                  ? "INACTIVE"
+                  : sub.status,
+            expiresAt: sub.end_date,
+          }
+        : { isActive: false }),
+      ...(payment
+        ? {
+            payment: {
+              id: payment.id,
+              paymentId: payment.id,
+              status: payment.status,
+              amount: payment.amount,
+            },
+            verificationPending,
+          }
+        : {}),
     };
   }
   async initiatePayment(teacherId: number, phoneNumber: string) {
@@ -131,6 +175,7 @@ export class TeacherSubscriptionService {
       where: { id: payment.id },
     });
     return {
+      id: current.id,
       paymentId: current.id,
       status: current.status,
       amount: current.amount,

@@ -294,6 +294,31 @@ integration(
       expect((await api("/teacher-test/document.pdf")).status).toBe(200);
       expect(await db.teacher_Subscription.count()).toBe(1);
     });
+    it("recovers a completed payment after reload without another STK request", async()=>{
+      const p=await start();
+      const pending=await (await api("/teacher/subscription/status")).json();
+      expect(pending.isActive).toBe(false);
+      expect(pending.payment).toMatchObject({id:p.paymentId,status:"PENDING"});
+      invoice(p);
+      const recovered=await (await api("/teacher/subscription/status")).json();
+      expect(recovered.isActive).toBe(true);
+      expect(recovered.payment).toMatchObject({id:p.paymentId,status:"SUCCESS"});
+      expect((await api("/teacher-test/document.pdf")).status).toBe(200);
+      expect(provider.initiateStkPush).toHaveBeenCalledTimes(1);
+      const expires=recovered.expiresAt;
+      expect((await (await api("/teacher/subscription/status")).json()).expiresAt).toBe(expires);
+      const peer=await (await api("/teacher/subscription/status",other)).json();
+      expect(peer).toEqual({isActive:false});
+    });
+    it("keeps the payment reference and does not charge again if provider verification is temporarily unavailable",async()=>{
+      const p=await start();provider.getStatus.mockRejectedValueOnce(new Error("temporary outage"));
+      const snapshot=await (await api("/teacher/subscription/status")).json();
+      expect(snapshot.isActive).toBe(false);expect(snapshot.verificationPending).toBe(true);
+      expect(snapshot.payment.id).toBe(p.paymentId);
+      expect(provider.initiateStkPush).toHaveBeenCalledTimes(1);
+      const response=await service.getPayment(teacher.id,p.paymentId);
+      expect(response.id).toBe(p.paymentId);expect(response.paymentId).toBe(p.paymentId);
+    });
     it("adds a renewal after the existing expiry instead of losing paid days", async () => {
       const a = await start();
       invoice(a);
