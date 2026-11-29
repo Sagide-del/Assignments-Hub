@@ -719,7 +719,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     ).toBe("NOT_RECORDED");
     expect(
       evidence.checklist.find((e: any) => e.kind === "TEACHING_AIDS").status,
-    ).toBe("EVIDENCE_RECORDED");
+    ).toBe("EVIDENCE_REFERENCE_RECORDED");
     expect(
       evidence.documents.some((d: any) => d.title.includes("Lesson plan")),
     ).toBe(true);
@@ -752,6 +752,36 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     ).toBe("%PDF-");
   });
 
+  it("fills, edits and exports supporting records without fabricating evidence or crossing owners",async()=>{
+    const templates=await (await api("/teacher/productivity/evidence/templates",peer)).json();
+    expect(templates).toHaveLength(18);
+    const value={...period,kind:"MEETINGS",title:"Department meeting minutes",notes:"",applicable:true,document_json:{status:"DRAFT",values:{},rows:[]}};
+    const created=await api("/teacher/productivity/evidence",peer,value);
+    expect(created.status).toBe(201);const draft=await created.json();
+    const workspace=app.get((await import("./editable.service")).TeacherEditableService);
+    const summaries=await (await api("/teacher/productivity/evidence?term=Term%201&year=2026",peer)).json();
+    expect(summaries.find((r:any)=>r.id===draft.id).document_json).toEqual({status:"DRAFT"});
+    expect((await api(`/teacher/productivity/evidence/${draft.id}`,peer)).status).toBe(200);
+    expect((await api(`/teacher/productivity/evidence/${draft.id}`,teacher)).status).toBe(404);
+    const before=await workspace.portfolio(db,peer.id,peer.schoolId,period);
+    expect(before.checklist.find((r:any)=>r.kind==="MEETINGS")?.status).toBe("DRAFT_IN_WORKSPACE");
+    expect(before.documents.some((d:any)=>d.title.includes("Department meeting"))).toBe(false);
+    expect((await api(`/teacher/productivity/evidence/${draft.id}/pdf`,peer)).status).toBe(400);
+    const prepared={...value,revision:draft.revision,document_json:{status:"PREPARED",confirmed:true,values:{date:"2026-03-04",meeting:"Science department",chair:"Chair",attendees:"Teacher A, Teacher B",agenda:"Review practical safety"},rows:[["Prepare safety checklist","Teacher A","2026-03-10","Agreed"]]}};
+    expect((await api(`/teacher/productivity/evidence/${draft.id}`,teacher,prepared,"PATCH")).status).toBe(404);
+    const saved=await api(`/teacher/productivity/evidence/${draft.id}`,peer,prepared,"PATCH");expect(saved.status).toBe(200);
+    expect((await api(`/teacher/productivity/evidence/${draft.id}`,peer,prepared,"PATCH")).status).toBe(409);
+    const after=await workspace.portfolio(db,peer.id,peer.schoolId,period);
+    expect(after.checklist.find((r:any)=>r.kind==="MEETINGS")?.status).toBe("TEACHER_PREPARED_RECORD");
+    expect(after.documents.some((d:any)=>d.lines.some((l:string)=>l.includes("Review practical safety")))).toBe(true);
+    expect((await api(`/teacher/productivity/evidence/${draft.id}/pdf`,teacher)).status).toBe(404);
+    await db.teacher_Subscription.update({where:{teacher_id:peer.id},data:{end_date:new Date(Date.now()-1000)}});
+    expect((await api(`/teacher/productivity/evidence/${draft.id}/pdf`,peer)).status).toBe(403);
+    await db.teacher_Subscription.update({where:{teacher_id:peer.id},data:{end_date:new Date(Date.now()+86400000)}});
+    const pdf=await api(`/teacher/productivity/evidence/${draft.id}/pdf`,peer);expect(pdf.status).toBe(200);
+    const bytes=Buffer.from(await pdf.arrayBuffer());expect(bytes.subarray(0,5).toString()).toBe("%PDF-");
+    await writeFile(join(pdfArtifacts,"meeting-minutes-sample.pdf"),bytes);
+  },30000);
   it("fails closed after expiry and school transfer", async () => {
     await db.teacher_Subscription.update({
       where: { teacher_id: teacher.id },

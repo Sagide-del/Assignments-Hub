@@ -1,4 +1,9 @@
 import {
+  EVIDENCE_TEMPLATES,
+  validateEvidenceDocument,
+  evidenceLines,
+} from "./evidence-templates";
+import {
   Injectable,
   NotFoundException,
   ConflictException,
@@ -55,8 +60,15 @@ export class TeacherEditableService {
   ) {}
   async capabilities() {
     await Promise.all([
+      this.db.teacher_Evidence.findMany({
+        where: { id: "00000000-0000-0000-0000-000000000000" },
+        select: { document_json: true },
+      }),
       this.db.independentTeacherProfile.count(),
-      this.db.user.findMany({ where: {id:-1}, select: {isIndependentTeacher:true} }),
+      this.db.user.findMany({
+        where: { id: -1 },
+        select: { isIndependentTeacher: true },
+      }),
       this.db.teacher_Timetable.count({
         where: { id: "00000000-0000-0000-0000-000000000000" },
       }),
@@ -82,6 +94,7 @@ export class TeacherEditableService {
     ]);
     const [major, minor] = process.versions.node.split(".").map(Number);
     return {
+      fillableTeacherEvidenceVersion: 1,
       teacherPaymentRecoveryVersion: 1,
       teacherDownloadsOnlyPaywall: true,
       independentTeacherRegistrationVersion: 1,
@@ -188,6 +201,10 @@ export class TeacherEditableService {
         orderBy: { date: "desc" },
         take: 200,
       });
+    }
+    if(kind === "evidence") {
+      const rows=await this.db.teacher_Evidence.findMany({where:{...where,...period(q)},orderBy:{updated_at:"desc"},take:100});
+      return rows.map((row:any)=>row.document_json?{...row,document_json:{status:row.document_json.status}}:row);
     }
     const model =
       kind === "plans"
@@ -414,6 +431,7 @@ export class TeacherEditableService {
       );
     return this.db.conduct_Record.create({ data: { ...where, ...data } });
   }
+  async evidenceRecord(id:number,docId:string){return this.owned(this.db.teacher_Evidence,docId,id);}
   async saveEvidence(id: number, input: any, docId?: string) {
     const { where } = await this.context(id);
     if (!EVIDENCE_KINDS.includes(input.kind))
@@ -434,11 +452,26 @@ export class TeacherEditableService {
       ...period(input),
       kind: input.kind,
       title: text(input.title, 200),
-      notes: text(input.notes, 6000),
+      notes: input.document_json
+        ? typeof input.notes === "string"
+          ? input.notes.slice(0, 6000)
+          : ""
+        : text(input.notes, 6000),
+      ...(input.document_json
+        ? {
+            document_json: validateEvidenceDocument(
+              input.kind,
+              input.document_json,
+            ),
+          }
+        : {}),
       url,
       applicable: input.applicable !== false,
     };
-    if (docId)
+    if (docId) {
+      const old = await this.owned(this.db.teacher_Evidence, docId, id);
+      if (old.document_json && !input.document_json)
+        throw new BadRequestException("Edit this record in Evidence records.");
       return this.change(
         this.db.teacher_Evidence,
         docId,
@@ -446,6 +479,7 @@ export class TeacherEditableService {
         input.revision,
         data,
       );
+    }
     return this.db.teacher_Evidence.create({ data: { ...where, ...data } });
   }
   async remove(id: number, kind: string, docId: string) {
@@ -585,6 +619,28 @@ export class TeacherEditableService {
         note: "Confidential. Only learners currently within the teacher’s assigned streams are included. Up to 200 latest entries.",
       };
     }
+    if (kind === "evidence") {
+      const row = await this.owned(this.db.teacher_Evidence, docId!, id);
+      if (!row.applicable || (row.document_json as any)?.status !== "PREPARED")
+        throw new BadRequestException(
+          "Complete and confirm this record before downloading.",
+        );
+      const t = EVIDENCE_TEMPLATES.find((t) => t.kind === row.kind)!;
+      const d = row.document_json as any;
+      return {
+        title: row.title,
+        metadata: meta(row),
+        headers: ["Record item", "Teacher-prepared details"],
+        rows: [
+          ["Purpose", t.purpose],
+          ...t.fields.map((f) => [f.label, d.values[f.key] || "Not completed"]),
+          ...(row.url ? [["Evidence reference", row.url]] : []),
+        ],
+        entry_headers: t.columns,
+        entry_rows: d.rows,
+        note: "Teacher-prepared supporting record. Check current TSC portal requirements before uploading. Teacher signature: __________________ Date: __________ Reviewer signature (where required): __________________",
+      };
+    }
     throw new BadRequestException("Invalid document category.");
   }
   async portfolio(
@@ -695,18 +751,37 @@ export class TeacherEditableService {
       label: labels[i],
       status: available[kind]
         ? "AVAILABLE_IN_WORKSPACE"
-        : evidence.some((e: any) => e.kind === kind && e.applicable)
-          ? "EVIDENCE_RECORDED"
-          : evidence.some((e: any) => e.kind === kind && !e.applicable)
-            ? "TEACHER_MARKED_NOT_APPLICABLE"
-            : "NOT_RECORDED",
+        : evidence.some(
+              (e: any) =>
+                e.kind === kind &&
+                e.applicable &&
+                e.document_json?.status === "PREPARED",
+            )
+          ? "TEACHER_PREPARED_RECORD"
+          : evidence.some(
+                (e: any) => e.kind === kind && e.applicable && !e.document_json,
+              )
+            ? "EVIDENCE_REFERENCE_RECORDED"
+            : evidence.some(
+                  (e: any) =>
+                    e.kind === kind &&
+                    e.applicable &&
+                    e.document_json?.status === "DRAFT",
+                )
+              ? "DRAFT_IN_WORKSPACE"
+              : evidence.some((e: any) => e.kind === kind && !e.applicable)
+                ? "TEACHER_MARKED_NOT_APPLICABLE"
+                : "NOT_RECORDED",
     }));
     const documents: any[] = [];
     if (schedule) {
-      const pairs = await tx.teacherAssignment.findMany({
-        where: { teacher_id: teacherId, school_id: schoolId },
-        include: { stream: true },
-      });
+      const actor = await this.access.teacher(teacherId);
+      const pairs = actor.isIndependentTeacher
+        ? await this.access.classes(teacherId)
+        : await tx.teacherAssignment.findMany({
+            where: { teacher_id: teacherId, school_id: schoolId },
+            include: { stream: true },
+          });
       const v = schedule.timetable_json;
       documents.push({
         title: "Personal timetable",
@@ -804,12 +879,13 @@ export class TeacherEditableService {
             row.action_taken,
         ),
       });
-    for (const row of evidence)
+    for (const row of evidence.filter(
+      (e: any) => !e.document_json || e.document_json.status === "PREPARED",
+    ))
       documents.push({
         title: row.kind + " · " + row.title,
         lines: [
-          row.notes,
-          row.url || "No external link",
+          ...evidenceLines(row),
           row.applicable
             ? "Teacher-supplied evidence; review required."
             : "Teacher marked not applicable.",

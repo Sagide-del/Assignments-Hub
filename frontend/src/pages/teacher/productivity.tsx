@@ -1,3 +1,4 @@
+import EvidenceRecords from "./EvidenceRecords";
 import { useAuthStore } from "../../store/auth.store";
 import {
   useCallback,
@@ -1487,7 +1488,7 @@ function Conduct() {
     </fieldset>
   );
 }
-function Portfolio({ period }: { period: Period }) {
+function Portfolio({ period, openRecord }: { period: Period; openRecord:(kind:string)=>void }) {
   const unsaved = useContext(UnsavedContext);
   const resource = useResource("tpad"),
     evidence = useResource("productivity/evidence", period),
@@ -1605,7 +1606,7 @@ function Portfolio({ period }: { period: Period }) {
           <div className="tp-checklist">
             {(selected.evidence_json.checklist ?? []).map((r: Row) => (
               <div key={r.kind}>
-                {r.status === "NOT_RECORDED" ? (
+                {["NOT_RECORDED","DRAFT_IN_WORKSPACE","EVIDENCE_REFERENCE_RECORDED"].includes(r.status) ? (
                   <AlertCircle size={16} />
                 ) : (
                   <Check size={16} />
@@ -1614,6 +1615,7 @@ function Portfolio({ period }: { period: Period }) {
                   {r.label}
                   <small>{r.status.replace(/_/g, " ").toLowerCase()}</small>
                 </span>
+                <button className="tp-checklist-action" onClick={()=>openRecord(r.kind)}>Open record</button>
               </div>
             ))}
           </div>
@@ -1702,7 +1704,7 @@ function Portfolio({ period }: { period: Period }) {
             Save evidence
           </button>
         </div>
-        {(evidence.data ?? []).map((r: Row) => (
+        {(evidence.data ?? []).filter((r:Row)=>!r.document_json).map((r: Row) => (
           <div className="tp-evidence" key={r.id}>
             <span>
               <b>{r.title}</b>
@@ -1742,10 +1744,12 @@ const TABS = [
   ["records", "Work records", ClipboardList],
   ["notes", "Lesson notes", NotebookPen],
   ["conduct", "Conduct", Users],
+  ["evidence", "Evidence records", FilePenLine],
   ["portfolio", "TPAD portfolio", FolderCheck],
 ] as const;
 export default function TeacherProductivity() {
   const independent = useAuthStore(s=>s.user?.isIndependentTeacher);
+  const [evidenceKind,setEvidenceKind]=useState("ASSESSMENTS");
   const [tab, setTab] = useState("timetable"),
     [period, setPeriod] = useState<Period>({
       term: "Term 1",
@@ -1896,8 +1900,10 @@ export default function TeacherProductivity() {
             <Notes pairs={pairs} />
           ) : tab === "conduct" ? (
             <Conduct />
+          ) : tab === "evidence" ? (
+            <EvidenceRecords period={period} initialKind={evidenceKind} dirty={setDirty}/>
           ) : (
-            <Portfolio period={period} />
+            <Portfolio period={period} openRecord={kind=>{if(mayLeave()){setDirty(false);const routes:Record<string,string>={TIMETABLE:"timetable",SCHEMES:"schemes",LESSON_PLANS:"plans",LESSON_NOTES:"notes",WORK_RECORDS:"records"};setEvidenceKind(kind);setTab(routes[kind]||"evidence")}}}/>
           )}
         </section>
       </UnsavedContext.Provider>

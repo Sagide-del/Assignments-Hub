@@ -1,3 +1,4 @@
+import { EVIDENCE_TEMPLATES } from "./evidence-templates";
 import { Public } from "../common/decorators/public.decorator";
 import {
   Body,
@@ -60,7 +61,9 @@ export class TeacherEditableController {
     return this.docs.capabilities();
   }
   @Get("productivity/classes")
-  classes(@Req() r: any) { return this.access.classes(r.user.id); }
+  classes(@Req() r: any) {
+    return this.access.classes(r.user.id);
+  }
   @Get("timetable") timetable(@Req() r: any, @Query() q: any) {
     return this.docs.getTimetable(r.user.id, q);
   }
@@ -210,7 +213,24 @@ export class TeacherEditableController {
   async conductPdf(@Req() r: any, @Res() res: Response) {
     return this.download(r.user.id, "conduct", undefined, {}, res);
   }
-  @Get("productivity/evidence") evidence(@Req() r: any, @Query() q: any) {
+  @Get("productivity/evidence/templates") templates() {
+    return EVIDENCE_TEMPLATES;
+  }
+  @Get("productivity/evidence/:id")
+  @Header("Cache-Control","private, no-store")
+  evidenceRecord(@Req() r:any,@Param("id",ParseUUIDPipe) id:string){return this.docs.evidenceRecord(r.user.id,id);}
+  @Get("productivity/evidence/:id/pdf")
+  @UseGuards(PaywallGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  evidencePdf(
+    @Req() r: any,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    return this.download(r.user.id, "evidence", id, {}, res);
+  }
+  @Get("productivity/evidence")
+  @Header("Cache-Control","private, no-store") evidence(@Req() r: any, @Query() q: any) {
     return this.docs.list(r.user.id, "evidence", q);
   }
   @Post("productivity/evidence") createEvidence(

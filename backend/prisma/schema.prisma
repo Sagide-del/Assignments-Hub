@@ -3688,20 +3688,21 @@ model Conduct_Record {
 }
 
 model Teacher_Evidence {
-  id         String   @id @default(uuid())
-  teacher_id Int
-  school_id  Int
-  revision   Int      @default(0)
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-  term       String
-  year       Int
-  kind       String
-  title      String
-  url        String?
-  notes      String   @db.Text
-  applicable Boolean  @default(true)
-  teacher    User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  document_json Json?
+  id            String   @id @default(uuid())
+  teacher_id    Int
+  school_id     Int
+  revision      Int      @default(0)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now()) @updatedAt
+  term          String
+  year          Int
+  kind          String
+  title         String
+  url           String?
+  notes         String   @db.Text
+  applicable    Boolean  @default(true)
+  teacher       User     @relation(fields: [teacher_id, school_id], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([teacher_id, school_id, term, year])
   @@index([school_id, teacher_id])
