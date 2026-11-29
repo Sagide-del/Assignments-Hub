@@ -8,7 +8,7 @@ import {countWords} from '../content/research-guides.mjs';
 import {anchorHeadings,plainText,richText} from './render-deep-guide.mjs';
 const copy=html=>html.match(/<div data-article-copy>([\s\S]*?)<\/div><section class="related-guides">/)[1];
 test('every existing guide follows the global depth structure and 800–1,200-word range',()=>{
- assert.equal(posts.length,11);
+ assert.equal(posts.length,12);
  for(const post of posts){
   const html=article(post),words=countWords(plainText(copy(html)));assert(words>=800&&words<=1200,`${post.slug}: ${words}`);
   assert.equal(post.takeaways.length,3);assert(post.sections.length>=4);assert(post.faqs.length>=3&&post.faqs.length<=5);
@@ -46,11 +46,11 @@ test('global publishing keeps canonical URLs, four valid related cards and a sta
  const catalogue=JSON.parse(await readFile(new URL('../../backend/src/career/data/owner-supplied-combinations-20261113.json',import.meta.url),'utf8'));const career=article(posts.find(p=>p.slug==='career-compass-kenyan-students'));for(const code of ['ST2056','SS1040']){const combination=catalogue.find(c=>c.code===code);assert(combination);assert(career.includes(code));for(const subject of combination.subjects)assert(career.includes(subject));}
 });
 
-test('all eleven guides link to public practice, working product routes and official resources',()=>{
+test('all twelve guides link to public practice, working product routes and official resources',()=>{
  for(const post of posts){const html=article(post),content=copy(html);
   for(const path of ['/revision/','/student/coach','/student/career'])assert(content.includes(`href="${path}"`),post.slug+' missing '+path);
   assert((content.match(/href="\/blog\//g)||[]).length>=2,post.slug+' contextual links');
-  const official=[...new Set([...content.matchAll(/href="(https:\/\/[^\"]+)"/g)].map(m=>m[1]).filter(url=>['www.knec.ac.ke','kicd.ac.ke','www.education.go.ke','selection-placement.kemis.go.ke'].includes(new URL(url).hostname)))];assert(official.length>=2,post.slug);
+  const official=[...new Set([...content.matchAll(/href="(https:\/\/[^\"]+)"/g)].map(m=>m[1]).filter(url=>['www.tsc.go.ke','www.knec.ac.ke','kicd.ac.ke','www.education.go.ke','selection-placement.kemis.go.ke'].includes(new URL(url).hostname)))];assert(official.length>=2,post.slug);
   for(const slug of ['cbc-grading-levels-explained','kjsea-past-papers-and-mocks','csl-ideas-for-students','senior-school-pathways-cbc','career-path-selection-guide'])assert(html.match(/<footer[\s\S]*?<\/footer>/)[0].includes(`/blog/${slug}/`));
   assert(!/retention by (50|80)%|understanding by 30%|strongest predictor|Grinberg \(2015\)/i.test(plainText(content)));
  }

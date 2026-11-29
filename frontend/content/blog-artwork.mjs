@@ -1,7 +1,7 @@
 // Original, hand-authored explanatory diagrams. Source: generate-blog-diagrams.mjs.
 const diagram=(name,alt)=>({src:`/blog/diagrams/${name}.svg`,share:`/blog/diagrams/${name}-share.jpg`,alt,width:1536,height:1024,type:'diagram'});
 export const blogArtwork={
- 'tpad-portfolio-checklist-kenya':{src:'/blog/diagrams/tpad-portfolio.svg',share:'/classroom-environment.png',alt:'Assignment Hub teacher portfolio flow: plan, teach, reflect and export a professional evidence folder.',width:1536,height:1024,type:'diagram'},
+ 'tpad-portfolio-checklist-kenya':diagram('tpad-portfolio','Teacher portfolio workflow: plan a lesson, teach honestly, reflect on evidence and export for school review.'),
  'career-path-selection-guide':diagram('career-path-selection-flow','Four career selection steps: interests, verified subjects, total costs and a practical next action.'),
  'individualized-study-timetables':diagram('individualized-study-timetable','An illustrative weekly study plan with learning, active recall, mixed practice and a later retry.'),
  'short-topic-based-tests':diagram('short-topic-test-cycle','Topic-test learning cycle: attempt independently, correct an error, return after a gap and mix topics.'),

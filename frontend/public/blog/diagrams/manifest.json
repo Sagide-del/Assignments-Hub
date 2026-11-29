@@ -53,5 +53,10 @@
     "source": "fc5016b90ed24ea780721169b0d380b71f8631c7606dc88ab4d48ffddba1fb09",
     "share": "virtual-labs-overview-share.jpg",
     "shareHash": "3cfb09f5f99af4015799c6e91f81f12c6c6777c98aa2e8988aa040096638a7ba"
+  },
+  "tpad-portfolio.svg": {
+    "source": "171ef162d1217198cf1a3f2dab26ee9aef018ed5d5633157b12b1c94197c78ab",
+    "share": "tpad-portfolio-share.jpg",
+    "shareHash": "ff5a90c218af28c59b5e281c6c009b8774b0107fb993af3d136aef08549a95a8"
   }
 }
