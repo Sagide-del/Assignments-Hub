@@ -94,7 +94,7 @@ export class TeacherEditableService {
     ]);
     const [major, minor] = process.versions.node.split(".").map(Number);
     return {
-      teacherTimetableEditorVersion: 2,
+      teacherTimetableEditorVersion: 3,
       fillableTeacherEvidenceVersion: 1,
       teacherPaymentRecoveryVersion: 1,
       teacherDownloadsOnlyPaywall: true,
@@ -150,7 +150,8 @@ export class TeacherEditableService {
   async saveTimetable(id: number, input: any) {
     const { where } = await this.context(id);
     const p = period(input);
-    const pairs = await this.classes(id);
+    const hasClasses=Array.isArray(input.timetable_json?.slots)&&input.timetable_json.slots.some((slot:any)=>Boolean(slot?.assignment_id));
+    const pairs = hasClasses ? await this.classes(id) : [];
     const value = timetable(
       input.timetable_json,
       new Set(pairs.map((x) => x.id)),
@@ -517,8 +518,8 @@ export class TeacherEditableService {
     if (kind === "timetable") {
       const row = await this.getTimetable(id, q);
       if (!row) throw new NotFoundException("Save a timetable first.");
-      const pairs = await this.classes(id);
       const value = row.timetable_json as any;
+      const pairs = value.slots.some((slot:any)=>slot.assignment_id) ? await this.classes(id) : [];
       return {
         title: "Personal teaching timetable",
         metadata: meta(row),
@@ -779,7 +780,7 @@ export class TeacherEditableService {
     if (schedule) {
       const actor = await this.access.teacher(teacherId);
       const pairs = actor.isIndependentTeacher
-        ? await this.access.classes(teacherId)
+        ? (schedule.timetable_json.slots.some((slot:any)=>slot.assignment_id) ? await this.access.classes(teacherId) : [])
         : await tx.teacherAssignment.findMany({
             where: { teacher_id: teacherId, school_id: schoolId },
             include: { stream: true },

@@ -1954,7 +1954,7 @@ export default function TeacherProductivity() {
   useEffect(() => {
     (independent ? api.get("productivity/classes") : teacherApi.classes())
       .then(setPairs)
-      .catch((e) => setError(apiErrorMessage(e)));
+      .catch((e) => setError(e?.response?.status===403 ? (independent ? "Teaching subjects could not be loaded. You can still save your timetable times." : "No classes are assigned yet. You can still save your timetable times. Ask your School Admin to assign classes.") : apiErrorMessage(e)));
   }, []);
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {

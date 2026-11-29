@@ -796,6 +796,14 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     const bytes=Buffer.from(await pdf.arrayBuffer());expect(bytes.subarray(0,5).toString()).toBe("%PDF-");
     await writeFile(join(pdfArtifacts,"meeting-minutes-sample.pdf"),bytes);
   },30000);
+  it("lets an unassigned teacher save empty lesson times without granting class access",async()=>{
+    const empty={periods:[{id:"p1",start_time:"08:00",end_time:"08:40",kind:"LESSON"}],slots:[]};
+    const saved=await api("/teacher/timetable",peer,{term:"Term 1",year:2027,revision:null,timetable_json:empty});
+    expect(saved.status).toBe(201);const row=await saved.json();
+    const assigned=await db.teacherAssignment.findFirstOrThrow({where:{teacher_id:teacher.id}});
+    expect((await api("/teacher/timetable",peer,{term:"Term 1",year:2027,revision:row.revision,timetable_json:{...empty,slots:[{day:"Monday",period_id:"p1",assignment_id:assigned.id}]}})).status).toBe(403);
+    expect((await (await api("/teacher/timetable?term=Term%201&year=2027",peer)).json()).timetable_json.slots).toEqual([]);
+  });
   it("fails closed after expiry and school transfer", async () => {
     await db.teacher_Subscription.update({
       where: { teacher_id: teacher.id },

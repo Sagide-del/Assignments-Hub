@@ -10,4 +10,6 @@ A failed save keeps its draft in `sessionStorage`, keyed by account, tenant, ter
 
 HTTP, validation, conflict and connection failures now display actionable messages. The exact untouched-default request is tested for an unpaid independent teacher, including a null initial revision. The browser regression covers a simulated server outage, reload recovery and retry, serialized updates, atomic lesson-time editing and 390/320px navigation. The reported production error could not be reproduced in the database-backed test; a real failure should now expose its HTTP or connection condition instead of the generic 'Something went wrong'.
 
+Saving an empty timetable does not require stream assignments. Assignments are checked whenever a class is placed in a lesson slot, and existing school/stream access checks remain intact.
+
 No migration or change to subscriptions, school RBAC, SBA, CSL or authentication is required.
