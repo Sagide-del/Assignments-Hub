@@ -37,6 +37,7 @@ const assert=require('node:assert/strict');
   assert.equal(registered,1);assert.equal(paid,0);
   assert.equal(await page.getByRole('button',{name:'Conduct',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'SBA scorebook',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Biology · Grade 10 Personal plan',exact:true}).waitFor();
   assert(await page.getByText('Biology · Grade 10 Personal plan',{exact:false}).count()>0);
   await page.goto(base+'/teacher');await page.waitForURL('**/teacher/productivity');
   assert.equal(paid,0);
