@@ -1,5 +1,6 @@
+const {tmpdir}=require('node:os'),{join}=require('node:path');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-const base=process.env.AUTH_UI_BASE_URL||'http://127.0.0.1:4197',artifacts=process.env.AUTH_UI_ARTIFACT_DIR||'/workspace/artifacts/teacher-workspace';
+const base=process.env.AUTH_UI_BASE_URL||'http://127.0.0.1:4197',artifacts=process.env.AUTH_UI_ARTIFACT_DIR||join(tmpdir(),'assignmenthub-teacher-workspace');
 const pair={id:'pair-a',teacher_id:10,school_id:2,subject:'Biology',stream_id:'stream-b',stream:{id:'stream-b',school_id:2,grade:'Grade 10',name:'1B'}};
 const weeks=Array.from({length:13},(_,i)=>({week:i+1,strand:'Living things',sub_strand:'Respiration',learning_outcomes:'Explain gas exchange',key_inquiry_questions:'How do lungs work?',learning_experiences:'Observe a lung model',resources:'Lung model',assessment_methods:'Explain diffusion'}));
 let debugPage;let acceptDialog=true;

@@ -20,6 +20,11 @@ import { TPADService } from "./tpad.service";
 import { TeacherProductivityAccess } from "./productivity-access.service";
 import { PdfService } from "../pdf/pdf.service";
 import { writeFile, mkdir } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
+const pdfArtifacts =
+  process.env.TEACHER_PDF_TEST_ARTIFACT_DIR ||
+  join(tmpdir(), "assignmenthub-teacher-productivity");
 const weeks = () =>
   Array.from({ length: 13 }, (_, i) => ({
     week: i + 1,
@@ -91,6 +96,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     });
   }
   beforeAll(async () => {
+    await mkdir(pdfArtifacts, { recursive: true });
     const url = new URL(process.env.TEACHER_SUBSCRIPTION_TEST_DATABASE_URL!);
     if (
       url.hostname !== "127.0.0.1" ||
@@ -374,7 +380,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       { ...teacher, school },
     );
     expect(unsafe).not.toContain("<script>");
-    await mkdir("/workspace/artifacts/teacher-productivity", {
+    await mkdir(pdfArtifacts, {
       recursive: true,
     });
     for (const [kind, id] of [
@@ -388,10 +394,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       const bytes = Buffer.from(await res.arrayBuffer());
       expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
       expect(bytes.length).toBeGreaterThan(10000);
-      await writeFile(
-        `/workspace/artifacts/teacher-productivity/${kind}-sample.pdf`,
-        bytes,
-      );
+      await writeFile(join(pdfArtifacts, `${kind}-sample.pdf`), bytes);
       expect((await api(`/teacher/${kind}/${id}/pdf`, peer)).status).toBe(404);
       expect((await api(`/teacher/${kind}/${id}/pdf`, foreign)).status).toBe(
         404,
@@ -694,10 +697,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     expect(pdf.status).toBe(200);
     const bytes = Buffer.from(await pdf.arrayBuffer());
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-    await writeFile(
-      "/workspace/artifacts/teacher-productivity/compiled-portfolio-sample.pdf",
-      bytes,
-    );
+    await writeFile(join(pdfArtifacts, "compiled-portfolio-sample.pdf"), bytes);
     const assignment = await db.teacherAssignment.findFirstOrThrow({
       where: { teacher_id: teacher.id },
     });
