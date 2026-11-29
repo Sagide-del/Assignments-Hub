@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 const {build}=await import('esbuild');
-const bundled=await build({entryPoints:[new URL('../../backend/src/cms/theory-cheatsheet.ts',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'browser'});
+// URL pathnames encode spaces on Windows; esbuild needs a native file path.
+const bundled=await build({entryPoints:[fileURLToPath(new URL('../../backend/src/cms/theory-cheatsheet.ts',import.meta.url))],bundle:true,write:false,format:'esm',platform:'browser'});
 const{validateTheoryCheatsheet,parseConceptMap}=await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 const sheet={key_concepts:['Balance an equation.','Use the same operation.','Check by substitution.'],key_formulas:['ax+b=c'],common_mistakes:['Keep the sign.','Change both sides.','Check the solution.'],concept_diagram:{type:'TIKZ_CODE',latex_code:'\\begin{tikzpicture}\\node (a) at (1,3) {Equation};\\node (b) at (5,3) {Solve};\\draw[->] (a) -- (b);\\end{tikzpicture}'}};
 test('the UI and backend share the same valid cheat-sheet structure',()=>{assert.deepEqual(validateTheoryCheatsheet(sheet),sheet);assert.equal(parseConceptMap(sheet.concept_diagram.latex_code).nodes.length,2);});
