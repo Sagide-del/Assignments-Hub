@@ -8,7 +8,6 @@ import { IndependentTeacherRegistrationService } from "./independent-teacher-reg
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherEditableService } from "../teacher/editable.service";
 import { IndependentTeacherGuard } from "../common/guards/independent-teacher.guard";
-import { IndependentGenerationGuard } from "../teacher/independent-generation.guard";
 import { validate } from "class-validator";
 import { plainToInstance } from "class-transformer";
 import { RegisterIndependentTeacherDto } from "./dto/register-independent-teacher.dto";
@@ -48,16 +47,6 @@ describe("Independent teacher boundary", () => {
   );
   it("preserves school-linked permissions", () =>
     expect(guard.canActivate(context({}, "/teacher/students"))).toBe(true));
-  it("paywalls personal AI generation without changing school teachers", async () => {
-    const paywall = { canActivate: jest.fn().mockResolvedValue(true) },
-      guard = new IndependentGenerationGuard(paywall as any);
-    expect(
-      await guard.canActivate(context({ isIndependentTeacher: true }, "")),
-    ).toBe(true);
-    expect(paywall.canActivate).toHaveBeenCalledTimes(1);
-    expect(await guard.canActivate(context({}, ""))).toBe(true);
-    expect(paywall.canActivate).toHaveBeenCalledTimes(1);
-  });
   it("validates grade, phone and password", async () => {
     const dto = plainToInstance(RegisterIndependentTeacherDto, {
       name: "Teacher",

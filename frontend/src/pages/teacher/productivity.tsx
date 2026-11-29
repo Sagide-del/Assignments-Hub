@@ -1834,25 +1834,25 @@ export default function TeacherProductivity() {
       </header>
       <div className="tp-entitlement">
         {subscription.loading ? (
-          "Checking PDF access…"
+          "Checking download access…"
         ) : subscription.error ? (
-          "PDF access could not be checked."
+          "Download access could not be checked."
         ) : subscription.data?.isActive ? (
           <span>
             <Check size={15} />
-            PDF exports active · expires{" "}
+            Downloads active · expires{" "}
             {new Date(subscription.data.expiresAt).toLocaleDateString()}
           </span>
         ) : (
           <span>
             <Lock size={15} />
-            {independent ? "Create and edit free. AI generation and exports: KES 199 / 30 days." : "Create and edit free. PDF exports: KES 199 / 30 days."}
+            Generate, view and edit free. Downloads: KES 199 / 30 days.
           </span>
         )}
         <Link to="/teacher/subscribe">
           {subscription.data?.isActive
             ? "Manage subscription"
-            : "Unlock PDF exports"}
+            : "Unlock downloads"}
         </Link>
       </div>
       <ErrorText text={error} />

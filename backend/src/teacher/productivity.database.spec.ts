@@ -193,7 +193,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       await db.$disconnect();
     }
   });
-  it("isolates an independent teacher at the HTTP boundary and paywalls AI generation", async () => {
+  it("allows independent teacher generation and preview free, but paywalls downloads", async () => {
     const personalSchool = await db.school.create({data:{name:"Personal workspace",code:"PRODUCTIVITY_TEST_PERSONAL"}});
     const personal = await db.user.create({data:{name:"Independent teacher",email:"personal-productivity@example.test",role:"TEACHER",schoolId:personalSchool.id,isIndependentTeacher:true,
       independentTeacherProfile:{create:{email:"personal-productivity@example.test",phone:"0712345678",teaching_subjects:[{id:"personal-subject-1",grade:10,subject:"Biology"}]}}}});
@@ -201,7 +201,18 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     expect(classes.status).toBe(200);
     expect((await classes.json())[0].subject).toBe("Biology");
     expect((await api("/teacher/conduct",personal)).status).toBe(403);
-    expect((await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10})).status).toBe(403);
+    const generated=await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10});
+    expect(generated.status).toBe(201);
+    const personalScheme=(await generated.json()).id;
+    expect((await api(`/teacher/sow/${personalScheme}`,personal)).status).toBe(200);
+    expect((await api(`/teacher/sow/${personalScheme}/pdf`,personal)).status).toBe(403);
+    expect((await api(`/teacher/sow/${personalScheme}/word`,personal)).status).toBe(403);
+    ai.generateAssignment.mockResolvedValueOnce({content:{topic:"Cells",outcomes:"Identify a cell",activities:"Observe and discuss",assessment:"Recall questions"}});
+    const plan=await api("/teacher/lesson-plan/generate",personal,{scheme_id:personalScheme,week:1});
+    expect(plan.status).toBe(201);
+    const planId=(await plan.json()).id;
+    expect((await api(`/teacher/lesson-plan/${planId}`,personal)).status).toBe(200);
+    expect((await api(`/teacher/lesson-plan/${planId}/pdf`,personal)).status).toBe(403);
     const note = await api("/teacher/lesson-note",personal,{assignment_id:"personal-subject-1",topic:"Cells",content_html:"<p>Private lesson</p>"});
     expect(note.status).toBe(201);
     const id=(await note.json()).id;
@@ -209,7 +220,6 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     expect((await api(`/teacher/lesson-note/${id}`,peer,{revision:1,assignment_id:"personal-subject-1",topic:"Forged",content_html:"No"},"PATCH")).status).not.toBe(200);
     expect(await db.teacherAssignment.count({where:{teacher_id:personal.id}})).toBe(0);
     await db.teacher_Subscription.create({data:{teacher_id:personal.id,status:"ACTIVE",start_date:new Date(Date.now()-60000),end_date:new Date(Date.now()+86400000)}});
-    expect((await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10})).status).toBe(201);
     const paidPdf=await api(`/teacher/lesson-note/${id}/pdf`,personal);
     expect(paidPdf.status).toBe(200);
     expect(paidPdf.headers.get("content-type")).toContain("application/pdf");

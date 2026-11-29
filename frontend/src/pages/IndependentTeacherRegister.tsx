@@ -211,8 +211,8 @@ export default function IndependentTeacherRegister() {
       </fieldset>
       <p className="flex gap-2 rounded-lg bg-lime-50 p-3 text-xs leading-5 text-slate-600">
         <ShieldCheck size={20} className="shrink-0" />
-        Create and edit free. AI generation and document exports require the KES
-        199 / 30-day subscription. Payment is always your choice.
+        Generate, view and edit free. PDF and Word downloads require the KES
+        199 / 30-day subscription. Pay only when you want to download.
       </p>
       {error && (
         <div role="alert" className="text-sm text-red-700">

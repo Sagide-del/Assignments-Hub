@@ -1,4 +1,3 @@
-import { IndependentGenerationGuard } from './independent-generation.guard';
 import { TeacherEditableService } from "./editable.service";
 import { TeacherEditableController } from "./editable.controller";
 import { AiModule } from "../ai/ai.module";
@@ -27,7 +26,6 @@ import { PaywallGuard } from "./paywall.guard";
   providers: [
     TeacherSubscriptionService,
     PaywallGuard,
-    IndependentGenerationGuard,
     SchemeOfWorkService,
     TPADService,
     TeacherProductivityAccess,

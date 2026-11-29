@@ -1,4 +1,3 @@
-import { IndependentGenerationGuard } from './independent-generation.guard';
 import {
   Body,
   Controller,
@@ -32,7 +31,7 @@ export class SowController {
     private readonly access: TeacherProductivityAccess,
   ) {}
   @Post("generate")
-  @UseGuards(IndependentGenerationGuard, ThrottlerGuard)
+  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })
   @Header("Cache-Control", "no-store")
   generate(@Req() req: any, @Body() dto: GenerateSowDto) {

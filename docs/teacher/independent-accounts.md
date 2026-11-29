@@ -6,7 +6,7 @@ Each account has a unique private tenant, `isIndependentTeacher=true`, and an `I
 
 One `/login` resolves roles. Personal teachers enter email/password without a school code and land at `/teacher/productivity`. The teacher type survives `/auth/me` and token refresh. Existing SMS password recovery also accepts personal teacher accounts using the registration phone. Delivery requires the existing SMS provider to be configured.
 
-Personal teachers can create/edit timetables, notes and work records. AI scheme/lesson-plan generation and PDF/Word exports require the existing KES 199, 30-day subscription. Signup never initiates STK Push; payment requires explicit confirmation in `/teacher/subscribe`. School-linked teacher generation behaviour remains unchanged.
+Personal teachers can create/edit timetables, notes and work records. AI scheme/lesson-plan generation, preview and editing are free. Only PDF/Word downloads require the existing KES 199, 30-day subscription. Signup never initiates STK Push; payment requires explicit confirmation in `/teacher/subscribe`. School-linked teacher generation behaviour remains unchanged.
 
 A global independent-teacher boundary blocks school APIs; document ownership and subscription guards still run on allowed personal routes. Conduct records and school navigation are not available. TPAD preparation contains actual personal documents and honest missing-evidence status, not verified school activity or official approval.
 

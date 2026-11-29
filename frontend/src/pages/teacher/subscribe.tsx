@@ -54,10 +54,10 @@ export default function TeacherSubscribe() {
       </Link>
       <header className="tp-header">
         <div>
-          <span className="tp-eyebrow">TEACHER PDF EXPORTS</span>
+          <span className="tp-eyebrow">TEACHER DOCUMENT DOWNLOADS</span>
           <h1>Keep your teaching file ready.</h1>
           <p>
-            Create and edit your documents free. Unlock branded PDF exports when
+            Generate, view and edit your documents free. Unlock PDF and Word downloads when
             you need them.
           </p>
         </div>
@@ -70,16 +70,16 @@ export default function TeacherSubscribe() {
           <>
             <p className="tp-actions">
               <Check size={18} />
-              PDF exports active
+              Downloads active
             </p>
             <p>Access ends {new Date(status.expiresAt).toLocaleString()}.</p>
           </>
         ) : (
-          <p className="tp-muted">PDF export access is currently inactive.</p>
+          <p className="tp-muted">Download access is currently inactive.</p>
         )}
         <div className="tp-section-head">
           <h2>KES 199</h2>
-          <span>30 days of PDF exports</span>
+          <span>30 days of document downloads</span>
         </div>
         <p className="tp-muted">
           Timetable, schemes of work, lesson plans, notes, work records, conduct
