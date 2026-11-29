@@ -38,7 +38,7 @@ export default function IndependentRecovery() {
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#657d12]">Account recovery</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#101820]">Reset your password</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-500">Use the username or email on your individual learner account. We will send a six-digit code to the M-Pesa or guardian phone saved during registration.</p>
+        <p className="mt-3 text-sm leading-6 text-slate-500">Use the username or email on your independent learner or teacher account. We will send a six-digit code to the contact phone saved during registration.</p>
       </header>
       {!requested ? <form onSubmit={requestCode} className="space-y-4">
         <label className="block text-sm font-medium text-slate-700">Username or email<input required autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} className={inputClass} /></label>

@@ -284,6 +284,7 @@ jobs:
           node scripts/run-browser-check.mjs scripts/teacher-productivity.browser.cjs
           node scripts/run-browser-check.mjs scripts/teacher-evidence.browser.cjs
           node scripts/run-browser-check.mjs scripts/teacher-mobile.browser.cjs
+          node scripts/run-browser-check.mjs scripts/platform-operations.browser.cjs
           node scripts/run-browser-check.mjs scripts/independent-teacher.browser.cjs
           node scripts/run-browser-check.mjs scripts/teacher-payment.browser.cjs
           node scripts/run-browser-check.mjs scripts/homepage.browser.cjs

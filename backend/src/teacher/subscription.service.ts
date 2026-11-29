@@ -115,6 +115,7 @@ export class TeacherSubscriptionService {
         payment: await tx.teacher_Payment.create({
           data: {
             teacher_id: teacherId,
+            payer_phone: phone,
             amount: TEACHER_PRICE_KES,
             status: "PENDING",
           },

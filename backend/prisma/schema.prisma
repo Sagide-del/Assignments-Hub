@@ -3564,6 +3564,7 @@ model Teacher_Payment {
   teacher_id          Int
   amount              Float    @default(199)
   checkout_request_id String?  @unique
+  payer_phone         String?
   mpesa_receipt       String?
   status              String // PENDING, SUCCESS, FAILED
   created_at          DateTime @default(now())

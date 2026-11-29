@@ -1,10 +1,12 @@
-import { Module } from '@nestjs/common';
-import { SchoolsService } from './schools.service';
-import { SchoolsController } from './schools.controller';
+import { PlatformOperationsController } from "./platform-operations.controller";
+import { PlatformOperationsService } from "./platform-operations.service";
+import { Module } from "@nestjs/common";
+import { SchoolsService } from "./schools.service";
+import { SchoolsController } from "./schools.controller";
 
 @Module({
-  controllers: [SchoolsController],
-  providers: [SchoolsService],
+  controllers: [SchoolsController, PlatformOperationsController],
+  providers: [SchoolsService, PlatformOperationsService],
   exports: [SchoolsService],
 })
 export class SchoolsModule {}

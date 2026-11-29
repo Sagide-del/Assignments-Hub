@@ -239,6 +239,7 @@ integration(
         );
       expect(statuses).toEqual([201, 201, 201, 429]);
       expect(await db.teacher_Payment.count()).toBe(1);
+      expect((await db.teacher_Payment.findFirstOrThrow()).payer_phone).toBe("254712345678");
       expect(provider.initiateStkPush).toHaveBeenCalledTimes(1);
       expect(provider.initiateStkPush).toHaveBeenCalledWith(
         expect.objectContaining({

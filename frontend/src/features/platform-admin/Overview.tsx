@@ -31,7 +31,7 @@ export function PlatformOverview() {
           <div className="p-5"><EmptyState title="No schools registered yet." /></div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {schools.slice(0, 5).map((school) => (
+            {[...schools].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5).map((school) => (
               <div key={school.id} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div>
                   <p className="font-semibold text-[#101820]">{school.name}</p>

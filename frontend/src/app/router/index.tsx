@@ -1,3 +1,4 @@
+import { PlatformAccounts, PlatformTools } from '../../features/platform-admin/Operations';
 import CombinationCatalog from '../../pages/admin/cms/combinations';
 import { Grade10SelectionGuide } from '../../features/student/my-pathway/Grade10SelectionGuide';
 import NotFound from "../../pages/404";
@@ -247,19 +248,11 @@ const schoolAdminNav = [
 
 
 const platformAdminNav = [
- {to:'/platform',label:'Dashboard'},
- {to:'/platform/cms',label:'Content Library'},
- {to:'/platform/analytics',label:'Global Analytics'},
- {to:'/platform/question-bank',label:'Question Bank'},
- {to:'/platform/early-years',label:'Early Years Studio'},
+ {to:'/platform',label:'Overview'},
  {to:'/platform/schools',label:'Schools'},
- {to:'/platform/independent-students',label:'Independent Students'},
- {to:'/platform/stem-content',label:'STEM Studio'},
- {to:'/platform/skill-studio',label:'Skill Studio'},
- {to:'/platform/resources',label:'Resources'},
- {to:'/platform/messages',label:'Messages'},
- {to:'/platform/billing',label:'Billing'},
- {to:'/platform/activity',label:'Live Activity'},
+ {to:'/platform/accounts',label:'Users & access'},
+ {to:'/platform/billing',label:'Payments'},
+ {to:'/platform/tools',label:'Workspace tools'},
 ];
 
 
@@ -585,6 +578,8 @@ export const router = createBrowserRouter([
             path: '/platform',
             element: <PlatformOverview />,
           },
+          { path: '/platform/accounts', element: <PlatformAccounts /> },
+          { path: '/platform/tools', element: <PlatformTools /> },
           { path: '/platform/cms', element: <CmsDashboard /> },
           { path: '/platform/cms/create', element: <CmsCreatePage /> },
           { path: '/platform/cms/review/:id', element: <CmsReviewPage /> },
