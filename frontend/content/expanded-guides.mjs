@@ -138,7 +138,7 @@ export const additionalGuides=[
  cta:{title:'See the workspaces before signing in.',description:'Explore public product previews and check the experience.',button_text:'Explore the Labs',button_link:'/labs/'},
 },
 {
- slug:'tpad-portfolio-checklist-kenya',category:'Teacher workspace',icon:'Briefcase',title:'TPAD Portfolio Checklist for Kenyan Teachers: Keep Evidence Organised',metaTitle:'TPAD Portfolio Checklist for Kenyan Teachers',
+ slug:'tpad-portfolio-checklist-kenya',publishedAt:'2026-11-29',updatedAt:'2026-11-29',category:'Teacher workspace',icon:'Briefcase',title:'TPAD Portfolio Checklist for Kenyan Teachers: Keep Evidence Organised',metaTitle:'TPAD Portfolio Checklist for Kenyan Teachers',
  description:'TPAD portfolio checklist for Kenyan teachers: organise schemes, lesson plans, records of work and evidence. Prepare privately; submit through TSC.',excerpt:'Keep the professional documents you use in one organised workspace, then submit only through official TSC channels.',
  answer:'A TPAD portfolio is a working collection of professional documents and evidence. Assignment Hub helps a teacher create, organise and export those documents, but it does not log into TPAD2, upload evidence to TSC or submit an appraisal on the teacher’s behalf.',
  takeaways:['Keep current working documents organised throughout the term.','Use the official TSC portal for TPAD submission and confirmation.','Export and review evidence before an observation or appraisal meeting.'],
@@ -172,4 +172,4 @@ export const additionalGuides=[
 additionalGuides.find(g=>g.slug==='individualized-study-timetables').sections[5].screenshot={src:'/blog/product/weekly-study-timetable-demo.webp',width:1440,height:1491,alt:'Assignment Hub demonstration weekly study timetable with focus topics, active recall blocks and breaks.',caption:'Demo Academy test account — a saved study plan with recall and break blocks.'};
 additionalGuides.find(g=>g.slug==='role-of-virtual-labs').sections[1].screenshot={src:'/blog/product/3d-respiratory-lab-workspace.webp',width:1440,height:1767,alt:'Assignment Hub respiratory lab showing 3D lungs, anatomy labels, breathing controls and ventilation readings.',caption:'Product screenshot — the respiratory workspace combines anatomical views with model controls and observations.'};
 
-for(const guide of additionalGuides)guide.publishedAt='2026-11-16';
+for(const guide of additionalGuides)guide.publishedAt??='2026-11-16';
