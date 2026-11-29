@@ -130,8 +130,10 @@ const combination = {
             },
           ],
           target_score: 60,
-          scores: [],
-          score_source: "none",
+          matches: empty ? [] : [combination],
+          advisory: "Preparation indicators are advisory; confirm formal placement with the school.",
+          scores: savedResults,
+          score_source: savedResults.length ? "saved_kjsea" : "none",
           choice,
         };
       } else if (path.endsWith("/career/selection")) {
@@ -147,6 +149,8 @@ const combination = {
         writes.push({ path, body });
         json = body.dry_run ? { records: 1 } : { imported: 1 };
         if (!body.dry_run) imported = [combination];
+      } else if (path.endsWith("/career/decision-brief.pdf")) {
+        return route.fulfill({contentType:'application/pdf',body:Buffer.from('%PDF-1.4\nSynthetic decision brief')});
       } else if (path.endsWith("/career/combinations")) json = imported;
       await route.fulfill({ json });
     });
@@ -156,60 +160,34 @@ const combination = {
     const s = await context(9),
       p = await s.ctx.newPage();
     await p.goto(base + "/student/career");
-    await p
-      .getByRole("heading", { name: "Grade 10 Selection Guide", exact: true })
-      .waitFor();
-    await p.getByRole("heading", { name: "ST0000", exact: true }).waitFor();
-    const search = p.getByRole("textbox", { name: "Search combination code or subject" });
-    await search.fill("nonexistent subject");
-    await p.getByText("No matching combinations. Try another subject, code or pathway.").waitFor();
-    await search.fill("Biology");
-    await p.getByRole("heading", { name: "ST0000", exact: true }).waitFor();
-    await search.fill("");
-    await p.getByRole("button", { name: "Shortlist combination" }).click();
-    await p
-      .getByRole("status")
-      .filter({ hasText: "Saved as a planning preference" })
-      .waitFor();
-    assert.deepEqual(s.writes.find((w) => w.path.endsWith("/selection")).body, {
-      combination_id: id,
-    });
-    await p
-      .locator("summary")
-      .filter({ hasText: "Add school or KJSEA" })
-      .click();
-    await p.getByLabel("Mathematics percentage", { exact: true }).fill("0");
-    await p.getByRole("button", { name: "Update preparation" }).click();
-    await p
-      .getByRole("status")
-      .filter({ hasText: "Preparation updated" })
-      .waitFor();
-    assert.equal(
-      s.writes.find((w) => w.path.endsWith("/recommend-combinations")).body
-        .scores[0].percentage,
-      0,
-    );
-    await p.locator("summary").filter({ hasText: "Grade 9 results" }).click();
-    await p
-      .getByLabel("Integrated Science saved level", { exact: true })
-      .selectOption("EE1");
-    await p
-      .getByRole("button", { name: "Save Grade 9 results", exact: true })
-      .click();
-    await p.getByRole("status").filter({ hasText: "Results saved." }).waitFor();
-    assert.deepEqual(
-      s.writes.find((w) => w.path.endsWith("/kjsea-results")).body,
-      {
-        results: [{ subject: "Integrated Science", performance_level: "EE1" }],
-      },
-    );
-    await p.getByText("EE1 · reported level", { exact: false }).waitFor();
-    assert.equal(
-      await p
-        .getByLabel("Integrated Science saved percentage", { exact: true })
-        .inputValue(),
-      "",
-    );
+    await p.getByRole('heading',{name:'Choose a direction, not a destiny.',exact:true}).waitFor();
+    await p.getByRole('heading',{name:'ST0000',exact:true}).waitFor();
+    assert(await p.locator('article').count()<=3);
+    const pathway=p.getByRole('combobox');
+    await pathway.selectOption('Social Sciences');
+    await p.getByText('No matching options yet. Try another pathway area or refresh your shortlist.',{exact:true}).waitFor();
+    await pathway.selectOption('STEM');
+    await p.getByRole('heading',{name:'ST0000',exact:true}).waitFor();
+    await p.getByLabel('Interests',{exact:true}).fill('science, biology');
+    await p.getByLabel('Career to explore',{exact:true}).fill('scientist');
+    await p.getByRole('button',{name:'Build my shortlist',exact:true}).click();
+    await p.getByRole('status').filter({hasText:'Your shortlist has been refreshed.'}).waitFor();
+    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/recommend-combinations')).body,{interests:['science','biology'],desired_career:'scientist'});
+    await p.getByRole('button',{name:'Shortlist for discussion',exact:true}).click();
+    await p.getByRole('status').filter({hasText:'Saved as a discussion shortlist.'}).waitFor();
+    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/selection')).body,{combination_id:id});
+    await p.getByRole('button',{name:'Shortlisted',exact:true}).waitFor();
+    assert(await p.getByRole('button',{name:'Shortlisted',exact:true}).isDisabled());
+    await p.getByRole('button',{name:'Review or add results',exact:true}).click();
+    await p.locator('textarea').fill('Mathematics: 0\nEnglish: 64');
+    await p.getByRole('button',{name:'Save results',exact:true}).click();
+    await p.getByText('Results saved.',{exact:true}).waitFor();
+    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/kjsea-results')).body,{results:[{subject:'Mathematics',percentage:0},{subject:'English',percentage:64}]});
+    await p.getByText('2 Grade 9 results saved from saved kjsea.',{exact:true}).waitFor();
+    assert(s.writes.every(w=>!('student_id' in w.body)&&!('user_id' in w.body)));
+    const pdf=p.waitForEvent('download');
+    await p.getByRole('button',{name:'Download decision brief',exact:true}).click();
+    assert.equal((await pdf).suggestedFilename(),'assignment-hub-grade-10-decision-brief.pdf');
     await p.screenshot({
       path: dir + "/grade9-guide-desktop.png",
       fullPage: true,
@@ -239,24 +217,15 @@ const combination = {
       })
       .waitFor();
     assert.equal(senior.writes.length, 0);
-    await q
-      .getByRole("link", { name: "Career Compass", exact: true })
-      .waitFor();
+    assert.equal(await q.getByRole('button',{name:'Shortlist for discussion',exact:true}).count(),0);
     await senior.ctx.close();
     const fallback = await context(9, "STUDENT", true),
       r = await fallback.ctx.newPage();
     await r.goto(base + "/student/career/navigator");
-    await r.getByText(/official combinations catalogue is awaiting/).waitFor();
-    assert.equal(await r.getByText("ST0000", { exact: true }).count(), 0);
-    await r.getByRole("button", { name: "Shortlist pathway" }).click();
-    await r
-      .getByRole("status")
-      .filter({ hasText: "Saved as a planning preference" })
-      .waitFor();
-    assert.equal(
-      fallback.writes.find((w) => w.path.endsWith("/selection")).body.track_id,
-      1,
-    );
+    await r.getByText('No matching options yet. Try another pathway area or refresh your shortlist.',{exact:true}).waitFor();
+    assert.equal(await r.getByText('ST0000',{exact:true}).count(),0);
+    assert.equal(await r.getByRole('button',{name:'Shortlist for discussion',exact:true}).count(),0);
+    assert.equal(fallback.writes.filter(w=>w.path.endsWith('/selection')).length,0);
     await fallback.ctx.close();
     const admin = await context(11, "PLATFORM_ADMIN"),
       a = await admin.ctx.newPage();
@@ -306,7 +275,7 @@ const combination = {
     );
     await admin.ctx.close();
     console.log(
-      "PASS: Grade 9 guide, zero-score handling, self-only shortlist, Grade 10 gating, missing-catalogue honesty, responsive UI and reviewed admin import.",
+      "PASS: current Grade 9 guide, interests and career shortlist, zero-score persistence, self-only selection, PDF download, Grade 10 gating, missing-catalogue honesty, responsive UI and reviewed admin import.",
     );
   } finally {
     await browser.close();

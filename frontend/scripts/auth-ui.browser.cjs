@@ -155,7 +155,7 @@ let browser;
     });
   }
   await page
-    .getByRole("button", { name: "Create account & pay KES 300", exact: true })
+    .getByRole("button", { name: "Create account & continue", exact: true })
     .click();
   await page
     .getByRole("alert")
