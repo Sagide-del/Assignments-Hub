@@ -51,6 +51,34 @@ textarea {
   font: inherit;
 }
 
+/* Shared only by the Grade 10 decision workspace. Keeps the form calm and legible on mobile. */
+.field {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #d9e1df;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+  color: #10251f;
+  font-size: 0.875rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.field:focus {
+  border-color: #7fa43a;
+  box-shadow: 0 0 0 3px rgba(181, 230, 29, 0.22);
+}
+
+.eyebrow {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #668000;
+}
+
 .rich-text-editor .ql-toolbar.ql-snow {
   display: flex;
   flex-wrap: wrap;

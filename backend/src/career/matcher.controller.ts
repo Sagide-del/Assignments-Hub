@@ -22,6 +22,7 @@ import {
   MatchCombinationsDto,
   SaveCombinationDto,
   SaveKjseaResultsDto,
+  SaveDecisionProfileDto,
 } from "./matcher.dto";
 @Controller("career")
 export class MatcherController {
@@ -42,6 +43,16 @@ export class MatcherController {
   ) {
     return this.matcher.saveResults(actor, dto);
   }
+  @Get("decision-profile")
+  @Roles(Role.STUDENT)
+  profile(@CurrentUser() actor: AuthenticatedUser) {
+    return this.matcher.profile(actor);
+  }
+  @Put("decision-profile")
+  @Roles(Role.STUDENT)
+  saveProfile(@CurrentUser() actor: AuthenticatedUser, @Body() dto: SaveDecisionProfileDto) {
+    return this.matcher.saveProfile(actor, dto);
+  }
   @Post("recommend-combinations")
   @Roles(Role.STUDENT)
   recommend(
@@ -53,8 +64,8 @@ export class MatcherController {
   @Get("decision-brief.pdf")
   @Roles(Role.STUDENT)
   async downloadDecisionBrief(@CurrentUser() actor: AuthenticatedUser, @Res() response: Response) {
-    const [guide, student] = await Promise.all([this.matcher.recommend(actor, {}), this.matcher.assertStudent(actor)]);
-    const pdf = await this.decisionBrief.render({ student, guide });
+    const [guide, student, profile] = await Promise.all([this.matcher.recommend(actor, {}), this.matcher.assertStudent(actor), this.matcher.profile(actor)]);
+    const pdf = await this.decisionBrief.render({ student, guide, profile });
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=assignment-hub-grade-10-decision-brief.pdf" });
     response.send(pdf);
   }

@@ -3267,15 +3267,24 @@ model MoE_Combination {
 }
 
 model Grade10CombinationChoice {
-  id             String           @id @default(uuid())
-  student_id     Int              @unique
-  school_id      Int
-  combination_id String?
-  track_id       Int?
-  updated_at     DateTime         @updatedAt
-  student        User             @relation(fields: [student_id, school_id], references: [id, schoolId], onDelete: Cascade)
-  combination    MoE_Combination? @relation(fields: [combination_id], references: [id], onDelete: Restrict)
-  track          Track?           @relation(fields: [track_id], references: [id], onDelete: Restrict)
+  id                  String           @id @default(uuid())
+  student_id          Int              @unique
+  school_id           Int
+  combination_id      String?
+  track_id            Int?
+  learner_interests   String[]         @default([])
+  learner_aspiration  String?
+  learner_confidence  String?
+  family_hopes        String?
+  family_questions    String?
+  support_needs       String[]         @default([])
+  exploration_actions String[]         @default([])
+  decision_status     String           @default("EXPLORING")
+  review_date         DateTime?
+  updated_at          DateTime         @updatedAt
+  student             User             @relation(fields: [student_id, school_id], references: [id, schoolId], onDelete: Cascade)
+  combination         MoE_Combination? @relation(fields: [combination_id], references: [id], onDelete: Restrict)
+  track               Track?           @relation(fields: [track_id], references: [id], onDelete: Restrict)
 
   @@unique([student_id, school_id])
   @@index([school_id])

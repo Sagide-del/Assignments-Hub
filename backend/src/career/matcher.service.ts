@@ -113,6 +113,44 @@ export class MatcherService {
       updated_at: record?.updated_at ?? null,
     };
   }
+  async profile(actor: AuthenticatedUser) {
+    const student = await this.assertStudent(actor);
+    const record = await this.prisma.grade10CombinationChoice.findUnique({ where: { student_id: student.id } });
+    return this.profilePayload(record);
+  }
+  async saveProfile(actor: AuthenticatedUser, dto: import("./matcher.dto").SaveDecisionProfileDto) {
+    const student = await this.assertStudent(actor);
+    const cleanList = (items?: string[]) => (items ?? []).map((item) => item.trim()).filter(Boolean);
+    const record = await this.prisma.grade10CombinationChoice.upsert({
+      where: { student_id: student.id },
+      create: {
+        student_id: student.id, school_id: student.schoolId,
+        learner_interests: cleanList(dto.learner_interests), learner_aspiration: dto.learner_aspiration?.trim() || null,
+        learner_confidence: dto.learner_confidence?.trim() || null, family_hopes: dto.family_hopes?.trim() || null,
+        family_questions: dto.family_questions?.trim() || null, support_needs: cleanList(dto.support_needs),
+        exploration_actions: cleanList(dto.exploration_actions), decision_status: dto.decision_status ?? "EXPLORING",
+        review_date: dto.review_date ? new Date(`${dto.review_date}T00:00:00.000Z`) : null,
+      },
+      update: {
+        learner_interests: cleanList(dto.learner_interests), learner_aspiration: dto.learner_aspiration?.trim() || null,
+        learner_confidence: dto.learner_confidence?.trim() || null, family_hopes: dto.family_hopes?.trim() || null,
+        family_questions: dto.family_questions?.trim() || null, support_needs: cleanList(dto.support_needs),
+        exploration_actions: cleanList(dto.exploration_actions), decision_status: dto.decision_status ?? "EXPLORING",
+        review_date: dto.review_date ? new Date(`${dto.review_date}T00:00:00.000Z`) : null,
+      },
+    });
+    return this.profilePayload(record);
+  }
+  private profilePayload(record: any) {
+    return {
+      learner_interests: record?.learner_interests ?? [], learner_aspiration: record?.learner_aspiration ?? "",
+      learner_confidence: record?.learner_confidence ?? "", family_hopes: record?.family_hopes ?? "",
+      family_questions: record?.family_questions ?? "", support_needs: record?.support_needs ?? [],
+      exploration_actions: record?.exploration_actions ?? [], decision_status: record?.decision_status ?? "EXPLORING",
+      review_date: record?.review_date ? record.review_date.toISOString().slice(0, 10) : "",
+      updated_at: record?.updated_at ?? null,
+    };
+  }
   async saveResults(actor: AuthenticatedUser, dto: SaveKjseaResultsDto) {
     const student = await this.assertStudent(actor),
       results = this.cleanResults(dto.results);

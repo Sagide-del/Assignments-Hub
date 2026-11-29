@@ -73,6 +73,18 @@ export class SaveCombinationDto {
   @IsOptional() @IsInt() @Min(1) track_id?: number;
 }
 
+export class SaveDecisionProfileDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) @MaxLength(80, { each: true }) learner_interests?: string[];
+  @IsOptional() @IsString() @MaxLength(500) learner_aspiration?: string;
+  @IsOptional() @IsString() @MaxLength(500) learner_confidence?: string;
+  @IsOptional() @IsString() @MaxLength(500) family_hopes?: string;
+  @IsOptional() @IsString() @MaxLength(700) family_questions?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) @MaxLength(160, { each: true }) support_needs?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) @MaxLength(160, { each: true }) exploration_actions?: string[];
+  @IsOptional() @IsIn(["EXPLORING", "SHORTLISTED", "READY_TO_DISCUSS"]) decision_status?: string;
+  @IsOptional() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) review_date?: string;
+}
+
 export const kjseaLevels = [
   "EE",
   "ME",
