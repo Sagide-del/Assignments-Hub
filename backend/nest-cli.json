@@ -14,6 +14,11 @@
         "include": "pdf/templates/**/*.hbs",
         "outDir": "dist/src",
         "watchAssets": true
+      },
+      {
+        "include": "career/assets/**/*",
+        "outDir": "dist/src",
+        "watchAssets": true
       }
     ]
   }
