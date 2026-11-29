@@ -7,6 +7,7 @@ export type Role = "PLATFORM_ADMIN" | "SCHOOL_ADMIN" | "TEACHER" | "STUDENT";
 // Mirrors backend/src/auth/interfaces/authenticated-user.interface.ts —
 // the exact shape returned by /auth/me and embedded in every login response.
 export interface AuthenticatedUser {
+  isIndependentTeacher?: boolean;
   id: number;
   schoolId: number;
   role: Role;

@@ -25,5 +25,7 @@ export function ProtectedRoute({ allow, redirectTo = '/login' }: Props) {
     // Preserve the requested path so the recovery page can explain the route.
     return <Navigate to="/unauthorized" replace state={{ from: location.pathname, home: dashboardPathForRole(user.role) }} />;
   }
+  if (user.isIndependentTeacher && !['/teacher/productivity','/teacher/subscribe'].includes(location.pathname))
+    return <Navigate to="/teacher/productivity" replace />;
   return <Outlet />;
 }

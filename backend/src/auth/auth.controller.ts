@@ -1,3 +1,5 @@
+import { IndependentTeacherRegistrationService } from './independent-teacher-registration.service';
+import { RegisterIndependentTeacherDto } from './dto/register-independent-teacher.dto';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
@@ -15,7 +17,16 @@ import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly teachers: IndependentTeacherRegistrationService) {}
+
+  @Public()
+  @Get('teacher/subjects')
+  teacherSubjects() { return this.teachers.subjects(); }
+
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 900000 } })
+  @Post('teacher/register')
+  registerTeacher(@Body() dto: RegisterIndependentTeacherDto) { return this.teachers.register(dto); }
 
   @Public()
   @Get("independent/capabilities")

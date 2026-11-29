@@ -55,6 +55,8 @@ export class TeacherEditableService {
   ) {}
   async capabilities() {
     await Promise.all([
+      this.db.independentTeacherProfile.count(),
+      this.db.user.findMany({ where: {id:-1}, select: {isIndependentTeacher:true} }),
       this.db.teacher_Timetable.count({
         where: { id: "00000000-0000-0000-0000-000000000000" },
       }),
@@ -80,6 +82,7 @@ export class TeacherEditableService {
     ]);
     const [major, minor] = process.versions.node.split(".").map(Number);
     return {
+      independentTeacherRegistrationVersion: 1,
       teacherProductivityVersion: 2,
       pdfPaywall: true,
       runtimeCompatible: major > 22 || (major === 22 && minor >= 12),
@@ -91,7 +94,7 @@ export class TeacherEditableService {
   }
   async classes(id: number) {
     const { teacher } = await this.context(id);
-    return teacherPairs(this.db, teacher as any);
+    return this.access.classes(id);
   }
   async owned(model: any, id: string, teacherId: number) {
     const { where } = await this.context(teacherId);
@@ -173,6 +176,7 @@ export class TeacherEditableService {
   ) {
     const { teacher, where } = await this.context(id);
     if (kind === "conduct") {
+      if (teacher.isIndependentTeacher) return [];
       const scope = await studentScope(this.db, teacher as any);
       return this.db.conduct_Record.findMany({
         where: { ...where, student: scope },

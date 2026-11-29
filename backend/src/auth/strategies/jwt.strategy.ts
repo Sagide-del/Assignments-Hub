@@ -37,6 +37,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     return {
+      isIndependentTeacher: user.isIndependentTeacher,
       id: user.id,
       schoolId: user.schoolId,
       role: user.role as AuthenticatedUser['role'],

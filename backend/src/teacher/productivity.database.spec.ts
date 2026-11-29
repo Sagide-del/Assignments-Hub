@@ -1,3 +1,4 @@
+import { IndependentTeacherGuard } from "../common/guards/independent-teacher.guard";
 import "reflect-metadata";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -69,7 +70,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     });
   async function cleanup() {
     const schools = await db.school.findMany({
-      where: { code: { in: ["PRODUCTIVITY_TEST_A", "PRODUCTIVITY_TEST_B"] } },
+      where: { code: { in: ["PRODUCTIVITY_TEST_A", "PRODUCTIVITY_TEST_B", "PRODUCTIVITY_TEST_PERSONAL"] } },
     });
     const ids = schools.map((s) => s.id);
     for (const model of [
@@ -177,6 +178,7 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       new JwtAuthGuard(reflector),
       new RolesGuard(reflector),
       new TenantGuard(),
+      new IndependentTeacherGuard(),
     );
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
@@ -190,6 +192,27 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
       await cleanup();
       await db.$disconnect();
     }
+  });
+  it("isolates an independent teacher at the HTTP boundary and paywalls AI generation", async () => {
+    const personalSchool = await db.school.create({data:{name:"Personal workspace",code:"PRODUCTIVITY_TEST_PERSONAL"}});
+    const personal = await db.user.create({data:{name:"Independent teacher",email:"personal-productivity@example.test",role:"TEACHER",schoolId:personalSchool.id,isIndependentTeacher:true,
+      independentTeacherProfile:{create:{email:"personal-productivity@example.test",phone:"0712345678",teaching_subjects:[{id:"personal-subject-1",grade:10,subject:"Biology"}]}}}});
+    const classes = await api("/teacher/productivity/classes",personal);
+    expect(classes.status).toBe(200);
+    expect((await classes.json())[0].subject).toBe("Biology");
+    expect((await api("/teacher/conduct",personal)).status).toBe(403);
+    expect((await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10})).status).toBe(403);
+    const note = await api("/teacher/lesson-note",personal,{assignment_id:"personal-subject-1",topic:"Cells",content_html:"<p>Private lesson</p>"});
+    expect(note.status).toBe(201);
+    const id=(await note.json()).id;
+    expect((await api(`/teacher/lesson-note/${id}/pdf`,personal)).status).toBe(403);
+    expect((await api(`/teacher/lesson-note/${id}`,peer,{revision:1,assignment_id:"personal-subject-1",topic:"Forged",content_html:"No"},"PATCH")).status).not.toBe(200);
+    expect(await db.teacherAssignment.count({where:{teacher_id:personal.id}})).toBe(0);
+    await db.teacher_Subscription.create({data:{teacher_id:personal.id,status:"ACTIVE",start_date:new Date(Date.now()-60000),end_date:new Date(Date.now()+86400000)}});
+    expect((await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10})).status).toBe(201);
+    const paidPdf=await api(`/teacher/lesson-note/${id}/pdf`,personal);
+    expect(paidPdf.status).toBe(200);
+    expect(paidPdf.headers.get("content-type")).toContain("application/pdf");
   });
   it("requires teacher authentication and validates generation input", async () => {
     expect((await fetch(base + "/teacher/sow")).status).toBe(401);

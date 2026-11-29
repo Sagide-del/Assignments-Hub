@@ -139,7 +139,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
   const user = useAuthStore((s) => s.user);
   const contentScope = useStudentContentScope();
   const { labConfig } = useLabConfig();
-  const musicClasses = useQuery({queryKey:["teaching-classes",user?.id,user?.schoolId],queryFn:teacherApi.classes,enabled:user?.role==="TEACHER",staleTime:30000});
+  const musicClasses = useQuery({queryKey:["teaching-classes",user?.id,user?.schoolId],queryFn:teacherApi.classes,enabled:user?.role==="TEACHER"&&!user?.isIndependentTeacher,staleTime:30000});
   const teachesMusic = musicClasses.data?.some(c=>["music","musicanddance"].includes(c.subject.toLowerCase().replace(/&/g,"and").replace(/[^a-z]/g,"")))??false;
   const queryCache=useQueryClient();
   const scopeIdentity=contentScope.data ? JSON.stringify([contentScope.data.grade,contentScope.data.pathway,contentScope.data.track]) : '';
@@ -161,7 +161,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
   const { data: school } = useQuery({
     queryKey: ["school", user?.schoolId],
     queryFn: () => schoolsApi.findOne(user!.schoolId),
-    enabled: !!user && !isPlatformAdmin && !!user.schoolId,
+    enabled: !!user && !isPlatformAdmin && !user.isIndependentTeacher && !!user.schoolId,
   });
 
   useEffect(() => {
@@ -205,7 +205,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
     ? "Super Admin console"
     : isStudent
       ? "Student workspace"
-      : (school?.code ?? "School workspace");
+      : (user?.isIndependentTeacher ? "Personal teaching workspace" : school?.code ?? "School workspace");
   const logoSrc = isPlatformAdmin || independent ? null : school?.logoUrl;
   const footerMeta = isStudent
     ? (studentGrade ?? "Grade not set")
@@ -222,7 +222,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         if (item.to === '/student/my-pathway') return isPathwayGuidanceGrade(studentGrade) || gradeTier(studentGrade) === 'senior';
         return true;
       }).map(item => item.to === "/student/stem-labs" && labConfig ? {...item, to: labConfig.route, label: labConfig.label} : item)
-    : nav.filter(item=>item.to!=="/teacher/music" || teachesMusic);
+    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/subscribe"].includes(item.to) : item.to!=="/teacher/music" || teachesMusic);
   const visibleNav =
     isStudent && user?.isIndependentTrial
       ? [

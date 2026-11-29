@@ -1,3 +1,4 @@
+import { IndependentTeacherRegistrationService } from './independent-teacher-registration.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -29,7 +30,7 @@ import { SmsModule } from '../sms/sms.module';
   // JwtStrategy is what actually populates req.user (re-fetches the user
   // from the DB, rejects deactivated accounts) — it must be a provider here
   // for Passport's 'jwt' strategy, used by JwtAuthGuard, to exist at all.
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, IndependentTeacherRegistrationService],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

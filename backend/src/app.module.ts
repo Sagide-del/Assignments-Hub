@@ -1,3 +1,4 @@
+import { IndependentTeacherGuard } from './common/guards/independent-teacher.guard';
 import { TeacherModule } from "./teacher/teacher.module";
 import { ReportBookModule } from "./report-book/report-book.module";
 import { CareerModule } from './career/career.module';
@@ -177,6 +178,7 @@ import { IndependentTrialGuard } from './common/guards/independent-trial.guard';
       provide: APP_GUARD,
       useClass: IndependentTrialGuard,
     },
+    { provide: APP_GUARD, useClass: IndependentTeacherGuard },
     { provide: APP_GUARD, useClass: StudentCurriculumGuard },
     { provide: APP_INTERCEPTOR, useClass: StudentCurriculumInterceptor },
   ],

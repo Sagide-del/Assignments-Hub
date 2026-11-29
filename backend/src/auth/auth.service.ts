@@ -146,6 +146,7 @@ export class AuthService {
 
     return this.issueTokenPair(
       {
+        isIndependentTeacher: user.isIndependentTeacher,
         id: user.id,
         schoolId: user.schoolId,
         role: user.role as Role,
@@ -222,6 +223,7 @@ export class AuthService {
 
     return this.issueTokenPair(
       {
+        isIndependentTeacher: user.isIndependentTeacher,
         id: user.id,
         schoolId: user.schoolId,
         role: user.role as Role,
@@ -385,6 +387,7 @@ export class AuthService {
 
     return this.issueTokenPair(
       {
+        isIndependentTeacher: user.isIndependentTeacher,
         id: user.id,
         schoolId: user.schoolId,
         role: user.role as Role,
@@ -403,13 +406,13 @@ export class AuthService {
     // this endpoint from becoming an account-enumeration oracle.
     const accepted = { message: "If an eligible account and recovery phone exist, we have sent a six-digit code." };
     const school = await this.prisma.school.findUnique({ where: { code: INDEPENDENT_SCHOOL_CODE } });
-    if (!school) return accepted;
+
     const identifier = identifierRaw.trim();
     const student = await this.prisma.user.findFirst({
-      where: { schoolId: school.id, role: Role.STUDENT, OR: [
+      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}] }, { OR: [
         { admissionNumber: identifier.toUpperCase() },
         { email: identifier.toLowerCase() },
-      ] },
+      ] } ] },
       select: { id: true, name: true, parentPhone: true, schoolId: true, passwordHash: true },
     });
     if (!student?.passwordHash || !student.parentPhone) return accepted;
@@ -435,13 +438,13 @@ export class AuthService {
   async confirmIndependentPasswordRecovery(dto: ConfirmIndependentPasswordRecoveryDto, ipAddress?: string) {
     const invalid = () => new UnauthorizedException("This recovery code is invalid or has expired. Request a new code and try again.");
     const school = await this.prisma.school.findUnique({ where: { code: INDEPENDENT_SCHOOL_CODE } });
-    if (!school) throw invalid();
+
     const identifier = dto.identifier.trim();
     const student = await this.prisma.user.findFirst({
-      where: { schoolId: school.id, role: Role.STUDENT, OR: [
+      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}] }, { OR: [
         { admissionNumber: identifier.toUpperCase() },
         { email: identifier.toLowerCase() },
-      ] },
+      ] } ] },
       select: { id: true, schoolId: true, passwordHash: true },
     });
     if (!student?.passwordHash) throw invalid();
@@ -500,6 +503,7 @@ export class AuthService {
     if (stored.user.subscriptionExpiresAt && stored.user.subscriptionExpiresAt < new Date()) throw invalid();
 
     const user: AuthenticatedUser = {
+      isIndependentTeacher: stored.user.isIndependentTeacher,
       id: stored.user.id,
       schoolId: stored.user.schoolId,
       role: stored.user.role as Role,

@@ -36,7 +36,7 @@ const base = process.env.AUTH_UI_BASE_URL || 'http://127.0.0.1:4196';
     assert.equal(await interactive.title(),'Login | Assignment Hub Kenya');
     assert.equal(await interactive.locator('meta[name="robots"]').getAttribute('content'),'noindex, nofollow');
     assert.equal(await interactive.getByRole('tab').count(),0);
-    await interactive.getByRole('link',{name:'Create an independent learner account',exact:true}).click();
+    await interactive.getByRole('link',{name:'Create an account',exact:true}).click();
     assert.equal(await interactive.title(),'Create Account | Assignment Hub Kenya');
     await interactive.getByRole('link',{name:'Home',exact:true}).click();
     await interactive.getByRole('heading',{level:1}).waitFor();

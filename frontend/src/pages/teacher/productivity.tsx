@@ -1,3 +1,4 @@
+import { useAuthStore } from "../../store/auth.store";
 import {
   useCallback,
   useEffect,
@@ -1744,6 +1745,7 @@ const TABS = [
   ["portfolio", "TPAD portfolio", FolderCheck],
 ] as const;
 export default function TeacherProductivity() {
+  const independent = useAuthStore(s=>s.user?.isIndependentTeacher);
   const [tab, setTab] = useState("timetable"),
     [period, setPeriod] = useState<Period>({
       term: "Term 1",
@@ -1754,8 +1756,7 @@ export default function TeacherProductivity() {
     [dirty, setDirty] = useState(false);
   const subscription = useResource("subscription/status");
   useEffect(() => {
-    teacherApi
-      .classes()
+    (independent ? api.get("productivity/classes") : teacherApi.classes())
       .then(setPairs)
       .catch((e) => setError(apiErrorMessage(e)));
   }, []);
@@ -1798,7 +1799,7 @@ export default function TeacherProductivity() {
         <div>
           <span className="tp-eyebrow">YOUR TEACHING DESK</span>
           <h1>Teacher workspace</h1>
-          <p>Plan lessons. Record your work. Build your evidence.</p>
+          <p>{independent ? "Your private teaching workspace. School records require a school invitation." : "Plan lessons. Record your work. Build your evidence."}</p>
         </div>
         <div className="tp-term">
           <select
@@ -1845,7 +1846,7 @@ export default function TeacherProductivity() {
         ) : (
           <span>
             <Lock size={15} />
-            Create and edit free. PDF exports: KES 199 / 30 days.
+            {independent ? "Create and edit free. AI generation and exports: KES 199 / 30 days." : "Create and edit free. PDF exports: KES 199 / 30 days."}
           </span>
         )}
         <Link to="/teacher/subscribe">
@@ -1856,7 +1857,7 @@ export default function TeacherProductivity() {
       </div>
       <ErrorText text={error} />
       <nav className="tp-tabs" aria-label="Teacher productivity documents">
-        {TABS.map(([id, name, Icon]) => (
+        {TABS.filter(([id])=>!independent || id!=="conduct").map(([id, name, Icon]) => (
           <button
             key={id}
             aria-current={tab === id ? "page" : undefined}

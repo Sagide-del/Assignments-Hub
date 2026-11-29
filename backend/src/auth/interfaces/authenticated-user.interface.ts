@@ -3,6 +3,7 @@ import { Role } from '../../common/enums/role.enum';
 /** Shape attached to `req.user` after JwtAuthGuard runs. */
 export interface AuthenticatedUser {
   allowed_streams?: { stream_id: string; subject: string }[];
+  isIndependentTeacher?: boolean;
   id: number;
   schoolId: number;
   role: Role;

@@ -66,20 +66,9 @@ export class SchemeOfWorkService {
   async generate(teacherId: number, dto: GenerateSowDto) {
     const teacher = await this.access.teacher(teacherId);
     const subject = dto.subject.trim();
-    const assignment = await this.prisma.teacherAssignment.findFirst({
-      where: {
-        teacher_id: teacherId,
-        school_id: teacher.schoolId,
-        subject,
-        stream: {
-          grade: { in: [String(dto.grade_level), `Grade ${dto.grade_level}`] },
-        },
-      },
-    });
-    if (!assignment)
-      throw new ForbiddenException(
-        "You must be assigned this subject and grade.",
-      );
+    const pairs = await this.access.classes(teacherId);
+    const assignment = pairs.find(p => p.subject === subject && Number(p.stream.grade.replace(/\D/g,'')) === dto.grade_level);
+    if (!assignment) throw new ForbiddenException("Select one of your teaching subjects and grades.");
     const curriculum = await this.prisma.curriculumTaxonomy.findMany({
       where: { subject, grade: dto.grade_level },
       select: {
@@ -105,13 +94,7 @@ export class SchemeOfWorkService {
     const current = await this.access.teacher(teacherId);
     if (
       current.schoolId !== teacher.schoolId ||
-      !(await this.prisma.teacherAssignment.findFirst({
-        where: {
-          id: assignment.id,
-          teacher_id: teacherId,
-          school_id: teacher.schoolId,
-        },
-      }))
+      !(await this.access.classes(teacherId)).some(p => p.id === assignment.id)
     )
       throw new ForbiddenException("Teaching assignment changed.");
     return this.prisma.scheme_of_Work.create({

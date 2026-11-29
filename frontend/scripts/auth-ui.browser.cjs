@@ -114,7 +114,7 @@ let browser;
   await page.goto(base + "/login");
   await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
   assert.equal(await page.getByRole("tab").count(), 0);
-  await page.getByRole("link", { name: "Create an independent learner account", exact: true }).click();
+  await page.getByRole("link", { name: "Create an account", exact: true }).click();
   await page.getByLabel("Full name", { exact: true }).waitFor();
   assert.equal(await page.getByLabel("Pathway", { exact: true }).count(), 0);
   await page.getByLabel("Full name", { exact: true }).fill("Victor Halisi");

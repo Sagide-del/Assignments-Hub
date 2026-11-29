@@ -35,8 +35,7 @@ export default function Login() {
       );
       useAuthStore.getState().setSession(pair);
       navigate(
-        productReturnPath(location.state?.from, pair.user.role) ??
-          dashboardPathForRole(pair.user.role),
+        pair.user.isIndependentTeacher ? "/teacher/productivity" : (productReturnPath(location.state?.from, pair.user.role) ?? dashboardPathForRole(pair.user.role)),
         { replace: true },
       );
     } catch (e) {
@@ -119,7 +118,7 @@ export default function Login() {
           <ArrowRight size={16} />
         </button>
         <p className="text-center text-xs text-slate-500">
-          Individual learner? <a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>. School learner? Contact your school administrator.
+          Independent learner or teacher? <a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>. School learner? Contact your school administrator.
         </p>
       </form>
     </AuthFrame>

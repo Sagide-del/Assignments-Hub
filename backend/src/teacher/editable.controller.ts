@@ -1,3 +1,4 @@
+import { IndependentGenerationGuard } from './independent-generation.guard';
 import { Public } from "../common/decorators/public.decorator";
 import {
   Body,
@@ -59,6 +60,8 @@ export class TeacherEditableController {
   async capabilities() {
     return this.docs.capabilities();
   }
+  @Get("productivity/classes")
+  classes(@Req() r: any) { return this.access.classes(r.user.id); }
   @Get("timetable") timetable(@Req() r: any, @Query() q: any) {
     return this.docs.getTimetable(r.user.id, q);
   }
@@ -100,6 +103,7 @@ export class TeacherEditableController {
     return this.docs.list(r.user.id, "plans", q);
   }
   @Post("lesson-plan/generate")
+  @UseGuards(IndependentGenerationGuard)
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })
   generatePlan(@Req() r: any, @Body(DocumentBody) b: any) {

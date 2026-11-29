@@ -52,7 +52,7 @@ export async function endCurrentPresenceSession() {
 export function usePresenceHeartbeat(pathname: string) {
   const user = useAuthStore((state) => state.user);
   const userId = user?.id;
-  const canReportPresence = Boolean(userId && !user?.isIndependentTrial);
+  const canReportPresence = Boolean(userId && !user?.isIndependentTrial && !user?.isIndependentTeacher);
 
   useEffect(() => {
     if (!canReportPresence) return;

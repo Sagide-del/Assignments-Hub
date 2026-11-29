@@ -390,13 +390,15 @@ model School {
 }
 
 model User {
-  productivityTimetables Teacher_Timetable[]
-  productivityPlans      Lesson_Plan[]
-  productivityWork       Records_Of_Work[]
-  productivityNotes      Lesson_Note[]
-  productivityConduct    Conduct_Record[]    @relation("ConductTeacher")
-  learnerConduct         Conduct_Record[]    @relation("ConductStudent")
-  productivityEvidence   Teacher_Evidence[]
+  isIndependentTeacher      Boolean                    @default(false)
+  independentTeacherProfile IndependentTeacherProfile?
+  productivityTimetables    Teacher_Timetable[]
+  productivityPlans         Lesson_Plan[]
+  productivityWork          Records_Of_Work[]
+  productivityNotes         Lesson_Note[]
+  productivityConduct       Conduct_Record[]           @relation("ConductTeacher")
+  learnerConduct            Conduct_Record[]           @relation("ConductStudent")
+  productivityEvidence      Teacher_Evidence[]
 
   teacher_subscription    Teacher_Subscription?
   teacher_payments        Teacher_Payment[]
@@ -3694,4 +3696,16 @@ model Teacher_Evidence {
 
   @@index([teacher_id, school_id, term, year])
   @@index([school_id, teacher_id])
+}
+
+// Personal teaching selections never grant school stream permissions.
+model IndependentTeacherProfile {
+  id                String   @id @default(uuid())
+  teacher_id        Int      @unique
+  email             String   @unique
+  phone             String
+  school_name       String?
+  teaching_subjects Json
+  created_at        DateTime @default(now())
+  teacher           User     @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
 }
