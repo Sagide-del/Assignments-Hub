@@ -19,6 +19,7 @@ import {
   ClipboardList,
   CircleCheck,
   Timer,
+  FolderKanban,
 } from "lucide-react";
 import { AssignmentHubWordmark } from "../components/ui/Logo";
 
@@ -76,7 +77,7 @@ const aiFeatures = [
 const audiences = [
   {
     title: "For teachers",
-    text: "Publish topic-led assignments, follow submissions and focus feedback on the concepts your assigned learners need.",
+    text: "Publish topic-led assignments and keep schemes of work, lesson plans, records of work and professional evidence in one private teacher workspace. It organises working documents; it does not submit TPAD to TSC.",
   },
   {
     title: "For students",
@@ -90,6 +91,11 @@ const audiences = [
 ];
 
 const features = [
+  {
+    icon: FolderKanban,
+    title: "Teacher portfolio workspace",
+    text: "Create schemes of work and keep lesson plans, notes and records of work together. Export a clear working portfolio for school review; official TPAD submission stays with TSC.",
+  },
   {
     icon: BookOpenCheck,
     title: "Personalized study plans",
