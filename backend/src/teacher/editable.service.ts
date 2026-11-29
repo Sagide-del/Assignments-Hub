@@ -94,6 +94,7 @@ export class TeacherEditableService {
     ]);
     const [major, minor] = process.versions.node.split(".").map(Number);
     return {
+      teacherTimetableEditorVersion: 2,
       fillableTeacherEvidenceVersion: 1,
       teacherPaymentRecoveryVersion: 1,
       teacherDownloadsOnlyPaywall: true,
@@ -157,6 +158,7 @@ export class TeacherEditableService {
     const row = await this.db.teacher_Timetable.findFirst({
       where: { ...where, ...p },
     });
+    if (row && input.revision == null) throw new ConflictException("A saved timetable already exists. Reload it before saving again.");
     if (row)
       return this.change(
         this.db.teacher_Timetable,

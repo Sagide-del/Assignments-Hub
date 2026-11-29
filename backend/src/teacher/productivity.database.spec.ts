@@ -201,6 +201,20 @@ integration("Teacher planning API, PostgreSQL and real Chromium PDFs", () => {
     expect(classes.status).toBe(200);
     expect((await classes.json())[0].subject).toBe("Biology");
     expect((await api("/teacher/conduct",personal)).status).toBe(403);
+    const defaultTimetable={periods:[
+      {id:"p1",start_time:"08:00",end_time:"08:40",kind:"LESSON"},
+      {id:"p2",start_time:"08:40",end_time:"09:20",kind:"LESSON"},
+      {id:"p3",start_time:"09:20",end_time:"09:40",kind:"BREAK"},
+      {id:"p4",start_time:"09:40",end_time:"10:20",kind:"LESSON"},
+      {id:"p5",start_time:"10:20",end_time:"11:00",kind:"LESSON"},
+      {id:"p6",start_time:"11:00",end_time:"11:40",kind:"LESSON"},
+      {id:"p7",start_time:"11:40",end_time:"12:20",kind:"LUNCH"}],slots:[]};
+    const defaultSave=await api("/teacher/timetable",personal,{term:"Term 1",year:2026,timetable_json:defaultTimetable,revision:null});
+    expect(defaultSave.status).toBe(201);
+    const savedDefault=await defaultSave.json();expect(savedDefault.timetable_json).toEqual(defaultTimetable);
+    expect((await api("/teacher/timetable",personal,{term:"Term 1",year:2026,timetable_json:defaultTimetable,revision:null})).status).toBe(409);
+    expect((await (await api("/teacher/timetable?term=Term%201&year=2026",personal)).json()).revision).toBe(0);
+
     const generated=await api("/teacher/sow/generate",personal,{...period,subject:"Biology",grade_level:10});
     expect(generated.status).toBe(201);
     const personalScheme=(await generated.json()).id;

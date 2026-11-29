@@ -21,10 +21,12 @@ type Template = {
 export default function EvidenceRecords({
   period,
   initialKind,
+  category,
   dirty,
 }: {
   period: { term: string; year: number };
   initialKind?: string;
+  category?: string;
   dirty: (v: boolean) => void;
 }) {
   const [templates, setTemplates] = useState<Template[]>([]),
@@ -145,10 +147,15 @@ export default function EvidenceRecords({
     <fieldset disabled={busy} className="tp-fieldset">
       <div className="tp-section-head">
         <div>
-          <h2>Evidence records</h2>
+          <h2>
+            {category === "TEACHING_AIDS"
+              ? "Teaching aids"
+              : "Evidence records"}
+          </h2>
           <p>
-            Fill in real teaching evidence. Save a draft, check it, then prepare
-            a branded document.
+            {category === "TEACHING_AIDS"
+              ? "Plan a teaching aid and record its classroom use. This is a design/use record, not a ready-made resource library."
+              : "Fill in real teaching evidence. Save a draft, check it, then prepare a branded document."}
           </p>
         </div>
         <button onClick={() => load(null)}>
@@ -165,11 +172,13 @@ export default function EvidenceRecords({
               value={kind}
               onChange={(e) => load(null, e.target.value)}
             >
-              {templates.map((t) => (
-                <option key={t.kind} value={t.kind}>
-                  {t.title}
-                </option>
-              ))}
+              {templates
+                .filter((t) => !category || t.kind === category)
+                .map((t) => (
+                  <option key={t.kind} value={t.kind}>
+                    {t.title}
+                  </option>
+                ))}
             </select>
           </label>
           <h3>Saved records</h3>

@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+const exports={};new Function('exports',ts.transpileModule(readFileSync(new URL('../src/utils/teacher-timetable.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(exports);
+const {timetablePeriodError,timetableSaveError}=exports;
+const periods=[{id:'p1',start_time:'08:00',end_time:'08:40',kind:'LESSON'},{id:'p2',start_time:'08:40',end_time:'09:20',kind:'LESSON'}];
+test('validates default contiguous lesson times without blocking an empty grid',()=>assert.equal(timetablePeriodError(periods),''));
+test('explains overlapping and incomplete times before posting',()=>{assert.match(timetablePeriodError([periods[0],{...periods[1],start_time:'08:30'}]),/Period 2 overlaps/);assert.match(timetablePeriodError([{...periods[0],end_time:''}]),/complete start and end/)});
+test('retains useful server validation and explains outages',()=>{assert.equal(timetableSaveError({response:{status:400,data:{message:'Choose a current class.'}}}),'Choose a current class.');assert.match(timetableSaveError({response:{status:503,data:{message:'Internal server error'}}}),/HTTP 503/);assert.match(timetableSaveError({code:'ERR_NETWORK'}),/connection/);assert.match(timetableSaveError({response:{status:409}}),/Reload/)});
+test('does not treat an unconfirmed server response as a saved timetable',()=>assert.match(timetableSaveError(new Error('TIMETABLE_UNCONFIRMED')),/did not confirm/));

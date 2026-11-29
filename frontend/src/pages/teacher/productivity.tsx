@@ -1,3 +1,7 @@
+import {
+  timetablePeriodError,
+  timetableSaveError,
+} from "../../utils/teacher-timetable";
 import EvidenceRecords from "./EvidenceRecords";
 import { useAuthStore } from "../../store/auth.store";
 import {
@@ -239,6 +243,9 @@ function Timetable({
   pairs: TeachingClass[];
   dirty: (v: boolean) => void;
 }) {
+  const actor = useAuthStore((s) => s.user);
+  const backupKey = `teacher-timetable-draft:${actor?.schoolId}:${actor?.id}:${period.term}:${period.year}`;
+  const [recovery, setRecovery] = useState<Row | null>(null);
   const resource = useResource("timetable", period),
     action = useActions();
   const [value, setValue] = useState(defaultSchedule),
@@ -251,7 +258,8 @@ function Timetable({
     saved = useRef(""),
     saving = useRef(false),
     mounted = useRef(true),
-    timer = useRef<ReturnType<typeof setTimeout>>();
+    timer = useRef<ReturnType<typeof setTimeout>>(),
+    editingTimesRef = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -266,9 +274,31 @@ function Timetable({
     setValue(v);
     version.current = resource.data?.revision ?? null;
     saved.current = JSON.stringify(v);
-  }, [resource.data, resource.loading, resource.error]);
+    editingTimesRef.current = false;
+    setEditingTimes(false);
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(backupKey) || "null");
+      setRecovery(
+        pending &&
+          (!resource.data?.id ||
+            JSON.stringify(pending.value) !== saved.current)
+          ? pending
+          : null,
+      );
+    } catch {
+      setRecovery(null);
+    }
+  }, [resource.data, resource.loading, resource.error, backupKey]);
   const save = useCallback(async () => {
     if (saving.current) return;
+    if (timer.current) clearTimeout(timer.current);
+    const validation = timetablePeriodError(latest.current.periods);
+    if (validation) {
+      setError(validation);
+      setStatus("Not saved — check lesson times");
+      onDirty(true);
+      return;
+    }
     saving.current = true;
     setStatus("Saving…");
     setError("");
@@ -279,16 +309,40 @@ function Timetable({
         timetable_json: draft,
         revision: version.current,
       });
+      if (!row?.id || !Number.isInteger(row.revision))
+        throw new Error("TIMETABLE_UNCONFIRMED");
       version.current = row.revision;
       saved.current = JSON.stringify(draft);
+      try {
+        if (JSON.stringify(latest.current) === saved.current)
+          sessionStorage.removeItem(backupKey);
+        else
+          sessionStorage.setItem(
+            backupKey,
+            JSON.stringify({
+              value: latest.current,
+              revision: version.current,
+            }),
+          );
+      } catch {}
       if (mounted.current) {
         const pending = JSON.stringify(latest.current) !== saved.current;
-        onDirty(pending);
+        onDirty(pending || editingTimesRef.current);
         setStatus(pending ? "Unsaved changes" : "All changes saved");
       }
     } catch (e) {
       if (mounted.current) {
-        setError(apiErrorMessage(e));
+        setError(timetableSaveError(e));
+        onDirty(true);
+        try {
+          sessionStorage.setItem(
+            backupKey,
+            JSON.stringify({
+              value: latest.current,
+              revision: version.current,
+            }),
+          );
+        } catch {}
         setStatus("Not saved — retry or reload");
       }
     } finally {
@@ -299,11 +353,21 @@ function Timetable({
       )
         timer.current = setTimeout(() => void save(), 650);
     }
-  }, [period.term, period.year, onDirty]);
+  }, [period.term, period.year, onDirty, backupKey]);
   const change = (v: typeof value) => {
+    if (recovery) {
+      setError("Restore or discard the recovered draft before making changes.");
+      return;
+    }
     latest.current = v;
     setValue(v);
     onDirty(true);
+    try {
+      sessionStorage.setItem(
+        backupKey,
+        JSON.stringify({ value: v, revision: version.current }),
+      );
+    } catch {}
     setStatus("Unsaved changes");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), 700);
@@ -320,15 +384,8 @@ function Timetable({
       ],
     });
   };
-  const editPeriod = (id: string, key: string, v: string) =>
-    change({
-      ...value,
-      periods: value.periods.map((p) => (p.id === id ? { ...p, [key]: v } : p)),
-      slots:
-        key === "kind" && v !== "LESSON"
-          ? value.slots.filter((s) => s.period_id !== id)
-          : value.slots,
-    });
+  const [editingTimes, setEditingTimes] = useState(false),
+    [timeDraft, setTimeDraft] = useState(defaultSchedule().periods);
   if (resource.loading) return <Empty>Loading timetable…</Empty>;
   if (resource.error) return <ErrorText text={resource.error} />;
   return (
@@ -336,13 +393,13 @@ function Timetable({
       <div className="tp-section-head">
         <div>
           <h2>My timetable</h2>
-          <p>
-            Drag a class, or tap a class then a cell. Changes save
-            automatically.
-          </p>
+          <p>Choose a subject for each lesson. Changes save automatically.</p>
         </div>
         <div className="tp-actions">
-          <button onClick={() => void save()} disabled={saving.current}>
+          <button
+            onClick={() => void save()}
+            disabled={saving.current || Boolean(recovery) || editingTimes}
+          >
             <Save size={15} />
             Save
           </button>
@@ -354,6 +411,187 @@ function Timetable({
           />
         </div>
       </div>
+      {recovery && (
+        <div className="tp-recovery" role="status">
+          <span>Unsaved timetable changes are available in this tab.</span>
+          <button
+            onClick={() => {
+              if (
+                recovery.revision !== version.current &&
+                !window.confirm(
+                  "A newer timetable was saved. Restore your local draft for review before saving over it?",
+                )
+              )
+                return;
+              latest.current = recovery.value;
+              setValue(recovery.value);
+              setRecovery(null);
+              onDirty(true);
+              setStatus("Draft restored — press Save when ready.");
+            }}
+          >
+            Restore draft
+          </button>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem(backupKey);
+              setRecovery(null);
+            }}
+          >
+            Discard draft
+          </button>
+        </div>
+      )}
+      <button
+        className="tp-time-toggle"
+        disabled={Boolean(recovery)}
+        aria-expanded={editingTimes}
+        onClick={() => {
+          setTimeDraft(value.periods.map((p) => ({ ...p })));
+          editingTimesRef.current = !editingTimes;
+          setEditingTimes(!editingTimes);
+          setStatus(
+            editingTimes
+              ? "Lesson-time editing closed."
+              : "Editing lesson times — apply or cancel.",
+          );
+          onDirty(
+            !editingTimes || JSON.stringify(latest.current) !== saved.current,
+          );
+        }}
+      >
+        Edit lesson times
+      </button>
+      {editingTimes && (
+        <section className="tp-time-editor" aria-label="Lesson times">
+          <p className="tp-muted">
+            Set the school day here, then apply all changes together.
+          </p>
+          {timeDraft.map((p, i) => (
+            <div className="tp-time-row" key={p.id}>
+              <b>Period {i + 1}</b>
+              <label>
+                Start
+                <input
+                  aria-label={`Period ${i + 1} start`}
+                  type="time"
+                  value={p.start_time}
+                  onChange={(e) =>
+                    setTimeDraft(
+                      timeDraft.map((v, j) =>
+                        i === j ? { ...v, start_time: e.target.value } : v,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                End
+                <input
+                  aria-label={`Period ${i + 1} end`}
+                  type="time"
+                  value={p.end_time}
+                  onChange={(e) =>
+                    setTimeDraft(
+                      timeDraft.map((v, j) =>
+                        i === j ? { ...v, end_time: e.target.value } : v,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Type
+                <select
+                  aria-label={`Period ${i + 1} type`}
+                  value={p.kind}
+                  onChange={(e) =>
+                    setTimeDraft(
+                      timeDraft.map((v, j) =>
+                        i === j ? { ...v, kind: e.target.value } : v,
+                      ),
+                    )
+                  }
+                >
+                  <option value="LESSON">Lesson</option>
+                  <option value="BREAK">Break</option>
+                  <option value="LUNCH">Lunch</option>
+                </select>
+              </label>
+              <button
+                aria-label={`Delete period ${i + 1}`}
+                disabled={timeDraft.length === 1}
+                onClick={() =>
+                  setTimeDraft(timeDraft.filter((_, j) => i !== j))
+                }
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          <div className="tp-actions">
+            <button
+              disabled={timeDraft.length >= 24}
+              onClick={() => {
+                const end = timeDraft.at(-1)?.end_time || "08:00",
+                  stop =
+                    Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) + 40;
+                if (stop >= 1440) {
+                  setError("No room for another period before midnight.");
+                  return;
+                }
+                setTimeDraft([
+                  ...timeDraft,
+                  {
+                    id: uid(),
+                    start_time: end,
+                    end_time:
+                      `${Math.floor(stop / 60)}`.padStart(2, "0") +
+                      ":" +
+                      `${stop % 60}`.padStart(2, "0"),
+                    kind: "LESSON",
+                  },
+                ]);
+              }}
+            >
+              Add period
+            </button>
+            <button
+              className="tp-primary"
+              onClick={() => {
+                const issue = timetablePeriodError(timeDraft);
+                if (issue) {
+                  setError(issue);
+                  return;
+                }
+                setError("");
+                editingTimesRef.current = false;
+                change({
+                  ...value,
+                  periods: timeDraft,
+                  slots: value.slots.filter((s) =>
+                    timeDraft.some(
+                      (p) => p.id === s.period_id && p.kind === "LESSON",
+                    ),
+                  ),
+                });
+                setEditingTimes(false);
+              }}
+            >
+              Apply lesson times
+            </button>
+            <button
+              onClick={() => {
+                editingTimesRef.current = false;
+                setEditingTimes(false);
+                onDirty(JSON.stringify(latest.current) !== saved.current);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
       <div className="tp-palette" aria-label="Assigned subject palette">
         {pairs.map((p) => (
           <button
@@ -396,50 +634,16 @@ function Timetable({
             {value.periods.map((p, i) => (
               <tr key={p.id}>
                 <td>
-                  <div className="tp-time">
-                    <input
-                      aria-label={`Period ${i + 1} start`}
-                      type="time"
-                      value={p.start_time}
-                      onChange={(e) =>
-                        editPeriod(p.id, "start_time", e.target.value)
-                      }
-                    />
-                    <span>–</span>
-                    <input
-                      aria-label={`Period ${i + 1} end`}
-                      type="time"
-                      value={p.end_time}
-                      onChange={(e) =>
-                        editPeriod(p.id, "end_time", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div className="tp-period-kind">
-                    <select
-                      aria-label={`Period ${i + 1} type`}
-                      value={p.kind}
-                      onChange={(e) => editPeriod(p.id, "kind", e.target.value)}
-                    >
-                      <option value="LESSON">Lesson</option>
-                      <option value="BREAK">Break</option>
-                      <option value="LUNCH">Lunch</option>
-                    </select>
-                    <button
-                      aria-label={`Delete period ${i + 1}`}
-                      disabled={value.periods.length === 1}
-                      onClick={() =>
-                        change({
-                          periods: value.periods.filter((x) => x.id !== p.id),
-                          slots: value.slots.filter(
-                            (s) => s.period_id !== p.id,
-                          ),
-                        })
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                  <strong className="tp-time-label">
+                    {p.start_time}–{p.end_time}
+                  </strong>
+                  <small className="tp-period-label">
+                    {p.kind === "LESSON"
+                      ? `Period ${i + 1}`
+                      : p.kind === "BREAK"
+                        ? "Break"
+                        : "Lunch"}
+                  </small>
                 </td>
                 {DAYS.map((d) => {
                   const cell = value.slots.find(
@@ -508,36 +712,6 @@ function Timetable({
         </table>
       </div>
       <div className="tp-actions">
-        <button
-          disabled={value.periods.length >= 24}
-          onClick={() => {
-            const end = value.periods.at(-1)?.end_time || "08:00",
-              minutes =
-                Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) + 40;
-            if (minutes >= 1440) {
-              setError("No room for another period before midnight.");
-              return;
-            }
-            change({
-              ...value,
-              periods: [
-                ...value.periods,
-                {
-                  id: uid(),
-                  start_time: end,
-                  end_time:
-                    `${Math.floor(minutes / 60)}`.padStart(2, "0") +
-                    ":" +
-                    `${minutes % 60}`.padStart(2, "0"),
-                  kind: "LESSON",
-                },
-              ],
-            });
-          }}
-        >
-          <Plus size={15} />
-          Add period
-        </button>
         <span className="tp-status" role="status">
           {status}
         </span>
@@ -1488,7 +1662,13 @@ function Conduct() {
     </fieldset>
   );
 }
-function Portfolio({ period, openRecord }: { period: Period; openRecord:(kind:string)=>void }) {
+function Portfolio({
+  period,
+  openRecord,
+}: {
+  period: Period;
+  openRecord: (kind: string) => void;
+}) {
   const unsaved = useContext(UnsavedContext);
   const resource = useResource("tpad"),
     evidence = useResource("productivity/evidence", period),
@@ -1606,7 +1786,11 @@ function Portfolio({ period, openRecord }: { period: Period; openRecord:(kind:st
           <div className="tp-checklist">
             {(selected.evidence_json.checklist ?? []).map((r: Row) => (
               <div key={r.kind}>
-                {["NOT_RECORDED","DRAFT_IN_WORKSPACE","EVIDENCE_REFERENCE_RECORDED"].includes(r.status) ? (
+                {[
+                  "NOT_RECORDED",
+                  "DRAFT_IN_WORKSPACE",
+                  "EVIDENCE_REFERENCE_RECORDED",
+                ].includes(r.status) ? (
                   <AlertCircle size={16} />
                 ) : (
                   <Check size={16} />
@@ -1615,7 +1799,12 @@ function Portfolio({ period, openRecord }: { period: Period; openRecord:(kind:st
                   {r.label}
                   <small>{r.status.replace(/_/g, " ").toLowerCase()}</small>
                 </span>
-                <button className="tp-checklist-action" onClick={()=>openRecord(r.kind)}>Open record</button>
+                <button
+                  className="tp-checklist-action"
+                  onClick={() => openRecord(r.kind)}
+                >
+                  Open record
+                </button>
               </div>
             ))}
           </div>
@@ -1704,34 +1893,36 @@ function Portfolio({ period, openRecord }: { period: Period; openRecord:(kind:st
             Save evidence
           </button>
         </div>
-        {(evidence.data ?? []).filter((r:Row)=>!r.document_json).map((r: Row) => (
-          <div className="tp-evidence" key={r.id}>
-            <span>
-              <b>{r.title}</b>
-              <small>{r.kind.replace(/_/g, " ")}</small>
-            </span>
-            <button
-              onClick={() => {
-                if (!unsaved || window.confirm("Discard unsaved edits?"))
-                  setDraft({ ...r, url: r.url || "" });
-              }}
-            >
-              Edit
-            </button>
-            <button
-              aria-label={`Delete evidence ${r.title}`}
-              onClick={() => {
-                if (window.confirm("Delete this evidence reference?"))
-                  void action.run(async () => {
-                    await api.remove("evidence", r.id);
-                    await evidence.reload();
-                  }, "Evidence deleted");
-              }}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ))}
+        {(evidence.data ?? [])
+          .filter((r: Row) => !r.document_json)
+          .map((r: Row) => (
+            <div className="tp-evidence" key={r.id}>
+              <span>
+                <b>{r.title}</b>
+                <small>{r.kind.replace(/_/g, " ")}</small>
+              </span>
+              <button
+                onClick={() => {
+                  if (!unsaved || window.confirm("Discard unsaved edits?"))
+                    setDraft({ ...r, url: r.url || "" });
+                }}
+              >
+                Edit
+              </button>
+              <button
+                aria-label={`Delete evidence ${r.title}`}
+                onClick={() => {
+                  if (window.confirm("Delete this evidence reference?"))
+                    void action.run(async () => {
+                      await api.remove("evidence", r.id);
+                      await evidence.reload();
+                    }, "Evidence deleted");
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
       </details>
       <ActionStatus action={action} />
     </fieldset>
@@ -1743,13 +1934,14 @@ const TABS = [
   ["plans", "Lesson plans", FilePenLine],
   ["records", "Work records", ClipboardList],
   ["notes", "Lesson notes", NotebookPen],
+  ["aids", "Teaching aids", BookOpen],
   ["conduct", "Conduct", Users],
   ["evidence", "Evidence records", FilePenLine],
   ["portfolio", "TPAD portfolio", FolderCheck],
 ] as const;
 export default function TeacherProductivity() {
-  const independent = useAuthStore(s=>s.user?.isIndependentTeacher);
-  const [evidenceKind,setEvidenceKind]=useState("ASSESSMENTS");
+  const independent = useAuthStore((s) => s.user?.isIndependentTeacher);
+  const [evidenceKind, setEvidenceKind] = useState("ASSESSMENTS");
   const [tab, setTab] = useState("timetable"),
     [period, setPeriod] = useState<Period>({
       term: "Term 1",
@@ -1803,7 +1995,11 @@ export default function TeacherProductivity() {
         <div>
           <span className="tp-eyebrow">YOUR TEACHING DESK</span>
           <h1>Teacher workspace</h1>
-          <p>{independent ? "Your private teaching workspace. School records require a school invitation." : "Plan lessons. Record your work. Build your evidence."}</p>
+          <p>
+            {independent
+              ? "Your private teaching workspace. School records require a school invitation."
+              : "Plan lessons. Record your work. Build your evidence."}
+          </p>
         </div>
         <div className="tp-term">
           <select
@@ -1860,53 +2056,109 @@ export default function TeacherProductivity() {
         </Link>
       </div>
       <ErrorText text={error} />
-      <nav className="tp-tabs" aria-label="Teacher productivity documents">
-        {TABS.filter(([id])=>!independent || id!=="conduct").map(([id, name, Icon]) => (
-          <button
-            key={id}
-            aria-current={tab === id ? "page" : undefined}
-            disabled={locked && tab !== id}
-            onClick={() => {
-              if (id === tab) return;
-              if (mayLeave()) {
-                setDirty(false);
-                setTab(id);
-              }
-            }}
-          >
-            <Icon size={17} />
-            {name}
-          </button>
-        ))}
-      </nav>
-      {dirty && (
-        <p className="tp-status">
-          {tab === "timetable"
-            ? "Saving timetable changes before switching documents…"
-            : "Unsaved changes — save before exporting or switching documents."}
-        </p>
-      )}
-      <UnsavedContext.Provider value={dirty}>
-        <section className="tp-panel" key={tab + period.term + period.year}>
-          {tab === "timetable" ? (
-            <Timetable period={period} pairs={pairs} dirty={setDirty} />
-          ) : tab === "schemes" ? (
-            <Schemes period={period} pairs={pairs} />
-          ) : tab === "plans" ? (
-            <Plans period={period} />
-          ) : tab === "records" ? (
-            <Records period={period} pairs={pairs} />
-          ) : tab === "notes" ? (
-            <Notes pairs={pairs} />
-          ) : tab === "conduct" ? (
-            <Conduct />
-          ) : tab === "evidence" ? (
-            <EvidenceRecords period={period} initialKind={evidenceKind} dirty={setDirty}/>
-          ) : (
-            <Portfolio period={period} openRecord={kind=>{if(mayLeave()){setDirty(false);const routes:Record<string,string>={TIMETABLE:"timetable",SCHEMES:"schemes",LESSON_PLANS:"plans",LESSON_NOTES:"notes",WORK_RECORDS:"records"};setEvidenceKind(kind);setTab(routes[kind]||"evidence")}}}/>
+      <label className="tp-mobile-tool">
+        Workspace tool
+        <select
+          aria-label="Workspace tool"
+          value={tab}
+          disabled={locked}
+          onChange={(e) => {
+            if (mayLeave()) {
+              setDirty(false);
+              setTab(e.target.value);
+            }
+          }}
+        >
+          {TABS.filter(([id]) => !independent || id !== "conduct").map(
+            ([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ),
           )}
-        </section>
-      </UnsavedContext.Provider>
+        </select>
+      </label>
+      <div className="tp-workbench">
+        <nav className="tp-tabs" aria-label="Teacher productivity documents">
+          {TABS.filter(([id]) => !independent || id !== "conduct").map(
+            ([id, name, Icon]) => (
+              <button
+                key={id}
+                aria-current={tab === id ? "page" : undefined}
+                disabled={locked && tab !== id}
+                onClick={() => {
+                  if (id === tab) return;
+                  if (mayLeave()) {
+                    setDirty(false);
+                    setTab(id);
+                  }
+                }}
+              >
+                <Icon size={17} />
+                {name}
+              </button>
+            ),
+          )}
+        </nav>
+        <div className="tp-editor-area">
+          {dirty && (
+            <p className="tp-status">
+              {tab === "timetable"
+                ? "Saving timetable changes before switching documents…"
+                : "Unsaved changes — save before exporting or switching documents."}
+            </p>
+          )}
+          <UnsavedContext.Provider value={dirty}>
+            <section className="tp-panel" key={tab + period.term + period.year}>
+              {tab === "timetable" ? (
+                <Timetable period={period} pairs={pairs} dirty={setDirty} />
+              ) : tab === "schemes" ? (
+                <Schemes period={period} pairs={pairs} />
+              ) : tab === "plans" ? (
+                <Plans period={period} />
+              ) : tab === "records" ? (
+                <Records period={period} pairs={pairs} />
+              ) : tab === "notes" ? (
+                <Notes pairs={pairs} />
+              ) : tab === "conduct" ? (
+                <Conduct />
+              ) : tab === "aids" ? (
+                <EvidenceRecords
+                  period={period}
+                  initialKind="TEACHING_AIDS"
+                  category="TEACHING_AIDS"
+                  dirty={setDirty}
+                />
+              ) : tab === "evidence" ? (
+                <EvidenceRecords
+                  period={period}
+                  initialKind={evidenceKind}
+                  dirty={setDirty}
+                />
+              ) : (
+                <Portfolio
+                  period={period}
+                  openRecord={(kind) => {
+                    if (mayLeave()) {
+                      setDirty(false);
+                      const routes: Record<string, string> = {
+                        TIMETABLE: "timetable",
+                        SCHEMES: "schemes",
+                        LESSON_PLANS: "plans",
+                        LESSON_NOTES: "notes",
+                        WORK_RECORDS: "records",
+                        TEACHING_AIDS: "aids",
+                      };
+                      setEvidenceKind(kind);
+                      setTab(routes[kind] || "evidence");
+                    }
+                  }}
+                />
+              )}
+            </section>
+          </UnsavedContext.Provider>
+        </div>
+      </div>
     </main>
   );
 }

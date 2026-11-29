@@ -64,7 +64,9 @@ export class TeacherEditableController {
   classes(@Req() r: any) {
     return this.access.classes(r.user.id);
   }
-  @Get("timetable") timetable(@Req() r: any, @Query() q: any) {
+  @Get("timetable")
+  @Header("Cache-Control","private, no-store")
+  timetable(@Req() r: any, @Query() q: any) {
     return this.docs.getTimetable(r.user.id, q);
   }
   @Post("timetable") saveTimetable(@Req() r: any, @Body(DocumentBody) b: any) {
