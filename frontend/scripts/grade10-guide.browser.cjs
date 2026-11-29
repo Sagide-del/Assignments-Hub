@@ -40,6 +40,7 @@ const combination = {
         viewport: { width: 1440, height: 1000 },
       }),
       writes = [];
+    let profile = {learner_interests:[],learner_aspiration:"",learner_confidence:"",family_hopes:"",family_questions:"",support_needs:[],exploration_actions:[],decision_status:"EXPLORING",review_date:""};
     let choice = null,
       imported = [],
       savedResults = [];
@@ -93,6 +94,10 @@ const combination = {
         };
       else if (path.endsWith("/schools/2"))
         json = { id: 2, name: "Demo school", code: "DEMO" };
+      else if (path.endsWith("/career/decision-profile")) {
+        if (req.method()==="PUT") {writes.push({path,body});profile=body;}
+        json=profile;
+      }
       else if (path.endsWith("/career/recommend-combinations")) {
         if (body && Object.keys(body).length) writes.push({ path, body });
         json = {
@@ -160,33 +165,34 @@ const combination = {
     const s = await context(9),
       p = await s.ctx.newPage();
     await p.goto(base + "/student/career");
-    await p.getByRole('heading',{name:'Choose a direction, not a destiny.',exact:true}).waitFor();
-    await p.getByRole('heading',{name:'ST0000',exact:true}).waitFor();
+    await p.getByRole('heading',{name:'A decision record for the next school conversation.',exact:true}).waitFor();
+    await p.getByRole('heading',{name:/ST0000/}).waitFor();
     assert(await p.locator('article').count()<=3);
     const pathway=p.getByRole('combobox');
     await pathway.selectOption('Social Sciences');
-    await p.getByText('No matching options yet. Try another pathway area or refresh your shortlist.',{exact:true}).waitFor();
+    await p.getByText('No matching options yet. Record learner interests or adjust the pathway area.',{exact:true}).waitFor();
     await pathway.selectOption('STEM');
-    await p.getByRole('heading',{name:'ST0000',exact:true}).waitFor();
-    await p.getByLabel('Interests',{exact:true}).fill('science, biology');
-    await p.getByLabel('Career to explore',{exact:true}).fill('scientist');
-    await p.getByRole('button',{name:'Build my shortlist',exact:true}).click();
-    await p.getByRole('status').filter({hasText:'Your shortlist has been refreshed.'}).waitFor();
-    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/recommend-combinations')).body,{interests:['science','biology'],desired_career:'scientist'});
-    await p.getByRole('button',{name:'Shortlist for discussion',exact:true}).click();
+    await p.getByRole('heading',{name:/ST0000/}).waitFor();
+    await p.getByLabel('What does the learner enjoy?',{exact:false}).fill('science, biology');
+    await p.getByLabel('Career area to explore',{exact:false}).fill('scientist');
+    await p.getByRole('button',{name:'Save decision record',exact:true}).click();
+    await p.getByRole('status').filter({hasText:'Your decision record is saved.'}).waitFor();
+    const record=s.writes.find(w=>w.path.endsWith('/decision-profile')).body;
+    assert.deepEqual(record.learner_interests,['science','biology']);assert.equal(record.learner_aspiration,'scientist');
+    await p.getByRole('button',{name:'Shortlist',exact:true}).click();
     await p.getByRole('status').filter({hasText:'Saved as a discussion shortlist.'}).waitFor();
     assert.deepEqual(s.writes.find(w=>w.path.endsWith('/selection')).body,{combination_id:id});
     await p.getByRole('button',{name:'Shortlisted',exact:true}).waitFor();
     assert(await p.getByRole('button',{name:'Shortlisted',exact:true}).isDisabled());
-    await p.getByRole('button',{name:'Review or add results',exact:true}).click();
-    await p.locator('textarea').fill('Mathematics: 0\nEnglish: 64');
-    await p.getByRole('button',{name:'Save results',exact:true}).click();
-    await p.getByText('Results saved.',{exact:true}).waitFor();
+    await p.getByRole('button',{name:/Results with context/}).click();
+    await p.getByPlaceholder('Mathematics: 64\nEnglish: ME2\nIntegrated Science: 58',{exact:true}).fill('Mathematics: 0\nEnglish: 64');
+    await p.getByRole('button',{name:'Save evidence',exact:true}).click();
+    await p.getByText('Evidence saved.',{exact:true}).waitFor();
     assert.deepEqual(s.writes.find(w=>w.path.endsWith('/kjsea-results')).body,{results:[{subject:'Mathematics',percentage:0},{subject:'English',percentage:64}]});
-    await p.getByText('2 Grade 9 results saved from saved kjsea.',{exact:true}).waitFor();
+    await p.getByText('2 results recorded',{exact:true}).waitFor();
     assert(s.writes.every(w=>!('student_id' in w.body)&&!('user_id' in w.body)));
     const pdf=p.waitForEvent('download');
-    await p.getByRole('button',{name:'Download decision brief',exact:true}).click();
+    await p.getByRole('button',{name:'Download school brief',exact:true}).click();
     assert.equal((await pdf).suggestedFilename(),'assignment-hub-grade-10-decision-brief.pdf');
     await p.screenshot({
       path: dir + "/grade9-guide-desktop.png",
@@ -212,19 +218,19 @@ const combination = {
       q = await senior.ctx.newPage();
     await q.goto(base + "/student/career/navigator");
     await q
-      .getByText("This selection guide is for Grade 9 learners.", {
+      .getByText("This pathway decision workspace is for Grade 9 learners.", {
         exact: true,
       })
       .waitFor();
     assert.equal(senior.writes.length, 0);
-    assert.equal(await q.getByRole('button',{name:'Shortlist for discussion',exact:true}).count(),0);
+    assert.equal(await q.getByRole('button',{name:'Shortlist',exact:true}).count(),0);
     await senior.ctx.close();
     const fallback = await context(9, "STUDENT", true),
       r = await fallback.ctx.newPage();
     await r.goto(base + "/student/career/navigator");
-    await r.getByText('No matching options yet. Try another pathway area or refresh your shortlist.',{exact:true}).waitFor();
+    await r.getByText('No matching options yet. Record learner interests or adjust the pathway area.',{exact:true}).waitFor();
     assert.equal(await r.getByText('ST0000',{exact:true}).count(),0);
-    assert.equal(await r.getByRole('button',{name:'Shortlist for discussion',exact:true}).count(),0);
+    assert.equal(await r.getByRole('button',{name:'Shortlist',exact:true}).count(),0);
     assert.equal(fallback.writes.filter(w=>w.path.endsWith('/selection')).length,0);
     await fallback.ctx.close();
     const admin = await context(11, "PLATFORM_ADMIN"),
