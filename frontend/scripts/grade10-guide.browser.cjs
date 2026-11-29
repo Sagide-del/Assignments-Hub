@@ -165,7 +165,7 @@ const combination = {
     const s = await context(9),
       p = await s.ctx.newPage();
     await p.goto(base + "/student/career");
-    await p.getByRole('heading',{name:'A decision record for the next school conversation.',exact:true}).waitFor();
+    await p.getByRole('heading',{name:'Career readiness assessment.',exact:true}).waitFor();
     await p.getByRole('heading',{name:/ST0000/}).waitFor();
     assert(await p.locator('article').count()<=3);
     const pathway=p.getByRole('combobox');
@@ -175,7 +175,7 @@ const combination = {
     await p.getByRole('heading',{name:/ST0000/}).waitFor();
     await p.getByLabel('What does the learner enjoy?',{exact:false}).fill('science, biology');
     await p.getByLabel('Career area to explore',{exact:false}).fill('scientist');
-    await p.getByRole('button',{name:'Save decision record',exact:true}).click();
+    await p.getByRole('button',{name:'Save Part 1',exact:true}).click();
     await p.getByRole('status').filter({hasText:'Your decision record is saved.'}).waitFor();
     const record=s.writes.find(w=>w.path.endsWith('/decision-profile')).body;
     assert.deepEqual(record.learner_interests,['science','biology']);assert.equal(record.learner_aspiration,'scientist');
@@ -192,7 +192,7 @@ const combination = {
     await p.getByText('2 results recorded',{exact:true}).waitFor();
     assert(s.writes.every(w=>!('student_id' in w.body)&&!('user_id' in w.body)));
     const pdf=p.waitForEvent('download');
-    await p.getByRole('button',{name:'Download school brief',exact:true}).click();
+    await p.getByRole('button',{name:'Generate 2-page report',exact:true}).click();
     assert.equal((await pdf).suggestedFilename(),'assignment-hub-grade-10-decision-brief.pdf');
     await p.screenshot({
       path: dir + "/grade9-guide-desktop.png",
