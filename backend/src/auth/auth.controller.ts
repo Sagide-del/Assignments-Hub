@@ -31,7 +31,11 @@ export class AuthController {
   @Public()
   @Get("independent/capabilities")
   independentCapabilities() {
-    return { usernameRegistrationVersion: 1, unifiedLoginVersion: 1 };
+    return {
+      usernameRegistrationVersion: 1,
+      unifiedLoginVersion: 1,
+      personalTeacherCodeLogin: true,
+    };
   }
 
   @Public()

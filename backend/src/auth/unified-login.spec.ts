@@ -37,6 +37,24 @@ describe("Unified login account resolution", () => {
       expect(service.loginStudent).not.toHaveBeenCalled();
     },
   );
+  it("uses the stored personal teacher code when the sign-in form uppercases it", async () => {
+    const schoolCode = "TCHR-ab123456-a123-b456-c789-def012345678";
+    const email = "staff@example.test";
+    prisma.user.findMany.mockImplementation(async ({ where }: { where: { school?: { code: string } } }) =>
+      where.school?.code === schoolCode
+        ? [{ role: Role.TEACHER, email, school: { code: schoolCode } }]
+        : [],
+    );
+    await service.loginUnified({
+      identifier: email,
+      password: "private",
+      schoolCode: schoolCode.toUpperCase(),
+    });
+    expect(service.loginStaff).toHaveBeenCalledWith(
+      { schoolCode, email, password: "private" },
+      undefined,
+    );
+  });
   it("uses existing school learner verification and PIN", async () => {
     prisma.user.findMany.mockResolvedValue([
       { role: Role.STUDENT, admissionNumber: "S001", school: { code: "DEMO" } },

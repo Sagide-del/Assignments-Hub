@@ -38,7 +38,12 @@ export class AuthService {
 
   async loginUnified(dto: UnifiedLoginDto, ipAddress?: string) {
     const identifier = dto.identifier.trim();
-    const code = dto.schoolCode?.trim().toUpperCase();
+    const submittedCode = dto.schoolCode?.trim().toUpperCase();
+    // Personal teacher workspace codes are stored with a lowercase UUID.
+    const teacherCode = /^TCHR-([0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})$/.exec(
+      submittedCode ?? "",
+    );
+    const code = teacherCode ? `TCHR-${teacherCode[1].toLowerCase()}` : submittedCode;
     const invalid = () =>
       new UnauthorizedException(
         "Check your login details. School accounts may also need a school code.",
