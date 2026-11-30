@@ -146,6 +146,26 @@ export const initialPractical = (spec: PracticalSpec): PracticalState => ({
   trials: [],
   events: [],
 });
+export function projectileFlight(angleDegrees: number) {
+  const gravity = 9.81;
+  const angle = (angleDegrees * Math.PI) / 180;
+  const horizontalSpeed = 10 * Math.cos(angle);
+  const verticalSpeed = 10 * Math.sin(angle);
+  const duration = (2 * verticalSpeed) / gravity;
+  return {
+    duration,
+    range: horizontalSpeed * duration,
+    peakHeight: verticalSpeed ** 2 / (2 * gravity),
+    positionAt(time: number) {
+      const t = Math.max(0, Math.min(duration, time));
+      return {
+        x: horizontalSpeed * t,
+        y: Math.max(0, (verticalSpeed - (gravity * t) / 2) * t),
+      };
+    },
+  };
+}
+
 export function practicalResult(
   spec: PracticalSpec,
   value: number,
@@ -219,7 +239,7 @@ export function practicalResult(
     case "calorimetry":
       return value / (100 * 4.18);
     case "projectile":
-      return (100 * Math.sin((2 * value * Math.PI) / 180)) / 9.81;
+      return projectileFlight(value).range;
     case "pendulum":
       return 2 * Math.PI * Math.sqrt(value / 9.81);
     case "optics":
@@ -392,8 +412,21 @@ export function practicalComplete(
   );
 }
 
-export function gradePractice(grade: string): string {
+const grade10InvestigationPrompts: Record<string, string> = {
+  "ss-bio-10-1": "Compare the model stages. Identify when sister chromatids separate and describe where they move.",
+  "ss-bio-10-4": "Compare the relative photosynthesis rate at low, medium and high light levels. Identify where an increase in light produces a smaller change in rate.",
+  "ss-chem-10-4": "Compare rates at two relative concentrations. If you double the concentration, what happens to the rate in this model? Explain the assumption behind your result.",
+  "ss-chem-10-7": "At two solvent-front distances, compare the spot travel with the solvent-front travel. Explain why their ratio, Rf, stays the same for this model solute.",
+  "ss-phy-10-1": "Keep launch speed fixed. Compare the ranges at 30°, 45° and 60°. Identify the longest range and explain why the two complementary angles give equal ranges in this model.",
+  "ss-phy-10-4": "Compare the relative amplitude at phase differences of 0°, 90° and 180°. Explain where the waves reinforce each other and where they cancel.",
+  "ss-phy-10-7": "Record the expected nuclei remaining at three different elapsed times in half-lives. Explain what happens to the expected count for each additional half-life.",
+};
+
+export function gradePractice(grade: string, practicalKey?: string): string {
   const n = Number(grade.match(/\d+/)?.[0]);
+  const investigation = practicalKey && grade10InvestigationPrompts[practicalKey];
+  if (n === 10 && investigation) return investigation;
+
   const prompts: Record<number, string> = {
     7: "Observe carefully: change one setting, record three readings and describe a fair comparison.",
     8: "Investigate a relationship: identify the variable you change, keep other conditions fixed and compare three trials.",

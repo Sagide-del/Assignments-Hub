@@ -125,6 +125,9 @@ export default function StudentLabRouter() {
         )}
       </Suspense>
     );
+  const grade10Pure =
+    lab.category === "STEM_PURE" &&
+    /^(?:Grade\s+)?10$/i.test(user?.grade?.trim() ?? "");
   const legacy =
     lab.category?.startsWith("STEM_") ||
     (!lab.category && lab.label === "Junior Science Lab");
@@ -175,7 +178,7 @@ export default function StudentLabRouter() {
           </p>
         </div>
       ) : null}
-      {legacy && <StemLabsPage embedded />}
+      {legacy && <StemLabsPage embedded grade10Pure={grade10Pure} />}
     </div>
   );
 }

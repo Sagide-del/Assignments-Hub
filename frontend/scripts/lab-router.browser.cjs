@@ -69,6 +69,13 @@ mkdirSync(artifacts, { recursive: true });
               question_count: 0,
             },
           ];
+        else if (path.endsWith("/labs") && slug === "pure")
+          data = [
+            { id: 11, key: "ss-bio-10-4", title: "Photosynthesis Simulator", subject: "Biology" },
+            { id: 12, key: "ss-chem-10-7", title: "Paper Chromatography", subject: "Chemistry" },
+            { id: 13, key: "ss-phy-10-1", title: "Projectile Motion", subject: "Physics" },
+            { id: 14, key: "custom", title: "Technical Workshop", subject: "Building Construction" },
+          ].map((lab) => ({ ...lab, grade: "Grade 10" }));
         else if (/\/schools\/2$/.test(path))
           data = { id: 2, name: "Demo Academy", logoUrl: null };
         await route.fulfill({ json: data });
@@ -99,10 +106,24 @@ mkdirSync(artifacts, { recursive: true });
         await page
           .getByRole("heading", { name: "Music Studio", exact: true })
           .waitFor();
+      if (slug === "pure") {
+        await page.getByRole("heading", { name: "Grade 10 practical simulations" }).waitFor();
+        const catalogue = page.getByRole("region", { name: "3D laboratory catalogue" });
+        await catalogue.getByRole("heading", { name: "Photosynthesis Simulator" }).waitFor();
+        assert.equal(await catalogue.getByRole("heading").count(), 3);
+        await page.getByRole("combobox", { name: "Lab subject" }).selectOption("Physics");
+        await catalogue.getByRole("heading", { name: "Projectile Motion" }).waitFor();
+        assert.equal(await catalogue.getByRole("heading").count(), 1);
+      }
       await page.screenshot({
         path: `${artifacts}/${slug || "junior"}-desktop.png`,
         fullPage: true,
       });
+      if (slug === "pure") {
+        await page.setViewportSize({ width: 768, height: 1024 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await page.getByRole("region", { name: "3D laboratory catalogue" }).locator("img").count(), 0);
+      }
       await page.setViewportSize({ width: 390, height: 844 });
       assert.ok(
         await page.evaluate(

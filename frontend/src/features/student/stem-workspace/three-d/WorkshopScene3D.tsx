@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type {
-  PracticalSpec,
-  PracticalState,
-  Placement,
+import {
+  projectileFlight,
+  type PracticalSpec,
+  type PracticalState,
+  type Placement,
 } from "../../../../../../backend/src/labs/practical-engine";
 export default function WorkshopScene3D({
   spec,
@@ -638,17 +639,24 @@ export default function WorkshopScene3D({
             });
           } else if (i === 1) {
             const projectile = ball(0.12, red, g, 0, 0.15, 0);
+            let launchTime: number | undefined;
+            let angle = live.current.state.value;
+            let flight = projectileFlight(angle);
             animated.push((t) => {
-              const a = (live.current.state.value * Math.PI) / 180,
-                f = (t % 2) / 2;
-              projectile.position.set(
-                live.current.state.completed >= 3 ? f * 0.8 : 0,
-                0.15 +
-                  (live.current.state.completed >= 3
-                    ? Math.sin(f * Math.PI) * Math.sin(a)
-                    : 0),
-                0,
-              );
+              const current = live.current.state;
+              if (angle !== current.value) {
+                angle = current.value;
+                flight = projectileFlight(angle);
+                launchTime = undefined;
+              }
+              if (current.completed < spec.actions.length) {
+                launchTime = undefined;
+                projectile.position.set(0, 0.15, 0);
+                return;
+              }
+              launchTime ??= t;
+              const position = flight.positionAt(t - launchTime);
+              projectile.position.set(position.x * 0.12, 0.15 + position.y * 0.12, 0);
             });
           } else {
             box(1.3, 0.035, 0.15, white, g, 0, 0.04, 0);
@@ -726,18 +734,14 @@ export default function WorkshopScene3D({
             0,
           );
           animated.push((t) => {
-            w.position.y =
-              0.4 +
-              (live.current.state.completed >= 2
-                ? 0.18 *
-                  Math.sin(
-                    t * 3 -
-                      j * 0.5 +
-                      (i === 1
-                        ? (live.current.state.value * Math.PI) / 180
-                        : 0),
-                  )
-                : 0);
+            const { completed, value } = live.current.state;
+            const phase = t * 3 - j * 0.5;
+            const sourceA = completed >= 2 ? Math.sin(phase) : 0;
+            const sourceB = completed >= 3
+              ? Math.sin(phase + (value * Math.PI) / 180)
+              : 0;
+            const trace = [sourceA, sourceB, sourceA + sourceB][i];
+            w.position.y = 0.4 + 0.16 * trace;
           });
         }
       } else if (["climate", "volcano", "decay"].includes(spec.kind)) {

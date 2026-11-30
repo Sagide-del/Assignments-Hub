@@ -9,6 +9,7 @@ const {
   transition,
   replayPractical,
   practicalResult,
+  projectileFlight,
   practicalComplete,
 } = await loadTypeScript(
   new URL("../../backend/src/labs/practical-engine.ts", import.meta.url),
@@ -160,4 +161,18 @@ test("moving used equipment invalidates the procedure and a misaligned building 
     () => transition(spec, s, { type: "action", index: 3 }),
     /Align/,
   );
+});
+
+test("projectile animation and instrument share the same ballistic model", () => {
+  const spec = practicalFor({ key: "ss-phy-10-1" });
+  const low = projectileFlight(30);
+  const high = projectileFlight(60);
+  assert.ok(Math.abs(low.range - high.range) < 1e-9);
+  assert.ok(high.duration > low.duration);
+  assert.ok(high.peakHeight > low.peakHeight);
+  assert.deepEqual(low.positionAt(low.duration + 1), {
+    x: practicalResult(spec, 30, spec.actions.length),
+    y: 0,
+  });
+  assert.ok(Math.abs(low.positionAt(low.duration / 2).y - low.peakHeight) < 1e-9);
 });

@@ -27,6 +27,7 @@ import {
   practicalFor,
   measurementReady,
   gradePractice,
+  projectileFlight,
   practicalResult,
   practicalComplete,
   replayPractical,
@@ -285,7 +286,7 @@ export default function PracticalWorkshop({
                   Drag equipment · orbit empty space · scroll to zoom
                 </span>
               </div>
-              <div className="h-[460px] sm:h-[540px]">
+              <div className="h-[clamp(16rem,50svh,29rem)] lg:h-[460px]">
                 <Suspense
                   fallback={<p className="p-6 text-sm">Preparing equipment…</p>}
                 >
@@ -401,7 +402,7 @@ export default function PracticalWorkshop({
                   {spec.goal}
                 </p>
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  {gradePractice(lab.grade)}
+                  {gradePractice(lab.grade, spec.key)}
                 </p>
                 <label className="mt-4 block text-xs font-medium">
                   {spec.variable}
@@ -493,7 +494,13 @@ export default function PracticalWorkshop({
                     {spec.unit}
                   </span>
                 </p>
-                {spec.kind === "chromatography" && (
+                {spec.kind === "projectile" && measurementReady(spec, state) && (
+                  <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-600">
+                    <div><dt>Flight time</dt><dd>{projectileFlight(state.value).duration.toFixed(2)} s</dd></div>
+                    <div><dt>Peak height</dt><dd>{projectileFlight(state.value).peakHeight.toFixed(2)} m</dd></div>
+                  </dl>
+                )}
+                {spec.kind === "chromatography" && measurementReady(spec, state) && (
                   <p className="mt-2 text-xs text-slate-500">
                     Solvent front: {state.value.toFixed(1)} cm · spot:{" "}
                     {(state.value * 0.6).toFixed(1)} cm

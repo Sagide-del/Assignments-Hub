@@ -108,14 +108,19 @@ function presentation(lab: Lab) {
     image: "/stem/science-workspace.png",
   };
 }
-export function StemLabsPage({ embedded = false }: { embedded?: boolean } = {}) {
+const pureScienceSubjects = new Set(["biology", "chemistry", "physics"]);
+
+export function StemLabsPage({
+  embedded = false,
+  grade10Pure = false,
+}: { embedded?: boolean; grade10Pure?: boolean } = {}) {
   const contentScope = useStudentContentScope();
   const user = useAuthStore((s) => s.user),
     [search, setSearch] = useState(""),
     [subject, setSubject] = useState(""),
     [view, setView] = useState("all");
   const {
-    data: labs = [],
+    data: publishedLabs = [],
     isLoading,
     isError,
     refetch,
@@ -127,9 +132,17 @@ export function StemLabsPage({ embedded = false }: { embedded?: boolean } = {}) 
     queryKey: ["lab-sessions", "my-discoveries", user?.id],
     queryFn: () => labSessionsApi.findAll(),
   });
+  const labs = grade10Pure
+    ? publishedLabs.filter((lab) =>
+        pureScienceSubjects.has(lab.subject.trim().toLowerCase()),
+      )
+    : publishedLabs;
   const complete = new Set(
     sessions.filter((s) => s.completedAt).map((s) => s.labKey),
   );
+  const completedCount = grade10Pure
+    ? labs.filter((lab) => complete.has(lab.key)).length
+    : complete.size;
   const inProgress = (lab: Lab) => {
     try {
       const kind = practicalFor(lab).kind;
@@ -168,6 +181,15 @@ export function StemLabsPage({ embedded = false }: { embedded?: boolean } = {}) 
     <div className="mx-auto max-w-6xl space-y-4 text-slate-800">
       {!embedded && <PageHeader title="STEM Labs" actions={<span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">{contentScope.data?.grade ? `Grade ${contentScope.data.grade}` : user?.grade} aligned · {labs.length} practicals</span>} />}
       {!embedded && <p className="rounded-xl border border-lime-200 bg-lime-50 px-4 py-3 text-sm leading-6 text-[#375000]">These investigations are filtered to your grade. Junior School labs build safe inquiry and measurement; Senior School labs deepen pathway and subject practice.</p>}
+      {grade10Pure && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="font-semibold">Grade 10 practical simulations</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Explore Biology, Chemistry and Physics. Use the subject filter to
+            find a practical, then record observations and explain your findings.
+          </p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <nav
           className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1"
@@ -189,7 +211,7 @@ export function StemLabsPage({ embedded = false }: { embedded?: boolean } = {}) 
           ))}
         </nav>
         <span className="text-xs text-slate-500">
-          {complete.size} completed
+          {completedCount} completed
         </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px]">
@@ -253,6 +275,40 @@ export function StemLabsPage({ embedded = false }: { embedded?: boolean } = {}) 
             Clear filters
           </button>
         </div>
+      ) : grade10Pure ? (
+        <section
+          aria-label="3D laboratory catalogue"
+          className="divide-y overflow-hidden rounded-lg border border-slate-200 bg-white"
+        >
+          {visible.map((lab) => {
+            const { Icon, colour } = presentation(lab);
+            const status = complete.has(lab.key)
+              ? "Completed"
+              : inProgress(lab) ? "In progress" : "Not started";
+            return (
+              <Link
+                key={lab.id}
+                to={`/student/stem-labs/${lab.id}`}
+                className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 hover:bg-slate-50 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:gap-4 sm:px-4"
+              >
+                <span className={`rounded-md p-2 ${colour}`}><Icon size={18} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-600">{lab.subject}</p>
+                  <h3 className="font-semibold leading-snug">{lab.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {isTitrationKey(lab.key)
+                      ? "Titrate an unknown sample and calculate its concentration."
+                      : practicalFor(lab).goal}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {status}{lab.durationMinutes ? ` · ${lab.durationMinutes} min` : ""}
+                  </p>
+                </div>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            );
+          })}
+        </section>
       ) : (
         <section
           className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
