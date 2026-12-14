@@ -39,6 +39,7 @@ export function routeRequest(request, routes) {
       return request;
     }
   }
+  // Keep uploaded verification documents and other static files out of SPA routing.
   if (/\.(?:html|css|js|mjs|map|json|xml|txt|webmanifest|png|jpe?g|webp|avif|svg|ico|gif|woff2?|ttf|wasm|mp3|wav|mp4|pdf|glb|gltf|bin)$/i.test(path)) return request;
   return {
     statusCode: 404, statusDescription: 'Not Found',
