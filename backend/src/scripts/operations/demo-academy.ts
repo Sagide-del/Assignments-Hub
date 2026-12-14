@@ -43,7 +43,11 @@ export async function verifyTeacherSchema(db: PrismaClient) {
   return { indexes, foreignKeys: keys.map((k) => k.conname) };
 }
 
-export async function provisionDemoAcademy(db: PrismaClient, password: string) {
+export async function provisionDemoAcademy(
+  db: PrismaClient,
+  password: string,
+  { allowPasswordReset = false }: { allowPasswordReset?: boolean } = {},
+) {
   if (
     Buffer.byteLength(password, "utf8") < 8 ||
     Buffer.byteLength(password, "utf8") > 72
@@ -160,17 +164,26 @@ export async function provisionDemoAcademy(db: PrismaClient, password: string) {
           schoolId_email: { schoolId: school.id, email: "otieno@demo.co.ke" },
         },
       });
-      if (
-        teacher &&
-        (teacher.role !== "TEACHER" ||
-          teacher.name !== "Mr. Otieno" ||
-          !teacher.isActive ||
-          !teacher.passwordHash ||
-          !(await bcrypt.compare(password, teacher.passwordHash)))
-      )
-        throw Error(
-          "Existing demo teacher does not match the requested active account/password; use the account recovery process.",
-        );
+      if (teacher) {
+        const passwordMatches =
+          Boolean(teacher.passwordHash) &&
+          (await bcrypt.compare(password, teacher.passwordHash));
+        const identityMatches =
+          teacher.role === "TEACHER" && teacher.name === "Mr. Otieno";
+        if (!identityMatches)
+          throw Error(
+            "Existing demo teacher identity does not match the test fixture; refusing to modify it.",
+          );
+        if ((!teacher.isActive || !passwordMatches) && !allowPasswordReset)
+          throw Error(
+            "Existing demo teacher does not match the requested active account/password; use the account recovery process.",
+          );
+        if (!teacher.isActive || !passwordMatches)
+          teacher = await tx.user.update({
+            where: { id: teacher.id },
+            data: { passwordHash, isActive: true },
+          });
+      }
       if (!teacher)
         teacher = await tx.user.create({
           data: {
@@ -328,7 +341,9 @@ if (require.main === module) {
       );
     console.log(
       JSON.stringify(
-        await provisionDemoAcademy(db, process.env.DEMO_TEACHER_PASSWORD),
+        await provisionDemoAcademy(db, process.env.DEMO_TEACHER_PASSWORD, {
+          allowPasswordReset: process.env.ALLOW_DEMO_PASSWORD_RESET === "true",
+        }),
         null,
         2,
       ),
