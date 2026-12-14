@@ -107,13 +107,13 @@ jobs:
         run: node scripts/wait-public-revision.mjs
         working-directory: frontend
         env:
-          PUBLIC_REVISION_FEED_URL: https://assignments-hub-api.onrender.com/api/v1/cms/public-revision
+          PUBLIC_REVISION_FEED_URL: https://api.assignmenthub.co.ke/api/v1/cms/public-revision
       - name: Build static frontend
         run: npm run build
         working-directory: frontend
         env:
-          VITE_API_URL: https://assignments-hub-api.onrender.com/api/v1
-          PUBLIC_REVISION_FEED_URL: https://assignments-hub-api.onrender.com/api/v1/cms/public-revision
+          VITE_API_URL: https://api.assignmenthub.co.ke/api/v1
+          PUBLIC_REVISION_FEED_URL: https://api.assignmenthub.co.ke/api/v1/cms/public-revision
       - name: Verify generated static SEO documents
         working-directory: frontend
         run: node scripts/check-static-seo.mjs dist

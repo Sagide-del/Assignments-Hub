@@ -1,4 +1,4 @@
-const base = (process.env.VITE_API_URL || 'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/, '');
+const base = (process.env.VITE_API_URL || 'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/, '');
 const attempts = Math.min(40, Math.max(1, Number(process.env.TIMETABLE_API_ATTEMPTS) || 30));
 let ready = false;
 for (let n = 0; n < attempts; n++) {

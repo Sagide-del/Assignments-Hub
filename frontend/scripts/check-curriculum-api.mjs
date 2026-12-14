@@ -1,5 +1,5 @@
 const base = (
-  process.argv[2] ?? "https://assignments-hub-api.onrender.com/api/v1"
+  process.argv[2] ?? "https://api.assignmenthub.co.ke/api/v1"
 ).replace(/\/$/, "");
 for (let attempt = 1; attempt <= 24; attempt++) {
   try {

@@ -289,7 +289,7 @@ export async function generatePublic({ publicDir = root, feed } = {}) {
     sitemap.replace("</urlset>", entries + "\n</urlset>"),
   );
   await mkdir(resolve(publicDir, 'revision/assets'), { recursive: true });
-  const apiBase = (process.env.VITE_API_URL || 'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/, '');
+  const apiBase = (process.env.VITE_API_URL || 'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/, '');
   await writeFile(resolve(publicDir, 'revision/assets/acquisition-config.json'), JSON.stringify({ endpoint: `${apiBase}/analytics/acquisition/events` }));
   const katexDir = dirname(fileURLToPath(import.meta.resolve("katex")));
   await mkdir(resolve(publicDir, "revision/assets/katex"), { recursive: true });

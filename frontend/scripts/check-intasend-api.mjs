@@ -1,6 +1,6 @@
 // Read-only release gate: checks the new API and migrated ledger, never sends an STK request.
 const base = (
-  process.argv[2] ?? "https://assignments-hub-api.onrender.com/api/v1"
+  process.argv[2] ?? "https://api.assignmenthub.co.ke/api/v1"
 ).replace(/\/$/, "");
 for (let attempt = 1; attempt <= 30; attempt++) {
   try {

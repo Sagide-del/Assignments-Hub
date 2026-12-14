@@ -1,5 +1,5 @@
 // Does not create learner logs, approve hours or call AI. A tiny private diagnostic photo is uploaded, read and removed.
-const base=(process.env.RBAC_API_URL||'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/,'');
+const base=(process.env.RBAC_API_URL||'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/,'');
 if(!base.startsWith('https://')||!process.env.DEMO_TEACHER_PASSWORD)throw Error('HTTPS and configured demo verification credentials are required.');
 const request=(path,options={})=>fetch(base+path,{...options,redirect:'error',signal:AbortSignal.timeout(20000)});
 const response=await request('/auth/staff/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({schoolCode:'DEMO-001',email:'otieno@demo.co.ke',password:process.env.DEMO_TEACHER_PASSWORD})});

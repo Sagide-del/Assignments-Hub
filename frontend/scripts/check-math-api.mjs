@@ -1,4 +1,4 @@
-const base=(process.env.VITE_API_URL||'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/,'');
+const base=(process.env.VITE_API_URL||'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/,'');
 let ready=false,last='No response received';
 for(let n=0;n<30;n++){
  try{

@@ -1,4 +1,4 @@
-const base = (process.env.VITE_API_URL || 'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/,'');
+const base = (process.env.VITE_API_URL || 'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/,'');
 let ready = false;
 for (let attempt=0; attempt<30; attempt++) {
   try { const r=await fetch(`${base}/analytics/acquisition/capabilities`,{signal:AbortSignal.timeout(10000)});const d=await r.json();if(r.ok&&d.ready===true&&d.version>=4&&d.attribution===true){ready=true;break;} } catch {}

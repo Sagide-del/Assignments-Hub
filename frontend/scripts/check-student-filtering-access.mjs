@@ -1,5 +1,5 @@
 // Read-only production checks; no enrolments, content or payments are changed.
-const base=(process.env.RBAC_API_URL||'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/,'');
+const base=(process.env.RBAC_API_URL||'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/,'');
 if(!base.startsWith('https://')||!process.env.DEMO_TEACHER_PASSWORD)throw Error('Configure HTTPS and secure demo credentials.');
 const request=(path,options={})=>fetch(base+path,{...options,redirect:'error',signal:AbortSignal.timeout(20000)});
 const login=await request('/auth/staff/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({schoolCode:'DEMO-001',email:'otieno@demo.co.ke',password:process.env.DEMO_TEACHER_PASSWORD})});

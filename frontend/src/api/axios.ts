@@ -7,7 +7,7 @@ import type { TokenPair } from '../types';
 // Local development still uses Vite's same-origin proxy unless overridden.
 const baseURL =
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? 'https://assignments-hub-api.onrender.com/api/v1' : '/api/v1');
+  (import.meta.env.PROD ? 'https://api.assignmenthub.co.ke/api/v1' : '/api/v1');
 
 export const api = axios.create({ baseURL });
 

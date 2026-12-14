@@ -1,5 +1,5 @@
 // Read-only production checks: no study plans or academic records are created.
-const base = (process.env.RBAC_API_URL || 'https://assignments-hub-api.onrender.com/api/v1').replace(/\/$/, '');
+const base = (process.env.RBAC_API_URL || 'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/, '');
 if (!base.startsWith('https://')) throw Error('Production access checks require HTTPS.');
 if (!process.env.DEMO_TEACHER_PASSWORD) throw Error('Configure the demo teacher password securely.');
 const request = (path, options = {}) => fetch(base + path, { ...options, redirect: 'error', signal: AbortSignal.timeout(20000) });

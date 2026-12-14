@@ -16,7 +16,7 @@ jobs:
           RBAC_ALICE_ID: ${{ vars.RBAC_DEMO_ALICE_ID }}
         run: |
           node --input-type=module <<'JS'
-          const base='https://assignments-hub-api.onrender.com/api/v1';
+          const base='https://api.assignmenthub.co.ke/api/v1';
           const request=(path,opts={})=>fetch(base+path,{...opts,signal:AbortSignal.timeout(20000)});
           try {
             let ready=false;
