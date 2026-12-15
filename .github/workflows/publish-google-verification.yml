@@ -1,0 +1,44 @@
+name: Publish Google verification file
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/public/google9c2cc643b1b10eac.html'
+      - '.github/workflows/publish-google-verification.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-verification-file:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::516962256415:role/AssignmentHubGitHubFrontendDeploy
+          aws-region: eu-west-2
+      - name: Publish and verify Google ownership file
+        shell: bash
+        run: |
+          set -euo pipefail
+          file='google9c2cc643b1b10eac.html'
+          expected='google-site-verification: google9c2cc643b1b10eac.html'
+          test "$(tr -d '\r\n' < "frontend/public/$file")" = "$expected"
+
+          origin=$(aws cloudfront get-distribution-config --id EC57E3OHWZ6MP --query 'DistributionConfig.Origins.Items[0].DomainName' --output text)
+          bucket=${origin%%.s3.*}
+          aws s3 cp "frontend/public/$file" "s3://$bucket/$file" \
+            --content-type 'text/html; charset=utf-8' \
+            --cache-control 'public, max-age=300'
+
+          invalidation=$(aws cloudfront create-invalidation \
+            --distribution-id EC57E3OHWZ6MP \
+            --paths "/$file" \
+            --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id EC57E3OHWZ6MP --id "$invalidation"
+          curl --fail --silent --show-error https://assignmenthub.co.ke/$file | tr -d '\r\n' | grep -Fx "$expected"
