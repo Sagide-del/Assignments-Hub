@@ -17,6 +17,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::516962256415:role/AssignmentHubGitHubFrontendDeploy
@@ -31,6 +36,11 @@ jobs:
 
           origin=$(aws cloudfront get-distribution-config --id EC57E3OHWZ6MP --query 'DistributionConfig.Origins.Items[0].DomainName' --output text)
           bucket=${origin%%.s3.*}
+          npm ci --prefix frontend
+          VITE_API_URL=https://api.assignmenthub.co.ke/api/v1 npm run build --prefix frontend
+          edge_snapshot="$RUNNER_TEMP/google-verification-edge"
+          python3 scripts/deployment/frontend-edge.py prepare EC57E3OHWZ6MP frontend/dist "$edge_snapshot"
+          python3 scripts/deployment/frontend-edge.py apply EC57E3OHWZ6MP frontend/dist "$edge_snapshot"
           aws s3 cp "frontend/public/$file" "s3://$bucket/$file" \
             --content-type 'text/html; charset=utf-8' \
             --cache-control 'public, max-age=300'
