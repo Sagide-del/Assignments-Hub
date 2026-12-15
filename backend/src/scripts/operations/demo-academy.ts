@@ -165,9 +165,9 @@ export async function provisionDemoAcademy(
         },
       });
       if (teacher) {
-        const passwordMatches =
-          Boolean(teacher.passwordHash) &&
-          (await bcrypt.compare(password, teacher.passwordHash));
+        const passwordMatches = teacher.passwordHash
+          ? await bcrypt.compare(password, teacher.passwordHash)
+          : false;
         const identityMatches =
           teacher.role === "TEACHER" && teacher.name === "Mr. Otieno";
         if (!identityMatches)
