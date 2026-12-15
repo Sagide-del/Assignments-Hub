@@ -1,0 +1,42 @@
+name: Publish frontend cutover
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::516962256415:role/AssignmentHubGitHubFrontendDeploy
+          aws-region: eu-west-2
+      - name: Build and publish the Railway API frontend
+        shell: bash
+        env:
+          VITE_API_URL: https://api.assignmenthub.co.ke/api/v1
+          PUBLIC_REVISION_FEED_URL: https://api.assignmenthub.co.ke/api/v1/cms/public-revision
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://api.assignmenthub.co.ke/api/v1/student/math-capabilities >/dev/null
+          npm ci --prefix frontend
+          node frontend/scripts/wait-public-revision.mjs
+          npm run build --prefix frontend
+          node frontend/scripts/check-static-seo.mjs frontend/dist
+          export FRONTEND_DIST=frontend/dist
+          export EDGE_SNAPSHOT_DIR="$RUNNER_TEMP/frontend-cutover-edge"
+          bash scripts/deployment/publish-frontend.sh
+          script=$(grep -oE '/assets/[^" ]+\.js' frontend/dist/index.html | head -n 1)
+          curl --fail --silent --show-error "https://assignmenthub.co.ke$script" -o "$RUNNER_TEMP/app.js"
+          ! grep -q 'assignments-hub-api.onrender.com' "$RUNNER_TEMP/app.js"
+          grep -q 'api.assignmenthub.co.ke' "$RUNNER_TEMP/app.js"
