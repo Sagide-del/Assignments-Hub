@@ -35,6 +35,7 @@ jobs:
           node frontend/scripts/check-static-seo.mjs frontend/dist
           export FRONTEND_DIST=frontend/dist
           export EDGE_SNAPSHOT_DIR="$RUNNER_TEMP/frontend-cutover-edge"
+          python3 scripts/deployment/frontend-edge.py prepare EC57E3OHWZ6MP "$FRONTEND_DIST" "$EDGE_SNAPSHOT_DIR"
           bash scripts/deployment/publish-frontend.sh
           script=$(grep -oE '/assets/[^" ]+\.js' frontend/dist/index.html | head -n 1)
           curl --fail --silent --show-error "https://assignmenthub.co.ke$script" -o "$RUNNER_TEMP/app.js"
