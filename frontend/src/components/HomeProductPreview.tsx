@@ -82,6 +82,7 @@ export function HomeProductPreview() {
           width={preview.source.width}
           height={preview.source.height}
           fetchPriority={selected === 0 ? "high" : "auto"}
+          loading={selected === 0 ? "eager" : "lazy"}
           decoding="async"
           className="absolute h-auto max-w-none"
           style={{

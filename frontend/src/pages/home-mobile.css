@@ -6,6 +6,15 @@
   .home-page > #pricing, .home-page > [aria-labelledby="trust-heading"],
   .home-page > [aria-labelledby="faq-heading"], .home-page > [aria-labelledby="cta-heading"] { order: 3; }
 }
+
+/* Keep below-the-fold sections out of the initial mobile render work. */
+@media (max-width: 1023px) {
+  .home-page > section:not(.home-hero) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
+}
+
 @media (max-width: 1023px) {
   .home-hero > .grid { gap: 14px; padding-top: 22px; padding-bottom: 22px; }
   .hero-copy { display: contents; }

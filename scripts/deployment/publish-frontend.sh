@@ -19,6 +19,9 @@ if [[ ! -f "$DEPLOY_ROUTES/state.json" ]]; then
 fi
 # Upload dependencies before HTML. Retain old bundles for browsers with cached HTML.
 aws s3 sync "$FRONTEND_DIST/" "$DEPLOY_DEST" --exclude '*.html' --exclude 'routing-manifest.json' --exclude 'cloudfront-function.js' --cache-control 'public,max-age=300' --only-show-errors
+# Public image names are stable rather than content-hashed. A one-month cache
+# removes repeat-download cost on mobile while allowing normal product-art updates.
+aws s3 cp "$FRONTEND_DIST/" "$DEPLOY_DEST" --recursive --exclude '*' --include '*.avif' --include '*.gif' --include '*.ico' --include '*.jpg' --include '*.jpeg' --include '*.png' --include '*.svg' --include '*.webp' --cache-control 'public,max-age=2592000' --only-show-errors
 aws s3 cp "$FRONTEND_DIST/assets/" "${DEPLOY_DEST}assets/" --recursive --cache-control 'public,max-age=31536000,immutable' --only-show-errors
 aws s3 cp "$FRONTEND_DIST/" "$DEPLOY_DEST" --recursive --exclude '*' --include '*.html' --cache-control 'no-cache,max-age=0,must-revalidate' --only-show-errors
 # Explicit replacement is essential: s3 sync can skip unchanged sitemap bytes,

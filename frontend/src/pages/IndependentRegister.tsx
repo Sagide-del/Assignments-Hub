@@ -4,7 +4,7 @@ import { trackAcquisition } from "../utils/acquisition";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
 import {
   SubjectSelectionFields,
   type SubjectChoice,
@@ -56,6 +56,9 @@ export function IndependentRegistrationForm() {
     [error, setError] = useState<string | null>(null);
   const senior = /^Grade (10|11|12)$/.test(form.grade);
   const phone = form.parentPhone.replace(/[\s()-]/g, "");
+  const seniorSetupComplete = Boolean(
+    form.pathway && subjects.track_id && subjects.elective_subjects.length === 3,
+  );
   async function continueToPayment(result: IndependentRegistrationResult) {
     await loginIndependent(
       result.username ?? result.admissionNumber,
@@ -121,7 +124,9 @@ export function IndependentRegistrationForm() {
         !subjects.track_id ||
         subjects.elective_subjects.length !== 3)
     ) {
-      setError("Choose a pathway, track and exactly three electives.");
+      setError(
+        "Finish Senior School setup: choose a pathway, select its track, then choose three electives.",
+      );
       return;
     }
     if (account) resume.mutate();
@@ -220,38 +225,68 @@ export function IndependentRegistrationForm() {
         </select>
       </div>
       {senior && (
-        <div>
-          <label
-            htmlFor="registration-pathway"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
-          >
-            Pathway
-          </label>
-          <select
-            id="registration-pathway"
-            required
-            value={form.pathway}
-            onChange={(e) => {
-              setSubjects({ elective_subjects: [] });
-              setForm((f) => ({ ...f, pathway: e.target.value }));
-            }}
-            className={inputClass}
-          >
-            <option value="">Choose a pathway</option>
-            {["STEM", "Social Sciences", "Arts and Sports Science"].map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </div>
-      )}
-      {senior && form.pathway && (
-        <SubjectSelectionFields
-          compact
-          grade={Number(form.grade.split(" ")[1])}
-          pathway={form.pathway}
-          value={subjects}
-          onChange={setSubjects}
-        />
+        <section
+          aria-labelledby="senior-setup-heading"
+          className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#536d00]">
+                Grade 10-12 only
+              </p>
+              <h2 id="senior-setup-heading" className="mt-1 text-base font-semibold text-[#101820]">
+                Set up your Senior School subjects
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Choose a pathway, then a track and three electives. Core subjects are added automatically.
+              </p>
+            </div>
+            {seniorSetupComplete ? (
+              <CheckCircle2 className="mt-1 shrink-0 text-emerald-600" aria-label="Senior School setup complete" />
+            ) : (
+              <Circle className="mt-1 shrink-0 text-slate-400" aria-label="Senior School setup incomplete" />
+            )}
+          </div>
+          <ol className="mt-4 grid gap-2 text-xs font-medium text-slate-600 sm:grid-cols-3">
+            <li className={form.pathway ? "text-[#536d00]" : undefined}>1. Choose pathway</li>
+            <li className={subjects.track_id ? "text-[#536d00]" : undefined}>2. Choose track</li>
+            <li className={subjects.elective_subjects.length === 3 ? "text-[#536d00]" : undefined}>3. Choose 3 electives</li>
+          </ol>
+          <div className="mt-4">
+            <label
+              htmlFor="registration-pathway"
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+            >
+              Pathway
+            </label>
+            <select
+              id="registration-pathway"
+              required
+              value={form.pathway}
+              onChange={(e) => {
+                setSubjects({ elective_subjects: [] });
+                setForm((f) => ({ ...f, pathway: e.target.value }));
+              }}
+              className={inputClass}
+            >
+              <option value="">Choose a pathway</option>
+              {["STEM", "Social Sciences", "Arts and Sports Science"].map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+          {form.pathway && (
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <SubjectSelectionFields
+                compact
+                grade={Number(form.grade.split(" ")[1])}
+                pathway={form.pathway}
+                value={subjects}
+                onChange={setSubjects}
+              />
+            </div>
+          )}
+        </section>
       )}
       <Field
         label="Phone for M-Pesa"

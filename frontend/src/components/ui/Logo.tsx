@@ -69,7 +69,7 @@ function AssignmentHubMark() {
       role="img"
       aria-label="Assignment Hub logo"
     >
-      <image href="/logo.png" width="1448" height="1086" />
+      <image href="/logo.webp" width="1448" height="1086" />
     </svg>
   );
 }
@@ -84,7 +84,7 @@ export function AssignmentHubWordmark({
   if (size === "auth") {
     return (
       <svg viewBox="64 380 1330 330" role="img" aria-label="Assignment Hub" className={`h-auto w-56 max-w-full mix-blend-multiply ${className}`}>
-        <image href="/logo.png" width="1448" height="1086" />
+        <image href="/logo.webp" width="1448" height="1086" />
       </svg>
     );
   }
@@ -97,7 +97,7 @@ export function AssignmentHubWordmark({
       aria-label="Assignment Hub"
     >
       <img
-        src="/logo.png"
+        src="/logo.webp"
         alt=""
         aria-hidden="true"
         className={`absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 ${dimensions.image}`}

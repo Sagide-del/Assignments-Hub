@@ -203,15 +203,15 @@ export default function Home() {
               </div>
               <div className="hero-trust mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#6f8c09]" /> No app to
+                  <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> No app to
                   install
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#6f8c09]" /> Instant
+                  <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> Instant
                   feedback
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#6f8c09]" /> Works on
+                  <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> Works on
                   everyday phones
                 </span>
               </div>
@@ -582,13 +582,13 @@ export default function Home() {
             </div>
             <dl className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <Clock3 className="h-4 w-4" /> Flexible
                 </dt>
                 <dd className="mt-2 font-bold">Learn anywhere</dd>
               </div>
               <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <GraduationCap className="h-4 w-4" /> Focused
                 </dt>
                 <dd className="mt-2 font-bold">Grade-aware work</dd>
