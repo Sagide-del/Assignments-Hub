@@ -6,6 +6,7 @@ import {deepGuides} from '../content/deep-guides.mjs';
 import {anchorHeadings,plainText,paragraphChunks,renderToc,renderDeepCopy,renderRelated} from './render-deep-guide.mjs';
 import { blogArtwork } from '../content/blog-artwork.mjs';
 import { researchGuides, countWords } from '../content/research-guides.mjs';
+import { fetchSanityPosts } from './sanity-blog.mjs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BarChart3, Route, Target, HeartHandshake, Calculator, Sigma, Compass, Lightbulb, Heart, Briefcase, CheckCircle, CalendarDays, FlaskConical } from 'lucide-react';
@@ -20,7 +21,9 @@ const modified = '2026-11-15';
 
 enhanceGuides(researchGuides,deepGuides);
 for(const guide of additionalGuides)deepGuides[guide.slug]=guide;
-export const posts = [...researchGuides,...additionalGuides].map(base=>{const guide=deepGuides[base.slug];if(!guide)throw Error('Missing chunked-depth content: '+base.slug);const post={...base,...guide,updatedAt:base.updatedAt??modified,cta_config:base.cta,artwork:blogArtwork[base.slug]};if(post.takeaways.length!==3||post.faqs.length<3||post.faqs.length>5||post.sections.length<4||post.related.length!==4||new Set(post.related).size!==4||post.related.includes(post.slug))throw Error('Invalid chunked-depth structure: '+post.slug);return post;});
+const builtInPosts = [...researchGuides,...additionalGuides].map(base=>{const guide=deepGuides[base.slug];if(!guide)throw Error('Missing chunked-depth content: '+base.slug);const post={...base,...guide,updatedAt:base.updatedAt??modified,cta_config:base.cta,artwork:blogArtwork[base.slug]};if(post.takeaways.length!==3||post.faqs.length<3||post.faqs.length>5||post.sections.length<4||post.related.length!==4||new Set(post.related).size!==4||post.related.includes(post.slug))throw Error('Invalid chunked-depth structure: '+post.slug);return post;});
+const managedPosts = await fetchSanityPosts();
+export const posts = [...managedPosts, ...builtInPosts];
 const validPaths=new Set([...posts.map(p=>`/blog/${p.slug}/`),'/guides/csl-project-planner/','/free-revision/','/student/career','/revision/','/student/coach','/labs/']);
 const escape = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' })[c]);
 const urlFor = (slug = '') => `${origin}/blog/${slug ? `${slug}/` : ''}`;
@@ -30,6 +33,11 @@ const postNumber = (post) => String(posts.findIndex((item) => item.slug === post
 const visual = (post, variant = '') => `<div class="topic-visual ${variant}" aria-label="${escape(post.category)}"><span class="topic-number">${postNumber(post)}</span><div class="topic-icon">${iconSvg(post.icon)}</div><span class="topic-label">${escape(post.category)}</span><span class="brand-mark">AH</span></div>`;
 
 function coverVisual(post, variant='card') {
+ if(post.managed) {
+  if(!post.cover) return visual(post,variant);
+  const image=`<img class="editorial-image" src="${escape(post.cover)}" sizes="${variant==='lead'?'(max-width:850px) 100vw, 660px':variant==='article'?'(max-width:768px) 100vw, 720px':'(max-width:600px) 100vw, 560px'}" alt="${escape(post.coverAlt)}" loading="${variant==='lead'?'eager':'lazy'}" decoding="async"${variant==='lead'?' fetchpriority="high"':''}>`;
+  return variant==='article'?`<figure class="editorial-cover article-cover diagram-figure">${image}</figure>`:`<a class="editorial-cover diagram-cover ${variant}-cover" href="/blog/${post.slug}/" aria-label="Read ${escape(post.title)}">${image}<span class="topic-label">${escape(post.category)}</span></a>`;
+ }
  const art=post.artwork;
  if(!art)throw Error('Missing editorial artwork: '+post.slug);
  const image=`<img class="editorial-image" src="${art.src}" ${art.srcset?`srcset="${art.srcset}"`: ""} sizes="${variant==='lead'?'(max-width:850px) 100vw, 660px':variant==='article'?'(max-width:768px) 100vw, 720px':'(max-width:600px) 100vw, 560px'}" width="${art.width}" height="${art.height}" alt="${escape(art.alt)}" loading="${variant==='lead'?'eager':'lazy'}" decoding="async"${variant==='lead'?' fetchpriority="high"':''}>`;
@@ -73,7 +81,33 @@ export function article(post) {
  return html;
 }
 
-function index() { const canonical=urlFor(); const schema={'@context':'https://schema.org','@type':'CollectionPage',name:"The Kenyan Parent's CBC Survival Guide",description:'Guides on CBC, KJSEA preparation, practical learning and study techniques for Kenyan families.',url:canonical,publisher:{'@type':'Organization',name:'Assignment Hub Kenya'}}; const [lead,...stories]=posts; return `${pageHead("The Kenyan Parent's CBC Survival Guide | Assignment Hub",schema.description,canonical,schema,posts[0].artwork.share)}<body>${nav()}<header class="hero"><div class="shell hero-inner"><p class="kicker">Assignment Hub Journal</p><h1>Clear thinking for the school years.</h1><p>Practical guides for Kenyan parents and learners navigating CBC, KJSEA preparation, study habits and future pathways.</p><div class="rule"></div></div></header><main class="shell"><section class="edition"><h2>Latest field notes</h2><span>Kenya &middot; Education &middot; Learning</span></section><article class="lead">${coverVisual(lead,'lead')}<div class="lead-copy"><p class="kicker">${escape(lead.category)}</p><h2>${escape(lead.title)}</h2><p>${escape(lead.excerpt)}</p><a class="text-link" href="/blog/${lead.slug}/">Read the guide</a></div></article><section class="story-grid">${stories.map(p=>`<article class="card">${coverVisual(p,'card')}<main><p class="kicker">${escape(p.category)}</p><h2>${escape(p.title)}</h2><p>${escape(p.excerpt)}</p><a class="text-link" href="/blog/${p.slug}/">Read article</a></main></article>`).join('')}</section></main>${footer()}</body></html>`; }
+function sanityBlockText(block) {
+ return (block.children ?? []).map(child => escape(child.text ?? '')).join('');
+}
+
+function renderSanityBody(blocks) {
+ return blocks.map(block => {
+  if(block._type !== 'block') return '';
+  const text = sanityBlockText(block);
+  if(!text) return '';
+  if(block.style === 'h2') return `<section class="guide-chunk"><h2>${text}</h2></section>`;
+  if(block.style === 'h3') return `<section class="guide-chunk"><h3>${text}</h3></section>`;
+  return `<p>${text}</p>`;
+ }).join('');
+}
+
+function managedArticle(post) {
+ const canonical = urlFor(post.slug);
+ const schema = {'@context':'https://schema.org','@type':'Article',headline:post.title,description:post.description,datePublished:post.publishedAt,dateModified:post.updatedAt,author:{'@type':'Organization',name:'Assignment Hub Team'},publisher:{'@type':'Organization',name:'Assignment Hub Kenya',logo:{'@type':'ImageObject',url:`${origin}/logo.webp`}},mainEntityOfPage:canonical,image:post.cover || undefined};
+ const faqSchema = post.faqs.length ? {'@context':'https://schema.org','@type':'FAQPage',mainEntity:post.faqs.filter(item=>item.question&&item.answer).map(item=>({'@type':'Question',name:item.question,acceptedAnswer:{'@type':'Answer',text:item.answer}}))} : null;
+ const faqs = post.faqs.length ? `<section class="guide-faq"><h2>Questions parents ask</h2>${post.faqs.filter(item=>item.question&&item.answer).map(item=>`<details><summary>${escape(item.question)}</summary><p>${escape(item.answer)}</p></details>`).join('')}</section>` : '';
+ let head = pageHead(post.metaTitle, post.description, canonical, schema, post.cover || '/classroom-environment.png');
+ if(post.noindex) head = head.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
+ if(faqSchema) head = head.replace('</head>',`<script type="application/ld+json">${JSON.stringify(faqSchema).replace(/</g,'\\u003c')}</script></head>`);
+ return `${head}<body data-blog-source="sanity/${escape(post.slug)}">${nav()}<header class="article-hero career-hero"><div class="shell"><div class="breadcrumb"><a href="/">Home</a> / <a href="/blog/">Blog</a> / ${escape(post.category)}</div><h1>${escape(post.title)}</h1><p class="career-subtitle">${escape(post.excerpt)}</p><div class="byline">Assignment Hub Team · Updated ${escape(post.updatedAt)}</div></div></header><main><article class="shell article career-guide depth-guide">${coverVisual(post,'article')}<div data-article-copy>${renderSanityBody(post.body)}</div>${faqs}<aside class="cta topic-cta"><h2>Ready for a clearer study plan?</h2><p>Explore Assignment Hub’s CBC revision, feedback and learning tools.</p><a class="button" href="/register">Create a learner account</a></aside></article></main>${footer()}</body></html>`;
+}
+
+function index() { const canonical=urlFor(); const schema={'@context':'https://schema.org','@type':'CollectionPage',name:"The Kenyan Parent's CBC Survival Guide",description:'Guides on CBC, KJSEA preparation, practical learning and study techniques for Kenyan families.',url:canonical,publisher:{'@type':'Organization',name:'Assignment Hub Kenya'}}; const [lead,...stories]=posts; const share=lead.managed?lead.cover:lead.artwork.share; return `${pageHead("The Kenyan Parent's CBC Survival Guide | Assignment Hub",schema.description,canonical,schema,share)}<body>${nav()}<header class="hero"><div class="shell hero-inner"><p class="kicker">Assignment Hub Journal</p><h1>Clear thinking for the school years.</h1><p>Practical guides for Kenyan parents and learners navigating CBC, KJSEA preparation, study habits and future pathways.</p><div class="rule"></div></div></header><main class="shell"><section class="edition"><h2>Latest field notes</h2><span>Kenya &middot; Education &middot; Learning</span></section><article class="lead">${coverVisual(lead,'lead')}<div class="lead-copy"><p class="kicker">${escape(lead.category)}</p><h2>${escape(lead.title)}</h2><p>${escape(lead.excerpt)}</p><a class="text-link" href="/blog/${lead.slug}/">Read the guide</a></div></article><section class="story-grid">${stories.map(p=>`<article class="card">${coverVisual(p,'card')}<main><p class="kicker">${escape(p.category)}</p><h2>${escape(p.title)}</h2><p>${escape(p.excerpt)}</p><a class="text-link" href="/blog/${p.slug}/">Read article</a></main></article>`).join('')}</section></main>${footer()}</body></html>`; }
 const previewDefinitions = {
  sports:{title:'Preview the Sports Science Lab',description:'Inspect an actual muscle-anatomy workspace before signing in. The full lab includes structure selection, sarcomere study and assessed investigations.',image:'sports-muscle-ui.png',height:2140,viewBox:'270 264 820 800',access:'Senior School learners on an eligible Arts and Sports Science / Sports Science track. Account and curriculum scope are checked in the full workspace.',target:'/student/labs/sports/muscle'},
  music:{title:'Preview Music Studio',description:'See the actual six-track rhythm mixer. In the full workspace, eligible learners can compose, balance parts, save projects and export supported audio.',image:'music-studio-ui.png',height:1628,viewBox:'272 634 1136 666',access:'Senior School learners on the Arts and Sports Science music track. Account and curriculum scope determine full access.',target:'/student/labs/music'}
@@ -85,7 +119,7 @@ export async function generateBlog(root=publicDir) {
  await mkdir(resolve(root,'blog'),{recursive:true});await writeFile(resolve(root,'blog/index.html'),index());
  await mkdir(resolve(root,'labs'),{recursive:true});await writeFile(resolve(root,'labs/index.html'),labsIndex());
  for(const kind of Object.keys(previewDefinitions)){const dir=resolve(root,'labs',kind,'preview');await mkdir(dir,{recursive:true});await writeFile(resolve(dir,'index.html'),previewPage(kind));}
- for(const post of posts){const dir=resolve(root,'blog',post.slug);await mkdir(dir,{recursive:true});await writeFile(resolve(dir,'index.html'),article(post));}
+ for(const post of posts){const dir=resolve(root,'blog',post.slug);await mkdir(dir,{recursive:true});await writeFile(resolve(dir,'index.html'),post.managed?managedArticle(post):article(post));}
  const planner=resolve(root,'guides/csl-project-planner');await mkdir(planner,{recursive:true});await writeFile(resolve(planner,'index.html'),cslPlanner());
  const sitemapPath=resolve(root,'sitemap.xml');let sitemap=await readFile(sitemapPath,'utf8');
  for(const path of ['blog/','labs/','guides/csl-project-planner/']){const prefix=origin+'/'+path;sitemap=sitemap.replace(/\s*<url><loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g,(entry,url)=>url.startsWith(prefix)?'':entry);}

@@ -2,6 +2,8 @@ name: Publish frontend cutover
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [sanity_publish]
 
 permissions:
   contents: read
@@ -26,6 +28,8 @@ jobs:
         env:
           VITE_API_URL: https://api.assignmenthub.co.ke/api/v1
           PUBLIC_REVISION_FEED_URL: https://api.assignmenthub.co.ke/api/v1/cms/public-revision
+          SANITY_PROJECT_ID: 0icg5xhd
+          SANITY_DATASET: production
         run: |
           set -euo pipefail
           curl --fail --silent --show-error https://api.assignmenthub.co.ke/api/v1/student/math-capabilities >/dev/null
