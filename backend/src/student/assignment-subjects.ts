@@ -1,4 +1,5 @@
 import {
+  essentialMathematicsAllowed,
   subjectKey,
   contentMatches,
   gradeNumber,
@@ -26,6 +27,8 @@ export function allowedAssignmentSubject(
   subject: unknown,
 ) {
   const key = subjectKey(subject);
+  if (key === "essentialmathematics")
+    return essentialMathematicsAllowed(scope, subject);
   return (
     !!key &&
     (scope.assignment_subjects ?? scope.subjects).some(
@@ -57,6 +60,9 @@ export function validateElectives(
   )
     throw Error("Choose exactly three elective subjects.");
   const keys = value.map(subjectKey);
+  // Mathematics is compulsory in one form, so neither form is an elective.
+  if (keys.includes("essentialmathematics"))
+    throw Error("Core subjects are already included; select three electives.");
   if (new Set(keys).size !== 3)
     throw Error("Choose three different electives.");
   if (

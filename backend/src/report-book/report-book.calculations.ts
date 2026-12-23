@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { subjectKey } from "../student/student-scope.policy";
+import { markSubjectKey as subjectKey } from "../student/student-scope.policy";
 export type Band = { min: number; code: string; label: string };
 export const PRESET_BANDS: Band[] = [
   { min: 90, code: "EE1", label: "Exceeding expectations" },

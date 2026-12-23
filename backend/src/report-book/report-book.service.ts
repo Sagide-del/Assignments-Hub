@@ -9,7 +9,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { Role } from "../common/enums/role.enum";
-import { subjectKey, gradeNumber } from "../student/student-scope.policy";
+import { markSubjectKey as subjectKey, gradeNumber } from "../student/student-scope.policy";
 import { CORE_ASSIGNMENT_SUBJECTS } from "../student/assignment-subjects";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
 import {

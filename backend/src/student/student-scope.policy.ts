@@ -69,7 +69,8 @@ export function subjectKey(v: unknown) {
         coremathematics: "mathematics",
         coremath: "mathematics",
         coremaths: "mathematics",
-        essentialmathematics: "mathematics",
+        essentialmath: "essentialmathematics",
+        essentialmaths: "essentialmathematics",
         computerscience: "computerstudies",
         historyandgovernment: "historyandcitizenship",
         pretechnicalstudies: "pretechnical",
@@ -81,6 +82,25 @@ export function subjectKey(v: unknown) {
         sportsandphysicaleducation: "physicaleducation",
       } as Record<string, string>
     )[k] ?? k
+  );
+}
+/** Mark books only: schools already pair either label with one maths teacher. */
+export function markSubjectKey(v: unknown) {
+  const k = subjectKey(v);
+  return k === "essentialmathematics" ? "mathematics" : k;
+}
+/**
+ * Essential Mathematics is a separate senior subject from Core Mathematics.
+ * STEM learners take Core. A learner's own choice on the other pathways is not
+ * recorded yet, so they may open either, but neither is ever relabelled.
+ */
+export function essentialMathematicsAllowed(scope: StudentScope, subject: unknown) {
+  const pathway = pathwayKey(scope.pathway);
+  return (
+    subjectKey(subject) === "essentialmathematics" &&
+    scope.grade >= 10 &&
+    !!pathway &&
+    pathway !== "stem"
   );
 }
 export interface StudentScope {
@@ -104,6 +124,8 @@ export const SHARED_SUBJECTS = [
 ];
 export function allowedSubject(scope: StudentScope, subject: unknown) {
   const s = subjectKey(subject);
+  if (s === "essentialmathematics")
+    return essentialMathematicsAllowed(scope, subject);
   return (
     !!s &&
     (scope.subjects.some((x) => subjectKey(x) === s) ||
