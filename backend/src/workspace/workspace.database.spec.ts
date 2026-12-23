@@ -283,6 +283,16 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
       const link = await ok("POST", "platform/curriculum/feature-links", users.platform, body);
       expect((await call("POST", "platform/curriculum/feature-links", users.platform, body)).status).toBe(409);
       expect((await ok("GET", "platform/curriculum/feature-links", users.platform)).items[0]).toMatchObject({ id: link.id, target: "lab", title: "Cells", active: true });
+      // Nothing here is usable yet: the subject and source behind this outcome are not approved.
+      const judge = (who: string, alignment: string) => call("PATCH", `platform/curriculum/feature-links/${link.id}`, users[who], { alignment, note: "Checked in the test" });
+      for (const who of ["teacher", "head", "social"]) expect((await judge(who, "ENRICHMENT")).status).toBe(403);
+      expect((await judge("platform", "VERIFIED_ALIGNED")).status).toBe(400);
+      expect((await judge("platform", "UNMAPPED")).status).toBe(400);
+      expect((await ok("GET", `platform/curriculum/alignment?target=lab&id=${lab.id}`, users.platform))).toMatchObject({ alignment: "REQUIRES_REVIEW", officially_verified: false });
+      const readiness = { audience: "SCHOOL", level: "G10", subject: "50%_Biology", resourceType: "LESSON_PLANS", profile: "TS", outcomes: ["yes"] };
+      expect((await call("POST", "platform/curriculum/alignment/readiness", users.platform, readiness))).toMatchObject({ status: 422, body: { code: "NO_APPROVED_OUTCOMES" } });
+      expect((await call("POST", "platform/curriculum/alignment/readiness", users.teacher, readiness)).status).toBe(403);
+      // An unapproved or unmapped lab stays open to the learners who already had it.
       expect(JSON.stringify(await ok("GET", "labs", users.stem))).toBe(labsBefore);
       await expect(db.curriculumFeatureLink.create({ data: { review_id: (await db.curriculumReview.findFirstOrThrow({ where: f })).id, created_by: 1, created_by_name: "x" } })).rejects.toThrow(/one_target/);
       // Deleting content is never blocked by a link.
@@ -305,6 +315,9 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
       await db.curriculumImportRun.create({ data: { ...f, counts: { level: 1 } } });
       expect((await get(`import-runs?fingerprint=${fp}`)).items[0].validation.result).toBe("UNKNOWN_PACKAGE");
       await expect(db.curriculumImportRun.deleteMany({ where: f })).rejects.toThrow(/append-only/);
+      const complete = await get(`completeness?fingerprint=${fp}`);
+      expect(complete.items[0]).toMatchObject({ hints: 2, outcomes: 1, usable: 0, state: "ENTERED_NOT_USABLE" });
+      expect((await get("capabilities")).filter((c: any) => c.area === "Labs")).toHaveLength(13);
       for (const path of ["coverage/subjects", "resource-types", "import-runs", "feature-links"])
         for (const who of ["teacher", "head", "social"]) expect((await call("GET", `platform/curriculum/${path}`, users[who])).status).toBe(403);
     });

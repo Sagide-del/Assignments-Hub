@@ -5,6 +5,8 @@ import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliat
 import { PageHeader } from "../../components/ui/Saas";
 import {
   registryApi,
+  type FeatureLink,
+  type LinkAlignment,
   type RegistryRecord,
   type ReviewAction,
   type ReviewEntity,
@@ -17,6 +19,7 @@ const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-
 const tabs = [
   ["coverage", "Coverage"],
   ["education", "Teacher education"],
+  ["completeness", "Completeness"],
   ["COURSE", "Subjects"],
   ["EDITION", "Source documents"],
   ["CANDIDATE", "Outcome candidates"],
@@ -24,6 +27,7 @@ const tabs = [
   ["types", "Resource types"],
   ["mathematics", "Mathematics"],
   ["links", "Linked content"],
+  ["components", "Components"],
   ["imports", "Import history"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
@@ -47,9 +51,13 @@ const actionsFor: Record<ReviewStatus, ReviewAction[]> = {
   WITHDRAWN: ["REOPEN"],
 };
 const fields: Record<ReviewEntity, [string, string][]> = {
-  COURSE: [["label", "Corrected subject name"], ["pathway", "Pathway"], ["notes", "Notes"]],
-  EDITION: [["title", "Corrected title"], ["year", "Edition year"], ["notes", "Notes"]],
-  CANDIDATE: [["strand", "Strand"], ["subStrand", "Sub-strand"], ["outcome", "Learning outcome"], ["notes", "Notes"]],
+  COURSE: [["label", "Corrected subject name"], ["pathway", "Pathway"], ["track", "Track"], ["notes", "Notes"]],
+  EDITION: [["title", "Corrected title"], ["year", "Edition year"], ["version", "Curriculum version"], ["notes", "Notes"]],
+  CANDIDATE: [["strand", "Strand"], ["subStrand", "Sub-strand"], ["outcome", "Learning outcome"],
+    ["learningExperiences", "Suggested learning experiences"], ["inquiryQuestions", "Key inquiry questions"],
+    ["coreCompetencies", "Core competencies"], ["values", "Values"], ["pertinentIssues", "Pertinent and contemporary issues"],
+    ["assessmentGuidance", "Assessment guidance"], ["suggestedResources", "Suggested resources"],
+    ["lessonAllocation", "Lesson allocation"], ["guidancePages", "Source pages for the guidance above"], ["notes", "Notes"]],
 };
 const gapText: Record<string, string> = {
   COURSE_WITHOUT_SOURCE: "Subject has no source document",
@@ -125,6 +133,10 @@ export function CurriculumRegistry() {
         <MathematicsReconciliation showSchool />
       ) : tab === "links" ? (
         <Links />
+      ) : tab === "completeness" ? (
+        <CompletenessReport levels={levels} />
+      ) : tab === "components" ? (
+        <Components />
       ) : tab === "imports" ? (
         <Imports />
       ) : tab === "gaps" ? (
@@ -500,6 +512,14 @@ const targetText: Record<string, string> = {
   music_song: "Music Studio song",
   mnemonic_card: "Revision card",
   lesson: "Learning Coach lesson",
+  capability: "Built-in tool",
+};
+const alignmentText: Record<LinkAlignment | "UNMAPPED", string> = {
+  VERIFIED_ALIGNED: "Verified aligned",
+  PARTIALLY_ALIGNED: "Partly aligned",
+  ENRICHMENT: "Enrichment",
+  REQUIRES_REVIEW: "Needs review",
+  UNMAPPED: "Not mapped",
 };
 function Links() {
   const [page, setPage] = useState(1);
@@ -519,7 +539,7 @@ function Links() {
         <p role="alert" className="text-sm text-red-700">{apiErrorMessage(remove.error, "Could not remove this link.")}</p>
       )}
       <Panel query={query} empty={!query.data?.items.length} emptyText="No content is linked yet.">
-        <Table head={["Outcome", "Content", "Added by", "Remove"]}>
+        <Table head={["Outcome", "Content", "Alignment", "Added by", "Remove"]}>
           {query.data?.items.map((l) => (
             <tr key={l.id} className="border-t align-top">
               <td className="p-3">
@@ -527,6 +547,7 @@ function Links() {
                 {!l.active && <p className="mt-1 text-xs text-slate-500">Outcome is no longer approved</p>}
               </td>
               <td className="p-3">{targetText[l.target] ?? l.target} · {l.title}</td>
+              <td className="p-3"><Judge link={l} /></td>
               <td className="p-3">{l.created_by}</td>
               <td className="p-3">
                 <button className={button} aria-label={`Remove link to ${l.title}`} disabled={remove.isPending} onClick={() => remove.mutate(l.id)}>
@@ -538,6 +559,106 @@ function Links() {
         </Table>
       </Panel>
       {query.data && <Pages page={page} last={page * query.data.pageSize >= query.data.total} onChange={setPage} />}
+    </>
+  );
+}
+
+/** Each judgement needs a basis and lapses when the outcome changes. */
+function Judge({ link }: { link: FeatureLink }) {
+  const client = useQueryClient();
+  const [alignment, setAlignment] = useState<LinkAlignment>(link.alignment);
+  const [note, setNote] = useState(link.note ?? "");
+  const save = useMutation({
+    mutationFn: () => registryApi.assessFeatureLink(link.id, { alignment, note: note.trim() }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["curriculum-registry"] }),
+  });
+  return (
+    <form className="min-w-56" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <p>{alignmentText[link.alignment]}</p>
+      <select className={input} aria-label={`Alignment of ${link.title}`} value={alignment} onChange={(e) => setAlignment(e.target.value as LinkAlignment)}>
+        {(Object.keys(alignmentText) as (LinkAlignment | "UNMAPPED")[]).filter((a) => a !== "UNMAPPED").map((a) => (
+          <option key={a} value={a}>{alignmentText[a]}</option>
+        ))}
+      </select>
+      <input className={input} aria-label={`Basis for ${link.title}`} placeholder="Basis" minLength={5} maxLength={2000} required value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className={`${button} mt-2`} disabled={save.isPending || note.trim().length < 5}>Save</button>
+      {save.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(save.error, "Could not save this.")}</p>}
+    </form>
+  );
+}
+
+const stateText: Record<string, string> = {
+  NO_SOURCE: "No source",
+  HINTS_ONLY: "Extraction hints only",
+  ENTERED_NOT_USABLE: "Entered, not approved",
+  PARTLY_COMPLETE: "Partly complete",
+  COMPLETE: "Complete",
+};
+function CompletenessReport({ levels }: { levels: string[] }) {
+  const [page, setPage] = useState(1);
+  const [level, setLevel] = useState("");
+  const [search, setSearch] = useState("");
+  const filters = { page, ...(level ? { level } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
+  const query = useQuery({ queryKey: ["curriculum-registry", "completeness", filters], queryFn: () => registryApi.completeness(filters) });
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        Extraction hints are short cues found in a document. They are not learning outcomes until a reviewer writes and approves one.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <label className="text-xs font-medium">
+          Level
+          <select className={input} value={level} onChange={(e) => { setLevel(e.target.value); setPage(1); }}>
+            <option value="">All levels</option>
+            {levels.map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </label>
+        <Search value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
+      </div>
+      <Panel query={query} empty={!query.data?.items.length} emptyText="No matching subjects.">
+        <Table head={["Subject", "State", "Sources", "Hints", "Outcomes entered", "Usable now", "With full guidance"]}>
+          {query.data?.items.map((c) => (
+            <tr key={c.fingerprint + c.id} className="border-t">
+              <td className="p-3">{c.level} · {c.subject}</td>
+              <td className="p-3">{stateText[c.state] ?? c.state}</td>
+              <td className="p-3">{c.sources}</td>
+              <td className="p-3">{c.hints}</td>
+              <td className="p-3">{c.entered}</td>
+              <td className="p-3">{c.usable}</td>
+              <td className="p-3">{c.guided}</td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+      {query.data && <Pages page={page} last={page * query.data.pageSize >= query.data.total} onChange={setPage} />}
+    </>
+  );
+}
+
+const capabilityText = { WORKING: "Working", NEEDS_CONTENT: "Needs published content", PLANNED: "Not built" };
+function Components() {
+  const query = useQuery({ queryKey: ["curriculum-registry", "components"], queryFn: registryApi.capabilities });
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        Link a tool from an approved outcome, using its ID. A tool that is not mapped stays open to everyone who can use it now.
+      </p>
+      <Panel query={query} empty={!query.data?.length} emptyText="No components.">
+        <Table head={["Component", "ID", "State", "Curriculum", "Outcomes"]}>
+          {query.data?.map((c) => (
+            <tr key={c.key} className="border-t align-top">
+              <td className="p-3">
+                {c.area} · {c.label}
+                <p className="mt-1 text-xs text-slate-500">{c.does}</p>
+              </td>
+              <td className="p-3 text-xs">{c.key}</td>
+              <td className="p-3">{capabilityText[c.status]}</td>
+              <td className="p-3">{alignmentText[c.alignment]}</td>
+              <td className="p-3">{c.outcomes}</td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
     </>
   );
 }

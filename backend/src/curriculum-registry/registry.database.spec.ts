@@ -118,7 +118,10 @@ suite("Curriculum registry over HTTP with PostgreSQL", () => {
   });
 
   const routes = ["overview", "coverage", "documents", "issues", "subjects", "courses", "editions", "candidates", "gaps",
-    `history?type=COURSE&fingerprint=${fp}&id=G10-core`, "eligible?audience=SCHOOL&level=G10&subject=Art"];
+    `history?type=COURSE&fingerprint=${fp}&id=G10-core`, "eligible?audience=SCHOOL&level=G10&subject=Art",
+    "completeness", "capabilities", "alignment?target=capability&id=lab.music"];
+  // These answer 422 with a reason while the subject has nothing approved.
+  const grounded = ["context?", "gaps?", "suggestions?outcome=x&"].map((r) => `alignment/${r}audience=SCHOOL&level=G10&subject=Art`);
 
   it("refuses everyone except platform administrators on every route, without caching", async () => {
     const people: [string, object | null, number][] = [
@@ -133,7 +136,7 @@ suite("Curriculum registry over HTTP with PostgreSQL", () => {
     ];
     const decision = { type: "COURSE", fingerprint: fp, id: "G10-core", action: "REJECT", reason: "no", expectedVersion: 0 };
     for (const [who, user, status] of people)
-      for (const [path, body] of [...routes.map((r) => [r, undefined] as const), ["review", decision] as const]) {
+      for (const [path, body] of [...[...routes, ...grounded].map((r) => [r, undefined] as const), ["review", decision] as const]) {
         const r = await call(path, user, body);
         expect([who, path, r.status]).toEqual([who, path, status]);
         expect(r.headers.get("cache-control")).toBe("private, no-store");
@@ -146,6 +149,10 @@ suite("Curriculum registry over HTTP with PostgreSQL", () => {
       const r = await call(path);
       expect([path, r.status]).toEqual([path, 200]);
       expect(r.headers.get("cache-control")).toBe("private, no-store");
+    }
+    for (const path of grounded) {
+      const r = await call(path);
+      expect([path, r.status, ((await r.json()) as any).code]).toEqual([path, 422, "NO_APPROVED_OUTCOMES"]);
     }
     const coverage = (await get("coverage")).filter((r: any) => r.fingerprint === fp);
     expect(coverage).toEqual([

@@ -33,7 +33,15 @@ describe("Curriculum registry isolation", () => {
   it("does not use curriculum resource types to decide access to any feature", () => {
     const readers = files(root).map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => /curriculum_?resource_?type/i.test(readFileSync(join(root, f), "utf8")));
-    expect(readers.sort()).toEqual(["curriculum-registry/registry.controller.ts", "workspace/workspace.service.ts"]);
+    expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "workspace/workspace.service.ts"]);
+  });
+
+  it("does not let alignment decide who can open anything", () => {
+    const guarded = files(root).map((f) => relative(root, f).split(sep).join("/"))
+      .filter((f) => !f.startsWith("curriculum-registry/"))
+      .filter((f) => /alignment\.(service|policy)|curriculum-registry\/capabilities|CurriculumAlignment/.test(readFileSync(join(root, f), "utf8")));
+    // Pipelines will import the service one at a time (docs/AI_GENERATION_INTEGRATION.md); extend this list on purpose.
+    expect(guarded).toEqual([]);
   });
 });
 

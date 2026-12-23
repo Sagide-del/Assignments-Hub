@@ -46,16 +46,25 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
 
     const u = await db.user.findFirst({ where: { name: 'Senior Social · Humanities' } }), learner = await as(u);
     await learner.goto(base + '/student/my-assignments');
-    await learner.getByRole('button', { name: 'Essential Mathematics', exact: true }).click();
+    // Nothing recorded yet: both forms stay open and a school learner cannot choose.
+    await learner.getByText('Your school has not recorded your mathematics subject yet.').waitFor();
     await learner.getByRole('button', { name: 'Open Essential Mathematics' }).waitFor();
-    await learner.locator('button[aria-pressed=true]', { hasText: 'Essential Mathematics' }).waitFor();
+    assert.equal(await learner.getByRole('button', { name: 'Essential Mathematics', exact: true }).count(), 0);
     await shot(learner, 'learner-mathematics');
-    assert.equal((await db.seniorMathematicsSelection.findUnique({ where: { student_id: u.id } })).selection, 'ESSENTIAL_MATHEMATICS');
+    const home = await db.school.upsert({ where: { code: 'INDEPENDENT' }, create: { code: 'INDEPENDENT', name: 'Independent Students' }, update: {} });
+    const solo = await db.user.create({ data: { name: 'Independent Senior', role: 'STUDENT', schoolId: home.id, grade: 'Grade 10', elective_subjects: ['Biology', 'Geography', 'Physics'], studentProfile: { create: { grade: 'Grade 10', pathway: 'STEM' } } } });
+    const own = await as(solo);
+    await own.goto(base + '/student/my-assignments');
+    await own.getByRole('button', { name: 'Essential Mathematics', exact: true }).click();
+    await own.locator('button[aria-pressed=true]', { hasText: 'Essential Mathematics' }).waitFor();
+    await shot(own, 'independent-mathematics');
+    assert.equal((await db.seniorMathematicsSelection.findUnique({ where: { student_id: solo.id } })).selection, 'ESSENTIAL_MATHEMATICS');
     const admin = await db.user.findFirst({ where: { role: 'SCHOOL_ADMIN', schoolId: u.schoolId } }) ?? await db.user.create({ data: { name: 'Test Admin', role: 'SCHOOL_ADMIN', schoolId: u.schoolId, email: `admin-${Date.now()}@example.test` } });
     const school = await as(admin);
     await school.goto(base + '/school-admin/mathematics');
     await school.getByLabel('Search name or admission number').fill('Humanities');
-    await school.getByRole('button', { name: `Set mathematics for ${u.name}` }).click();
+    await school.getByLabel(`Select ${u.name}`).check();
+    await school.getByRole('button', { name: 'Set mathematics for 1 selected' }).click();
     await school.getByLabel('Mathematics subject').selectOption('CORE_MATHEMATICS');
     await school.getByLabel('Reason').fill('Confirmed against school allocation');
     await school.getByRole('button', { name: 'Save' }).click();
@@ -63,6 +72,7 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await shot(school, 'school-mathematics');
     await learner.reload();
     await learner.getByText('Core Mathematics · set by your school').waitFor();
-    console.log('mathematics: learner choice opens the subject, school correction wins');
+    assert.equal(await learner.getByRole('button', { name: 'Open Essential Mathematics' }).count(), 0);
+    console.log('mathematics: both forms until recorded, independent choice, school bulk record');
   } finally { await browser.close(); server.close(); await db.$disconnect(); }
 })().catch(e => { console.error(e); process.exit(1); });

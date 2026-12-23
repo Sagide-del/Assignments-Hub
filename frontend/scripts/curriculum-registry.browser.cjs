@@ -25,8 +25,12 @@ const fp = 'a'.repeat(64);
         if (name === 'coverage/subjects') value = list([url.searchParams.get('area') === 'school' ? { fingerprint: fp, id: 'c0', level: 'G10', subject: 'Core Mathematics', status: 'PENDING', sources: 0, candidates: 4, approved: 1, rejected: 1, unverified: 2 } : { fingerprint: fp, id: 'd0', level: 'DTE', subject: 'Child Development', status: 'PENDING', sources: 1, candidates: 0, approved: 0, rejected: 0, unverified: 0 }]);
         if (name === 'resource-types') value = [{ code: 'MARKING_GUIDE', label: 'Marking guide', category: 'TEACHER', teacher_only: true, status: 'ACTIVE', profiles: ['TS', 'TI'], courses: 2, ready: 0 }];
         if (name === 'import-runs') value = list([{ id: 'r1', fingerprint: fp, counts: { courses: 280, page_chunks: 18710 }, ran_at: '2026-12-23T00:00:00Z', validation: { result: 'DIFFERENT', differences: ['courses: 279 instead of 280'] } }]);
-        if (name === 'feature-links') { if (route.request().method() === 'DELETE') state.removed = true; value = list(state.removed ? [] : [{ id: 5, target: 'lab', target_id: 'l1', title: 'Pure Sciences lab', outcome: 'Measure mass', active: true, created_by: 'Owner' }]); }
-        if (name === 'feature-links/5') { state.removed = true; value = { removed: true }; }
+        if (name === 'feature-links') { if (route.request().method() === 'DELETE') state.removed = true; value = list(state.removed ? [] : [{ id: 5, target: 'lab', target_id: 'l1', title: 'Pure Sciences lab', outcome: 'Measure mass', active: true, created_by: 'Owner', alignment: state.judged?.alignment ?? 'REQUIRES_REVIEW', note: state.judged?.note ?? null }]); }
+        if (name === 'completeness') value = list([{ fingerprint: fp, id: 'c0', level: 'G10', subject: 'Core Mathematics', state: 'HINTS_ONLY', sources: 1, hints: 84, entered: 0, usable: 0, guided: 0 }]);
+        if (name === 'capabilities') value = [{ key: 'music.dance', area: 'Music Studio', label: 'Dance activities', does: 'Dance technique.', status: 'PLANNED', alignment: 'UNMAPPED', outcomes: 0 }];
+        if (path === '/mathematics/bulk') { state.bulk = route.request().postDataJSON(); value = { updated: [], skipped: [{ student_id: 9, reason: 'This record changed.' }] }; }
+        if (name === 'feature-links/5' && route.request().method() === 'PATCH') { state.judged = route.request().postDataJSON(); value = {}; }
+        else if (name === 'feature-links/5') { state.removed = true; value = { removed: true }; }
         if (path === '/mathematics/reconciliation') value = { ...list([{ student_id: 9, name: 'Learner Nine', admission_number: 'A9', school: 'Test School', grade: 'Grade 10', pathway: 'STEM', selection: 'PENDING_SELECTION', version: 0, issue: 'UNRESOLVED' }]), summary: [{ selection: 'PENDING_SELECTION', issue: 'UNRESOLVED', learners: 1 }], assignments: [{ form: 'UNSPECIFIED', assignments: 3 }] };
         if (path === '/mathematics/learners/9') { state.maths = route.request().postDataJSON(); value = {}; }
         if (name === 'gaps') value = list([{ fingerprint: fp, kind: 'COURSE_WITHOUT_SOURCE', id: 'c1', label: 'G10 Essential Mathematics' }]);
@@ -62,7 +66,26 @@ const fp = 'a'.repeat(64);
       await button('Save').click();
       await page.getByRole('form').waitFor({ state: 'detached' });
       assert.deepEqual(state.maths, { selection: 'CORE_MATHEMATICS', expectedVersion: 0, reason: 'School timetable' });
+      await page.getByLabel('Select Learner Nine').check();
+      await button('Set mathematics for 1 selected').click();
+      await page.getByLabel('Mathematics subject').selectOption('ESSENTIAL_MATHEMATICS');
+      await page.getByLabel('Reason').fill('Class list');
+      await button('Save').click();
+      await page.getByText('Learner Nine: This record changed.').waitFor();
+      assert.deepEqual(state.bulk, { selection: 'ESSENTIAL_MATHEMATICS', reason: 'Class list', learners: [{ student_id: 9, expectedVersion: 0 }] });
+      await button('Completeness').click();
+      await page.getByRole('cell', { name: 'Extraction hints only' }).waitFor();
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-completeness-${viewport.width}.png` });
+      await button('Components').click();
+      await page.getByRole('cell', { name: 'Not built' }).waitFor();
       await button('Linked content').click();
+      await page.getByLabel('Alignment of Pure Sciences lab').selectOption('PARTIALLY_ALIGNED');
+      assert.equal(await button('Save').isDisabled(), true, 'a judgement needs a basis');
+      await page.getByLabel('Basis for Pure Sciences lab').fill('Covers measuring only');
+      await button('Save').click();
+      await page.getByRole('paragraph').filter({ hasText: 'Partly aligned' }).waitFor();
+      assert.deepEqual(state.judged, { alignment: 'PARTIALLY_ALIGNED', note: 'Covers measuring only' });
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-links-${viewport.width}.png` });
       await button('Remove link to Pure Sciences lab').click();
       await page.getByText('No content is linked yet.').waitFor();
       await button('Import history').click();

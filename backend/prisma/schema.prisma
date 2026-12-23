@@ -3997,33 +3997,51 @@ model CurriculumImportRun {
   @@map("curriculum_import_run")
 }
 
+/// "Unmapped" is the absence of a link, so it is not a value here.
+enum CurriculumAlignment {
+  VERIFIED_ALIGNED
+  PARTIALLY_ALIGNED
+  ENRICHMENT
+  REQUIRES_REVIEW
+}
+
 /// Optional: ties approved curriculum outcomes to content that already exists. Never read by learner access checks.
 model CurriculumFeatureLink {
-  id               Int              @id @default(autoincrement())
+  id               Int                 @id @default(autoincrement())
   review_id        String
-  review           CurriculumReview @relation(fields: [review_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  review           CurriculumReview    @relation(fields: [review_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   lab_id           Int?
-  lab              Lab?             @relation(fields: [lab_id], references: [id], onDelete: Cascade)
+  lab              Lab?                @relation(fields: [lab_id], references: [id], onDelete: Cascade)
   module_id        String?
-  module           MasterModule?    @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  module           MasterModule?       @relation(fields: [module_id], references: [id], onDelete: Cascade)
   assignment_id    Int?
-  assignment       Assignment?      @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  assignment       Assignment?         @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
   question_id      Int?
-  question         QuestionBank?    @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  question         QuestionBank?       @relation(fields: [question_id], references: [id], onDelete: Cascade)
   skill_course_id  Int?
-  skill_course     SkillCourse?     @relation(fields: [skill_course_id], references: [id], onDelete: Cascade)
+  skill_course     SkillCourse?        @relation(fields: [skill_course_id], references: [id], onDelete: Cascade)
   csl_activity_id  Int?
-  csl_activity     CslActivity?     @relation(fields: [csl_activity_id], references: [id], onDelete: Cascade)
+  csl_activity     CslActivity?        @relation(fields: [csl_activity_id], references: [id], onDelete: Cascade)
   music_song_id    String?
-  music_song       Music_Song?      @relation(fields: [music_song_id], references: [id], onDelete: Cascade)
+  music_song       Music_Song?         @relation(fields: [music_song_id], references: [id], onDelete: Cascade)
   mnemonic_card_id Int?
-  mnemonic_card    MnemonicCard?    @relation(fields: [mnemonic_card_id], references: [id], onDelete: Cascade)
+  mnemonic_card    MnemonicCard?       @relation(fields: [mnemonic_card_id], references: [id], onDelete: Cascade)
   lesson_id        String?
-  lesson           LessonContent?   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  lesson           LessonContent?      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  /// A built-in tool with no table of its own; keys live in curriculum-registry/capabilities.ts.
+  capability       String?
+  alignment        CurriculumAlignment @default(REQUIRES_REVIEW)
+  note             String?
+  /// CurriculumReview.version that was judged; a later change sends the link back for review.
+  outcome_version  Int?
+  assessed_by      Int?
+  assessed_by_name String?
+  assessed_at      DateTime?
   created_by       Int
   created_by_name  String
-  created_at       DateTime         @default(now())
+  created_at       DateTime            @default(now())
 
+  @@unique([review_id, capability])
   @@unique([review_id, lab_id])
   @@unique([review_id, module_id])
   @@unique([review_id, assignment_id])

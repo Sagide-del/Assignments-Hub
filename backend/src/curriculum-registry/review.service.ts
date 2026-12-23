@@ -4,13 +4,15 @@ import { randomUUID } from "crypto";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
+import { GUIDANCE_FIELDS } from "./alignment.policy";
 import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto } from "./registry.dto";
 
 /** Metadata an administrator may correct. Source rows themselves never change. */
 export const CORRECTABLE: Record<ReviewEntity, readonly string[]> = {
-  COURSE: ["label", "pathway", "notes"],
-  EDITION: ["title", "year", "notes"],
-  CANDIDATE: ["strand", "subStrand", "outcome", "notes"],
+  COURSE: ["label", "pathway", "track", "notes"],
+  EDITION: ["title", "year", "version", "notes"],
+  // Guidance is copied from the official design by a reviewer and approved together with its outcome.
+  CANDIDATE: ["strand", "subStrand", "outcome", ...GUIDANCE_FIELDS, "guidancePages", "notes"],
 };
 const FROM: Record<ReviewAction, readonly ReviewStatus[]> = {
   APPROVE: ["PENDING"],
@@ -184,5 +186,7 @@ export class CurriculumReviewService {
       throw new BadRequestException("Approve this candidate's subject first.");
     if (!details.strand || !details.subStrand || (details.outcome ?? "").length < 8)
       throw new BadRequestException("An extracted cue is not an outcome. Complete the strand, sub-strand and learning outcome first.");
+    if (GUIDANCE_FIELDS.some((f) => details[f]) && !details.guidancePages)
+      throw new BadRequestException("Give the source pages the guidance was copied from.");
   }
 }

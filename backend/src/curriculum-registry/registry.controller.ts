@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -7,11 +7,17 @@ import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
+import { CurriculumAlignmentService } from "./alignment.service";
+import { CAPABILITIES } from "./capabilities";
+import { COMPLETENESS, COMPLETENESS_TOTALS } from "./completeness";
 import { CurriculumEligibilityService } from "./eligibility.service";
 import { FeatureLinkService } from "./feature-link.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { validateRun } from "./import-baseline";
-import { EligibleQueryDto, FeatureLinkDto, RegistryQueryDto, ReviewDecisionDto, ReviewTargetDto } from "./registry.dto";
+import {
+  AlignmentQueryDto, AssessLinkDto, ContextQueryDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
+  ReviewDecisionDto, ReviewTargetDto, SuggestionQueryDto,
+} from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
 
 function pageNumber(value: string | undefined): number {
@@ -52,6 +58,7 @@ export class CurriculumRegistryController {
     private readonly reviews: CurriculumReviewService,
     private readonly eligibility: CurriculumEligibilityService,
     private readonly links: FeatureLinkService,
+    private readonly alignment: CurriculumAlignmentService,
   ) {}
 
   @Get("overview")
@@ -277,6 +284,67 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   removeFeatureLink(@Param("id", ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
     return this.links.remove(id, actor);
+  }
+
+  @Patch("feature-links/:id")
+  @Header("Cache-Control", "private, no-store")
+  assessFeatureLink(@Param("id", ParseIntPipe) id: number, @Body() dto: AssessLinkDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.links.assess(id, dto, actor);
+  }
+
+  /** What each course really has: source index, reviewer entries and approved outcomes, counted apart. */
+  @Get("completeness")
+  @Header("Cache-Control", "private, no-store")
+  async completeness(@Query() q: RegistryQueryDto) {
+    const [totals, courses] = await Promise.all([
+      this.db.$queryRaw`${COMPLETENESS_TOTALS}`,
+      this.list(q, Prisma.sql`SELECT * FROM (${COMPLETENESS}) c
+        WHERE ${all(eq("c.fingerprint", q.fingerprint), eq("c.level", q.level), area("c.level", q.area), has(q.search, "c.subject"))}
+        ORDER BY c.fingerprint, c.sort_order, c.subject, c.id`),
+    ]);
+    return { ...courses, totals };
+  }
+
+  /** Components that produce or use content, with their links as they stand now. */
+  @Get("capabilities")
+  @Header("Cache-Control", "private, no-store")
+  async capabilities() {
+    const status = await this.alignment.alignmentOf("capability", CAPABILITIES.map((c) => c.key));
+    return CAPABILITIES.map((c, i) => ({ ...c, alignment: status[i].alignment, outcomes: status[i].links.length }));
+  }
+
+  @Get("alignment")
+  @Header("Cache-Control", "private, no-store")
+  async alignmentOf(@Query() q: AlignmentQueryDto) {
+    const numeric = !["module", "music_song", "lesson", "capability"].includes(q.target);
+    if (numeric && !/^[1-9]\d{0,8}$/.test(q.id)) throw new BadRequestException("Give the numeric ID of the content.");
+    return (await this.alignment.alignmentOf(q.target, [numeric ? Number(q.id) : q.id]))[0];
+  }
+
+  @Get("alignment/context")
+  @Header("Cache-Control", "private, no-store")
+  alignmentContext(@Query() q: ContextQueryDto) {
+    return this.alignment.context(q);
+  }
+
+  @Get("alignment/gaps")
+  @Header("Cache-Control", "private, no-store")
+  alignmentGaps(@Query() q: ContextQueryDto) {
+    return this.alignment.gaps(q);
+  }
+
+  @Get("alignment/suggestions")
+  @Header("Cache-Control", "private, no-store")
+  alignmentSuggestions(@Query() q: SuggestionQueryDto) {
+    return this.alignment.suggestions(q, q.outcome);
+  }
+
+  /** Whether a resource could be grounded in approved curriculum. It generates and stores nothing. */
+  @Post("alignment/readiness")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  readiness(@Body() dto: ReadinessDto) {
+    return this.alignment.generationContext(dto);
   }
 
   @Get("history")

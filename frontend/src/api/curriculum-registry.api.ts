@@ -81,14 +81,38 @@ export interface ImportRun {
   ran_at: string;
   validation: { result: "MATCHES" | "DIFFERENT" | "UNKNOWN_PACKAGE"; differences: string[] };
 }
+export type LinkAlignment = "VERIFIED_ALIGNED" | "PARTIALLY_ALIGNED" | "ENRICHMENT" | "REQUIRES_REVIEW";
 export interface FeatureLink {
   id: number;
+  alignment: LinkAlignment;
+  note: string | null;
   target: string;
   target_id: string;
   title: string;
   outcome: string | null;
   active: boolean;
   created_by: string;
+}
+export interface Completeness {
+  fingerprint: string;
+  id: string;
+  level: string;
+  subject: string;
+  state: string;
+  sources: number;
+  hints: number;
+  entered: number;
+  usable: number;
+  guided: number;
+}
+export interface Capability {
+  key: string;
+  area: string;
+  label: string;
+  does: string;
+  status: "WORKING" | "NEEDS_CONTENT" | "PLANNED";
+  alignment: LinkAlignment | "UNMAPPED";
+  outcomes: number;
 }
 export interface RegistrySubject {
   fingerprint: string;
@@ -130,6 +154,10 @@ export const registryApi = {
   addFeatureLink: (body: { fingerprint: string; candidate: string; target: string; target_id: string }) =>
     api.post("/platform/curriculum/feature-links", body).then((r) => r.data),
   removeFeatureLink: (id: number) => api.delete(`/platform/curriculum/feature-links/${id}`).then((r) => r.data),
+  assessFeatureLink: (id: number, body: { alignment: LinkAlignment; note: string }) =>
+    api.patch(`/platform/curriculum/feature-links/${id}`, body).then((r) => r.data),
+  completeness: (f: RegistryFilters) => get<RegistryPage<Completeness>>("completeness", f),
+  capabilities: () => get<Capability[]>("capabilities"),
   issues: (page: number) => get<{ page: number; pageSize: number; items: RegistryIssue[] }>("issues", { page }),
   history: (type: ReviewEntity, fingerprint: string, id: string) =>
     get<{ events: ReviewEvent[] }>("history", { type, fingerprint, id }),

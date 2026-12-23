@@ -1,4 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { CurriculumAlignmentService } from "./alignment.service";
 import { CurriculumEligibilityService } from "./eligibility.service";
 import { FeatureLinkService } from "./feature-link.service";
 import { CurriculumRegistryController } from "./registry.controller";
@@ -6,8 +7,8 @@ import { CurriculumReviewService } from "./review.service";
 
 @Module({
   controllers: [CurriculumRegistryController],
-  providers: [CurriculumReviewService, CurriculumEligibilityService, FeatureLinkService],
-  exports: [CurriculumEligibilityService],
+  providers: [CurriculumReviewService, CurriculumEligibilityService, FeatureLinkService, CurriculumAlignmentService],
+  exports: [CurriculumEligibilityService, CurriculumAlignmentService],
 })
 export class CurriculumRegistryModule implements NestModule {
   // Runs before the guards, so refused (401/403) responses are not cached either.
