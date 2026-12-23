@@ -1,4 +1,5 @@
 import { IndependentTeacherGuard } from './common/guards/independent-teacher.guard';
+import { CurriculumRegistryModule } from './curriculum-registry/registry.module';
 import { TeacherModule } from "./teacher/teacher.module";
 import { ReportBookModule } from "./report-book/report-book.module";
 import { CareerModule } from './career/career.module';
@@ -79,6 +80,7 @@ import { IndependentTrialGuard } from './common/guards/independent-trial.guard';
     ]),
 
     PrismaModule,
+    CurriculumRegistryModule,
     ReportBookModule,
     CareerModule,
     TeacherScopeModule,
