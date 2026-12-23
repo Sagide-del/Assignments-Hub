@@ -3724,3 +3724,246 @@ model IndependentTeacherProfile {
   created_at        DateTime @default(now())
   teacher           User     @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
 }
+
+// ---------------------------------------------------------------------------
+// Master curriculum registry. The CurriculumImport* tables hold immutable source
+// snapshots, keyed by archive fingerprint. They are not approved curriculum.
+// Decisions live in CurriculumReview, so a repeat import cannot overwrite them.
+// ---------------------------------------------------------------------------
+model CurriculumImportSnapshot {
+  fingerprint         String                     @id
+  imported_at         DateTime                   @default(now()) @db.Timestamptz(6)
+  verification_status String                     @default("DISCOVERED")
+  levels              CurriculumImportLevel[]
+  subjects            CurriculumImportSubject[]
+  documents           CurriculumImportDocument[]
+  issues              CurriculumImportIssue[]
+  reviews             CurriculumReview[]
+
+  @@map("curriculum_import_snapshot")
+}
+
+model CurriculumImportLevel {
+  fingerprint String
+  code        String
+  stage       String
+  sort_order  Int
+  snapshot    CurriculumImportSnapshot @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+  courses     CurriculumImportCourse[]
+
+  @@id([fingerprint, code])
+  @@map("curriculum_import_level")
+}
+
+model CurriculumImportSubject {
+  fingerprint String
+  id          String
+  label       String
+  domain      String
+  snapshot    CurriculumImportSnapshot @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+  courses     CurriculumImportCourse[]
+
+  @@id([fingerprint, id])
+  @@map("curriculum_import_subject")
+}
+
+model CurriculumImportCourse {
+  fingerprint     String
+  id              String
+  level           String
+  subject         String
+  level_ref       CurriculumImportLevel          @relation(fields: [fingerprint, level], references: [fingerprint, code], onDelete: NoAction, onUpdate: NoAction)
+  subject_ref     CurriculumImportSubject        @relation(fields: [fingerprint, subject], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  ranges          CurriculumImportSourceRange[]
+  teaching_links  CurriculumImportPracticeLink[] @relation("CurriculumPracticeDteCourse")
+  practised_links CurriculumImportPracticeLink[] @relation("CurriculumPracticeSchoolCourse")
+  review          CurriculumReview?
+
+  @@id([fingerprint, id])
+  @@index([fingerprint, level])
+  @@index([fingerprint, subject])
+  @@map("curriculum_import_course")
+}
+
+model CurriculumImportDocument {
+  fingerprint String
+  id          String
+  preview_url String
+  snapshot    CurriculumImportSnapshot  @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+  editions    CurriculumImportEdition[]
+  listings    CurriculumImportListing[]
+
+  @@id([fingerprint, id])
+  @@map("curriculum_import_document")
+}
+
+// CHECK (rights_ok = FALSE): rights are confirmed only through CurriculumReview.
+model CurriculumImportEdition {
+  fingerprint  String
+  id           String
+  document     String
+  drive_title  String?
+  pages        Int?
+  preview_hash String?
+  source_state String
+  rights_ok    Boolean                       @default(false)
+  document_ref CurriculumImportDocument      @relation(fields: [fingerprint, document], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  ranges       CurriculumImportSourceRange[]
+  page_index   CurriculumImportPage[]
+  review       CurriculumReview?
+
+  @@id([fingerprint, id])
+  @@index([fingerprint, document])
+  @@map("curriculum_import_edition")
+}
+
+model CurriculumImportListing {
+  fingerprint  String
+  id           String
+  source_url   String
+  source_label String
+  category     String
+  document     String
+  document_ref CurriculumImportDocument @relation(fields: [fingerprint, document], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([fingerprint, id])
+  @@index([fingerprint, document])
+  @@map("curriculum_import_listing")
+}
+
+model CurriculumImportSourceRange {
+  fingerprint String
+  course      String
+  edition     String
+  first_page  Int
+  last_page   Int?
+  course_ref  CurriculumImportCourse      @relation(fields: [fingerprint, course], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  edition_ref CurriculumImportEdition     @relation(fields: [fingerprint, edition], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  candidates  CurriculumImportCandidate[]
+
+  @@id([fingerprint, course, edition])
+  @@index([fingerprint, edition])
+  @@map("curriculum_import_source_range")
+}
+
+model CurriculumImportPage {
+  fingerprint String
+  edition     String
+  page_no     Int
+  kind        String
+  label_hint  String?
+  text_hash   String
+  edition_ref CurriculumImportEdition     @relation(fields: [fingerprint, edition], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  candidates  CurriculumImportCandidate[]
+
+  @@id([fingerprint, edition, page_no])
+  @@map("curriculum_import_page")
+}
+
+// An extracted cue, not a learning outcome.
+model CurriculumImportCandidate {
+  fingerprint        String
+  id                 String
+  course             String
+  edition            String
+  page_no            Int
+  ordinal            Int
+  action_hint        String
+  source_fingerprint String
+  range              CurriculumImportSourceRange @relation(fields: [fingerprint, course, edition], references: [fingerprint, course, edition], onDelete: NoAction, onUpdate: NoAction)
+  page               CurriculumImportPage        @relation(fields: [fingerprint, edition, page_no], references: [fingerprint, edition, page_no], onDelete: NoAction, onUpdate: NoAction)
+  review             CurriculumReview?
+
+  @@id([fingerprint, id])
+  @@index([fingerprint, course, edition])
+  @@index([fingerprint, edition, page_no])
+  @@map("curriculum_import_candidate")
+}
+
+// Suggested relationship only. It never grants access to a school or learner.
+model CurriculumImportPracticeLink {
+  fingerprint       String
+  dte_course        String
+  school_course     String
+  basis             String
+  dte_course_ref    CurriculumImportCourse @relation("CurriculumPracticeDteCourse", fields: [fingerprint, dte_course], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  school_course_ref CurriculumImportCourse @relation("CurriculumPracticeSchoolCourse", fields: [fingerprint, school_course], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([fingerprint, dte_course, school_course])
+  @@map("curriculum_import_practice_link")
+}
+
+model CurriculumImportIssue {
+  fingerprint String
+  id          String
+  source_area String
+  concern     String
+  resolution  String
+  snapshot    CurriculumImportSnapshot @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([fingerprint, id])
+  @@map("curriculum_import_issue")
+}
+
+enum CurriculumReviewEntity {
+  COURSE
+  EDITION
+  CANDIDATE
+}
+
+enum CurriculumReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+// No row means "never reviewed" and is treated as PENDING. Exactly one of the
+// entity columns is set (CHECK constraint in the migration).
+model CurriculumReview {
+  id               String                     @id @default(uuid())
+  fingerprint      String
+  entity_type      CurriculumReviewEntity
+  course_id        String?
+  edition_id       String?
+  candidate_id     String?
+  status           CurriculumReviewStatus     @default(PENDING)
+  details          Json                       @default("{}")
+  rights_confirmed Boolean                    @default(false)
+  reason           String?
+  version          Int                        @default(0)
+  reviewed_by      Int?
+  reviewed_at      DateTime?
+  created_at       DateTime                   @default(now())
+  updated_at       DateTime                   @updatedAt
+  snapshot         CurriculumImportSnapshot   @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+  course           CurriculumImportCourse?    @relation(fields: [fingerprint, course_id], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  edition          CurriculumImportEdition?   @relation(fields: [fingerprint, edition_id], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  candidate        CurriculumImportCandidate? @relation(fields: [fingerprint, candidate_id], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+  events           CurriculumReviewEvent[]
+
+  @@unique([fingerprint, course_id])
+  @@unique([fingerprint, edition_id])
+  @@unique([fingerprint, candidate_id])
+  @@index([entity_type, status])
+  @@map("curriculum_review")
+}
+
+// Append-only (trigger in the migration). The actor is a snapshot, not a foreign
+// key, so removing a staff account cannot rewrite review history.
+model CurriculumReviewEvent {
+  id          Int                    @id @default(autoincrement())
+  review_id   String
+  action      String
+  from_status CurriculumReviewStatus
+  to_status   CurriculumReviewStatus
+  reason      String?
+  changes     Json                   @default("{}")
+  actor_id    Int
+  actor_name  String
+  created_at  DateTime               @default(now())
+  review      CurriculumReview       @relation(fields: [review_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([review_id, id])
+  @@map("curriculum_review_event")
+}
