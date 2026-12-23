@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${FRONTEND_DIST:?Set FRONTEND_DIST to the tested frontend build}"
-: "${DEMO_TEACHER_PASSWORD:?Set the demo teacher password securely}"
-: "${RBAC_ALICE_ID:?Set the Alice profile ID from the database provisioning report}"
 command -v aws >/dev/null || { echo 'AWS CLI is required before publishing.' >&2; exit 1; }
-node -e "require.resolve('playwright')" >/dev/null
 RBAC_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# Fail without changing the frontend if backend migration/fixture/access checks fail.
-node "$RBAC_SCRIPT_DIR/verify-rbac-live.mjs"
+# Fail without changing the frontend if backend readiness/access checks fail.
+node "$RBAC_SCRIPT_DIR/verify-live-api.mjs"
 if [[ -n "${RBAC_SNAPSHOT_DIR:-}" ]]; then
   [[ ! -e "$RBAC_SNAPSHOT_DIR" ]] || { echo 'Recovery directory already exists; refusing to overwrite it.' >&2; exit 1; }
   mkdir -m 700 -p -- "$RBAC_SNAPSHOT_DIR"
@@ -54,8 +51,7 @@ curl -fsS --max-time 30 https://assignmenthub.co.ke/ -o "$RBAC_TEMP/public-befor
 cmp -s "$RBAC_TEMP/previous/index.html" "$RBAC_TEMP/public-before.html" || { echo 'S3 snapshot does not match the current public homepage. Stop before deployment.' >&2; exit 1; }
 RBAC_NEEDS_ROLLBACK=true
 bash "$RBAC_SCRIPT_DIR/publish-frontend.sh"
-node "$RBAC_SCRIPT_DIR/verify-rbac-live.mjs"
-node "$RBAC_SCRIPT_DIR/verify-rbac-browser.cjs"
+node "$RBAC_SCRIPT_DIR/verify-live-api.mjs"
 node "$RBAC_SCRIPT_DIR/../../frontend/scripts/check-firstaid-assets.mjs" https://assignmenthub.co.ke
 RBAC_NEEDS_ROLLBACK=false
-printf '%s\n' 'Verified production frontend and teacher RBAC. No rollback required.'
+printf '%s\n' 'Verified production frontend. No rollback required.'

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile,mkdtemp,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';import {join} from 'node:path';
-import {article,generateBlog,posts} from './generate-public-blog.mjs';
+import {article,builtInPosts,generateBlog,posts} from './generate-public-blog.mjs';
 import {countWords} from '../content/research-guides.mjs';
 import {anchorHeadings,plainText,richText} from './render-deep-guide.mjs';
 const copy=html=>html.match(/<div data-article-copy>([\s\S]*?)<\/div><section class="related-guides">/)[1];
 test('every existing guide follows the global depth structure and 800–1,200-word range',()=>{
- assert.equal(posts.length,12);
- for(const post of posts){
+ assert.equal(builtInPosts.length,12);
+ for(const post of builtInPosts){
   const html=article(post),words=countWords(plainText(copy(html)));assert(words>=800&&words<=1200,`${post.slug}: ${words}`);
   assert.equal(post.takeaways.length,3);assert(post.sections.length>=4);assert(post.faqs.length>=3&&post.faqs.length<=5);
   assert(html.indexOf('class="brand-introduction"')<html.indexOf('<h1>'));assert(html.includes('href="/about/">Learn More'));
@@ -26,7 +26,7 @@ test('every existing guide follows the global depth structure and 800–1,200-wo
 });
 test('custom explanatory diagrams and sharing images replace staged covers',async()=>{
  const manifest=JSON.parse(await readFile(new URL('../public/blog/diagrams/manifest.json',import.meta.url),'utf8'));
- for(const post of posts){
+ for(const post of builtInPosts){
   const html=article(post),art=post.artwork;assert.equal(art.type,'diagram');assert(art.src.endsWith('.svg'));assert(art.alt.length>30);assert(html.includes(`src="${art.src}"`));assert(!html.includes('/blog/artwork/'));
   const svg=await readFile(new URL('../public'+art.src,import.meta.url),'utf8');const record=manifest[art.src.split('/').at(-1)];assert(record);assert.equal(createHash('sha256').update(svg).digest('hex'),record.source,'Re-export sharing image after changing its source diagram');assert.equal(createHash('sha256').update(await readFile(new URL('../public'+art.share,import.meta.url))).digest('hex'),record.shareHash);assert(svg.includes('<title'));assert(svg.includes('<desc'));assert(!/<script|foreignObject|https?:\/\//.test(svg.replace('http://www.w3.org/2000/svg','')));
   for(const file of [art.src,art.share]){const bytes=await readFile(new URL('../public'+file,import.meta.url));assert(bytes.length>1000&&bytes.length<400000);}
@@ -42,12 +42,13 @@ test('TOC handles duplicate headings and internal editorial links fail closed',(
 });
 test('global publishing keeps canonical URLs, four valid related cards and a stable sitemap',async()=>{
  const root=await mkdtemp(join(tmpdir(),'depth-blog-'));await writeFile(join(root,'sitemap.xml'),'<urlset></urlset>');await generateBlog(root);const first=await readFile(join(root,'sitemap.xml'),'utf8');await generateBlog(root);assert.equal(await readFile(join(root,'sitemap.xml'),'utf8'),first);
- for(const post of posts){assert(first.includes(`/blog/${post.slug}/`));const html=await readFile(join(root,'blog',post.slug,'index.html'),'utf8');assert(html.includes(`rel="canonical" href="https://assignmenthub.co.ke/blog/${post.slug}/"`));for(const slug of post.related)assert(posts.some(p=>p.slug===slug));if(post.metaTitle){assert(post.metaTitle.length<60);assert(post.description.length<=160);}}
+ for(const post of posts)assert(first.includes(`/blog/${post.slug}/`));
+ for(const post of builtInPosts){const html=await readFile(join(root,'blog',post.slug,'index.html'),'utf8');assert(html.includes(`rel="canonical" href="https://assignmenthub.co.ke/blog/${post.slug}/"`));for(const slug of post.related)assert(posts.some(p=>p.slug===slug));if(post.metaTitle){assert(post.metaTitle.length<60);assert(post.description.length<=160);}}
  const catalogue=JSON.parse(await readFile(new URL('../../backend/src/career/data/owner-supplied-combinations-20261113.json',import.meta.url),'utf8'));const career=article(posts.find(p=>p.slug==='career-compass-kenyan-students'));for(const code of ['ST2056','SS1040']){const combination=catalogue.find(c=>c.code===code);assert(combination);assert(career.includes(code));for(const subject of combination.subjects)assert(career.includes(subject));}
 });
 
 test('all twelve guides link to public practice, working product routes and official resources',()=>{
- for(const post of posts){const html=article(post),content=copy(html);
+ for(const post of builtInPosts){const html=article(post),content=copy(html);
   for(const path of ['/revision/','/student/coach','/student/career'])assert(content.includes(`href="${path}"`),post.slug+' missing '+path);
   assert((content.match(/href="\/blog\//g)||[]).length>=2,post.slug+' contextual links');
   const official=[...new Set([...content.matchAll(/href="(https:\/\/[^\"]+)"/g)].map(m=>m[1]).filter(url=>['www.tsc.go.ke','www.knec.ac.ke','kicd.ac.ke','www.education.go.ke','selection-placement.kemis.go.ke'].includes(new URL(url).hostname)))];assert(official.length>=2,post.slug);
@@ -64,7 +65,7 @@ test('practical additions include every project field, worked answers and the pr
 test('product evidence uses optimized authentic screenshots with descriptive alt text and provenance',async()=>{
  const manifest=JSON.parse(await readFile(new URL('../public/blog/product/manifest.json',import.meta.url),'utf8'));
  let count=0;
- for(const post of posts)for(const section of post.sections){const shot=section.screenshot;if(!shot)continue;count++;assert(shot.src.startsWith('/blog/product/'));assert(shot.alt.length>50);assert(shot.caption.length>30);const bytes=await readFile(new URL('../public'+shot.src,import.meta.url));assert(bytes.length<250000);const record=manifest[shot.src.split('/').at(-1)];assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256);assert.equal(shot.height,record.height);assert.equal(shot.width,record.width);assert(article(post).includes(shot.src));}
+ for(const post of builtInPosts)for(const section of post.sections){const shot=section.screenshot;if(!shot)continue;count++;assert(shot.src.startsWith('/blog/product/'));assert(shot.alt.length>50);assert(shot.caption.length>30);const bytes=await readFile(new URL('../public'+shot.src,import.meta.url));assert(bytes.length<250000);const record=manifest[shot.src.split('/').at(-1)];assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256);assert.equal(shot.height,record.height);assert.equal(shot.width,record.width);assert(article(post).includes(shot.src));}
  assert.equal(count,3);
 });
 

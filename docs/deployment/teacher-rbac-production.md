@@ -1,5 +1,7 @@
 # Production RBAC release: target 2b3d5af
 
+> **Superseded for deployments.** The frontend deploy no longer uses the demo school, its teacher password or `RBAC_DEMO_ALICE_ID`. Role, stream and school permissions are tested against PostgreSQL in CI, and `scripts/deployment/verify-live-api.mjs` checks signed-out denial on the live API. The steps below are kept for history.
+
 ## Current status
 
 **Production verification is not implied by a Git merge or successful build.** No production database, Render credential/session or usable GitHub API credential is connected directly to this workspace. The owner can use Render Shell to execute the checked commands without sharing credentials. HTTPS requests to assignmenthub.co.ke and assignments-hub-api.onrender.com are rejected by the workspace proxy (HTTP 403); this is not evidence of an application RBAC response. The existing GitHub AWS OIDC deployment can be used once its verification configuration is populated. Do not deploy the SBA module until this release is verified.
