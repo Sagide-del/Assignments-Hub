@@ -2,31 +2,27 @@
 
 Branch `feature/master-curriculum-database`, 2026-12-23. Not merged and not deployed.
 
-**Recommendation: not ready for production yet.** The code is complete and tested on synthetic data. Release is blocked until the three items below are done.
+**Recommendation: not ready for production yet.** The code is complete and tested on synthetic data. Release is blocked until the two items below are done.
 
 ## Blockers
 
 1. **Rehearse on a real backup.** No production backup was available, so no production rehearsal has been done.
-2. **Decide how seniors get their mathematics subject.** On release day no current senior has a recorded choice. They keep Core Mathematics; new Essential work is not listed until they or their school choose it. Agree who sets it and tell schools first.
-3. **Import the real package with this version.** `Curriculum.zip` was not available here. The owner's independent run on the earlier importer matched every count. The importer now also records each run, so repeat it.
+2. **Import the real package with this version.** `Curriculum.zip` was not available here. The owner's independent run on the earlier importer matched every count. The importer now also records each run, so repeat it.
 
 These do not block release, because nothing unapproved reaches learners:
 
 - No outcome or document has been reviewed. Usage rights are undecided for every document.
 - Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
-- Confirm against the official KICD circular that STEM learners must take Core and that others may choose. Only news reports were found.
-- Confirm which profiles should see the teaching-practice types.
+- Official Mathematics policy is unconfirmed, so no pathway rule is enforced. Learners without a recorded subject keep both; see `MATHEMATICS_SELECTION.md`.
 
 ## Test results
 
 | Check | Result |
 | --- | --- |
-| Backend | 120 suites, 851 tests: 849 passed, 0 failed, 2 skipped. The two skipped tests need a browser path and pass when it is set |
-| Previously failing Tuma tests | 3 pass. `TUMA_ENABLED` is set only inside the isolated test |
-| Previously skipped tests | 2 pass. They needed `CMS_TEST_DATABASE_URL` |
+| Backend | 122 suites, 870 tests: all passed, none skipped |
 | Importer and inventory (Python) | 10 passed, synthetic package |
 | Frontend | 16 of 16 groups, 214 tests passed |
-| Browser suites | 27 existing suites passed, plus the new trainee and mathematics journeys |
+| Browser suites | 27 passed, plus the trainee and mathematics journeys |
 | Type-check and builds | Passed |
 | Lint | Backend: 0 errors, 28 warnings. Frontend: **2 errors**, 49 warnings, all in code that predates this phase |
 | Learner compatibility | See `LEARNER_COMPATIBILITY_MATRIX.md` |
@@ -45,7 +41,7 @@ Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 
 | Step | Result |
 | --- | --- |
 | Back up and restore | 132 tables and 2,193 rows identical |
-| Apply this release's four migrations | Every existing record unchanged |
+| Apply this release's five migrations | Every existing record unchanged |
 | Prisma alignment | 22 new tables match. Older differences remain and predate this work |
 | Kept | 21 users, 3 schools, subscriptions, payments and learning records |
 | Import twice | Second run added nothing; both runs recorded |

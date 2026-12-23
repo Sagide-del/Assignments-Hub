@@ -18,6 +18,12 @@ Base path `/platform/curriculum`, under the global API prefix. Every route requi
 | `GET resource-types` | Content types with their profiles and course counts |
 | `GET import-runs` | Import history compared with the validated package |
 | `GET`, `POST feature-links`; `DELETE feature-links/:id` | Optional links from approved outcomes to existing content |
+| `PATCH feature-links/:id` | Judge a link: `alignment` and `note` |
+| `GET completeness` | What each subject really holds |
+| `GET capabilities` | Components and how they align |
+| `GET alignment?target=&id=` | Alignment of one item |
+| `GET alignment/context`, `alignment/gaps`, `alignment/suggestions` | Approved context, uncovered outcomes, possible matches; need `audience`, `level`, `subject` |
+| `POST alignment/readiness` | Whether a resource could be grounded. Generates nothing |
 | `POST review` | Record a decision |
 
 Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `edition`, `status`, `search`, `area`, `kind`.
@@ -34,7 +40,7 @@ Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `
 | --- | --- | --- | --- |
 | `APPROVE` | Pending | Approved | Edition: rights and reason. Course: an approved edition. Candidate: approved edition and course, plus strand, sub-strand and outcome |
 | `REJECT` | Pending | Rejected | Reason |
-| `CORRECT` | Pending, Approved | Pending | `corrections`: course `label`, `pathway`, `notes`; edition `title`, `year`, `notes`; candidate `strand`, `subStrand`, `outcome`, `notes` |
+| `CORRECT` | Pending, Approved | Pending | `corrections`: course `label`, `pathway`, `track`, `notes`; edition `title`, `year`, `version`, `notes`; candidate `strand`, `subStrand`, `outcome`, `notes` and the guidance fields. Guidance needs `guidancePages` before approval |
 | `WITHDRAW` | Approved | Withdrawn | Reason |
 | `REOPEN` | Rejected, Withdrawn | Pending | Reason |
 
@@ -50,6 +56,7 @@ No endpoint above is open to other roles, and nothing here starts AI generation 
 | `GET /trainee/profile`, `POST /trainee/transition` | Trainee | Own profile; become an independent teacher |
 | `GET /workspace/profile`, `GET /workspace/resource-types` | Signed in | Own profile and its content types |
 | `/workspace/personal-resources` | Teacher, trainee | Own private documents |
-| `GET`, `POST /student/mathematics` | Learner | Read or choose the mathematics subject |
+| `GET`, `POST /student/mathematics` | Learner | Read the mathematics subject; independent learners can choose it |
 | `GET /mathematics/reconciliation` | School admin (own school), platform admin | Report; writes nothing |
+| `POST /mathematics/bulk` | Same | Record one subject for up to 200 learners |
 | `GET /mathematics/learners/:id/history`, `POST /mathematics/learners/:id` | Same | History; correct a selection with a reason |

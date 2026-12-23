@@ -2,39 +2,20 @@
 
 Compares this branch with `main` (`aeb6398`), using two builds, two copies of one synthetic database, an empty curriculum registry and no AI keys. No production data was used.
 
-- **API:** 18 learner profiles × 101 checks = 1,818. Identical: 1,557. Different: 261.
-- **Pages:** 301 learner pages opened on each build. Identical text, links and buttons: 237. Different: 64. Script errors: none on either.
+- **API:** 18 learner profiles × 101 checks = 1,818. Identical: 1,792. Different: 26.
+- **Pages:** 301 learner pages opened on each build. Identical text, links and buttons: 290. Different: 11. Script errors: none on either.
 
-| Profile | Lab, both versions | API checks changed (of 101) | Pages changed |
-| --- | --- | --- | --- |
-| Lower primary (school) | Play Lab | 1 | 0 of 17 |
-| Upper primary (school) | Explorer Lab | 1 | 0 of 17 |
-| Junior (school) | Junior Science Lab | 1 | 0 of 17 |
-| Junior Grade 9 (school) | Junior Science Lab | 1 | 0 of 17 |
-| Independent junior | Junior Science Lab | 1 | 0 of 17 |
-| Independent trial | None, by trial rule | 1 | 0 of 17 |
-| Independent senior STEM | Pure Sciences Lab | 22 | 6 of 17 |
-| Senior STEM, Pure Sciences | Pure Sciences Lab | 22 | 6 of 17 |
-| Senior STEM, Technical | Technical Lab | 22 | 6 of 17 |
-| Senior STEM, Applied Sciences | Applied Sciences Lab | 22 | 6 of 17 |
-| Senior Arts, Music | Music Studio | 20 | 5 of 27 |
-| Senior Arts, Visual | Design Canvas | 22 | 6 of 17 |
-| Senior Arts, Sports | Sports Lab | 20 | 5 of 19 |
-| Senior Social, Humanities | Humanities Lab | 22 | 6 of 17 |
-| Senior Social, Languages | Language Lab | 22 | 6 of 17 |
-| Senior CTS, Culinary | Virtual Kitchen | 22 | 6 of 17 |
-| Senior CTS, Trades | Skills Lab | 22 | 6 of 17 |
-| Senior STEM without electives | Pure Sciences Lab | 17 | API only |
+Every profile keeps the lab it had on `main`. The profiles cover school and independent learners from lower primary to Grade 12, all senior pathways, and a trial learner.
 
-## Every intentional difference
+## Every difference
 
 1. **All 18 profiles, one check.** `/platform/curriculum/overview` exists now, so a learner gets "forbidden" where `main` said "not found".
-2. **Senior learners with no recorded mathematics choice.** Every other difference is this one. `main` gave all seniors both Core and Essential Mathematics. They now keep Core and unlabelled "Mathematics"; unstarted Essential items are not listed until Essential is chosen or set by the school. It shows in My Assignments, mocks, coach, library, resources, skills and lab lists.
-3. **Senior My Assignments.** Adds the mathematics choice.
+2. **8 senior profiles, one check.** The content scope lists the same subjects in another order. That query has no sort order on either version.
+3. **11 senior My Assignments pages.** School learners read that their school has not recorded their Mathematics subject. Independent learners can choose it.
+
+Until a subject is recorded, seniors keep both Core and Essential Mathematics, as on `main`. Afterwards, new content for the other subject closes.
 
 Essential work a senior has already started or submitted, bought, enrolled in or saved stays available. Primary and junior mathematics is unchanged.
-
-**What this means on release day:** every current senior starts without a recorded choice. Those taking Essential Mathematics will miss new Essential work until they or their school choose it.
 
 ## Areas checked
 
@@ -45,7 +26,7 @@ Essential work a senior has already started or submitted, bought, enrolled in or
 | Saved music projects, sports progress, lab sessions | Same |
 | Submissions, mock attempts, enrolments, coach plans, timetable, reports | Same |
 | Career Compass, CSL, messages, support needs | Same |
-| Study Hub and Learning Coach | Same except Essential Mathematics |
+| Study Hub and Learning Coach | Same |
 | Trial restrictions, subscription and purchase checks | Same |
 | School isolation | Same; another school's records are still refused |
 | Registry empty | The setting used for all results above |

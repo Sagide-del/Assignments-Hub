@@ -1,0 +1,18 @@
+# Curriculum alignment
+
+Phase 2A, branch `feature/master-curriculum-database`. Not merged and not deployed.
+
+**The system can now align content with the curriculum, but it has no approved curriculum to align with.** Entering and approving outcomes is the next step.
+
+1. [Component inventory](1-component-inventory.md)
+2. [Data completeness](2-data-completeness.md)
+3. [Architecture](3-architecture.md)
+4. [Mapping matrix](4-mapping-matrix.md)
+5. [Grade 10 Music and Dance pilot](5-music-pilot.md)
+6. [Missing academic content](6-missing-content.md)
+7. [Missing technical capabilities](7-missing-capabilities.md)
+8. [AI generation](8-ai-generation.md)
+9. [Test results](9-test-results.md)
+10. [Sequence by subject](10-sequence.md)
+
+See also [senior Mathematics selection](../MATHEMATICS_SELECTION.md) and [release readiness](../CURRICULUM_RELEASE_READINESS.md).

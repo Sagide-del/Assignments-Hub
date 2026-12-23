@@ -31,10 +31,10 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 ### Mathematics
 
 - A Grade 10–12 learner has one recorded selection: `CORE_MATHEMATICS`, `ESSENTIAL_MATHEMATICS` or `PENDING_SELECTION`. No record means pending. The pathway is never used to guess it.
-- Pending and Core learners receive Core and unlabelled "Mathematics". Essential learners receive Essential and unlabelled "Mathematics".
+- Pending learners receive both subjects. A recorded choice gives that subject and unlabelled "Mathematics".
 - Work already started, bought or saved stays available after a change.
-- A STEM learner cannot be recorded as taking Essential.
-- A learner chooses on My Assignments. Once a school sets it, only the school or a platform administrator can change it. Corrections need a reason and are kept in `senior_mathematics_event`.
+- A STEM learner recorded as Essential is allowed and listed for checking.
+- Schools record it for their learners, one or many at a time; independent learners choose on My Assignments. See `MATHEMATICS_SELECTION.md`. Corrections need a reason and are kept in `senior_mathematics_event`.
 - Primary and junior mathematics is unchanged. No stored label was altered.
 
 ### Accounts
@@ -45,12 +45,13 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 
 ### Migrations
 
-All four are additive and alter no existing table's columns or rows:
+All five are additive. The fifth adds columns to a table created by the fourth; no table from `main` changes:
 
 1. `20261224010000_curriculum_source_staging`: 12 staging tables.
 2. `20261224020000_curriculum_review`: 2 review tables.
 3. `20261224030000_teacher_trainee_role`: one new role value.
 4. `20261224040000_curriculum_completion`: 8 tables for import runs, content links, resource types, trainee profiles, personal documents and mathematics selections.
+5. `20261224050000_curriculum_alignment`: alignment columns on content links.
 
 Rehearsed on synthetic data only; see `CURRICULUM_RELEASE_READINESS.md`.
 

@@ -30,7 +30,7 @@ Taken from the code on 2026-12-23, comparing this branch with `main` (`aeb6398`)
 
 Other old addresses still redirect: `/student/stem-labs`, `/student/my-future`, `/student/my-activities`, `/student/pathways`, `/student/study-hub`.
 
-Added: a Core or Essential Mathematics choice inside the existing subject box on My Assignments, shown to Grades 10–12 only. Work already started now stays listed there after a change of mathematics subject.
+Added: the recorded Mathematics subject inside the existing subject box on My Assignments, for Grades 10–12 only. Independent learners can choose it there. Work already started now stays listed there after a change of mathematics subject.
 
 ## Labs
 
