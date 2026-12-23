@@ -1,11 +1,12 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
 import { CurriculumEligibilityService } from "./eligibility.service";
+import { FeatureLinkService } from "./feature-link.service";
 import { CurriculumRegistryController } from "./registry.controller";
 import { CurriculumReviewService } from "./review.service";
 
 @Module({
   controllers: [CurriculumRegistryController],
-  providers: [CurriculumReviewService, CurriculumEligibilityService],
+  providers: [CurriculumReviewService, CurriculumEligibilityService, FeatureLinkService],
   exports: [CurriculumEligibilityService],
 })
 export class CurriculumRegistryModule implements NestModule {

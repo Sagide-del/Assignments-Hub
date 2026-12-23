@@ -16,6 +16,8 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 import { CmsModule } from './cms/cms.module';
+import { WorkspaceModule } from './workspace/workspace.module';
+import { TraineeGuard } from './common/guards/trainee.guard';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { SchoolsModule } from './schools/schools.module';
@@ -81,6 +83,7 @@ import { IndependentTrialGuard } from './common/guards/independent-trial.guard';
 
     PrismaModule,
     CurriculumRegistryModule,
+    WorkspaceModule,
     ReportBookModule,
     CareerModule,
     TeacherScopeModule,
@@ -181,6 +184,7 @@ import { IndependentTrialGuard } from './common/guards/independent-trial.guard';
       useClass: IndependentTrialGuard,
     },
     { provide: APP_GUARD, useClass: IndependentTeacherGuard },
+    { provide: APP_GUARD, useClass: TraineeGuard },
     { provide: APP_GUARD, useClass: StudentCurriculumGuard },
     { provide: APP_INTERCEPTOR, useClass: StudentCurriculumInterceptor },
   ],

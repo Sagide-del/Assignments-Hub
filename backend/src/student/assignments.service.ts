@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StudentScopeService } from "./student-scope.service";
+import { allowedAssignmentSubject } from "./assignment-subjects";
+import { historyScope } from "./student-scope.policy";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 @Injectable()
 export class StudentAssignmentsService {
@@ -11,7 +13,7 @@ export class StudentAssignmentsService {
   async findAll(actor: AuthenticatedUser) {
     const scope = await this.scopes.getStudentScope(actor.id, actor.schoolId);
     const [modules, learner] = await Promise.all([
-      this.scopes.modules(scope, "ASSIGNMENT"),
+      this.scopes.modules(historyScope(scope), "ASSIGNMENT"),
       this.scopes.prisma.user.findFirst({
         where: { id: actor.id, schoolId: actor.schoolId },
         select: { weakSubjects: true },
@@ -96,6 +98,10 @@ export class StudentAssignmentsService {
             : null,
         };
       })
+      .filter(
+        (m) =>
+          m.state !== "TO_START" || allowedAssignmentSubject(scope, m.subject),
+      )
       .sort(
         (left, right) =>
           Number(right.priority_focus) - Number(left.priority_focus) ||

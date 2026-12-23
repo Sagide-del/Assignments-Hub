@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative, sep } from "path";
 import { Prisma } from "@prisma/client";
 import { allowedAssignmentSubject, enrolledSubjects, validateElectives } from "../student/assignment-subjects";
-import { allowedSubject, contentMatches, markSubjectKey, StudentScope, subjectKey } from "../student/student-scope.policy";
+import { allowedSubject, contentMatches, historyScope, markSubjectKey, StudentScope, subjectKey } from "../student/student-scope.policy";
 
 const root = join(__dirname, "..");
 const files = (dir: string): string[] =>
@@ -18,43 +18,65 @@ describe("Curriculum registry isolation", () => {
     expect(users).toEqual([]);
   });
 
-  it("has no relationship to schools, users or learner records", () => {
+  it("reaches learner features only through the optional link table, which no learner code reads", () => {
     const models = Prisma.dmmf.datamodel.models.filter((m) => /^Curriculum(Import|Review)/.test(m.name));
-    expect(models).toHaveLength(14);
-    const names = new Set(models.map((m) => m.name));
+    expect(models).toHaveLength(15);
+    const names = new Set([...models.map((m) => m.name), "CurriculumFeatureLink"]);
     for (const m of models)
       for (const f of m.fields.filter((x) => x.kind === "object")) expect(names).toContain(f.type);
+    const readers = files(root).map((f) => relative(root, f).split(sep).join("/"))
+      .filter((f) => !f.startsWith("curriculum-registry/"))
+      .filter((f) => /curriculum_?feature_?link|outcomeLinks/i.test(readFileSync(join(root, f), "utf8")));
+    expect(readers).toEqual([]);
+  });
+
+  it("does not use curriculum resource types to decide access to any feature", () => {
+    const readers = files(root).map((f) => relative(root, f).split(sep).join("/"))
+      .filter((f) => /curriculum_?resource_?type/i.test(readFileSync(join(root, f), "utf8")));
+    expect(readers.sort()).toEqual(["curriculum-registry/registry.controller.ts", "workspace/workspace.service.ts"]);
   });
 });
 
 describe("Core and Essential Mathematics", () => {
-  const learner = (grade: number, pathway: string | null): StudentScope => ({
-    student_id: 1, school_id: 1, grade, pathway, track: null, stream: null, className: null,
+  const learner = (grade: number, pathway: string | null, mathematics?: StudentScope["mathematics"]): StudentScope => ({
+    student_id: 1, school_id: 1, grade, pathway, track: null, stream: null, className: null, mathematics,
     subjects: ["Mathematics", "English"],
-    assignment_subjects: enrolledSubjects(grade, ["Biology", "Physics", "Chemistry"], ["Mathematics", "English"]),
+    assignment_subjects: enrolledSubjects(grade, ["Biology", "Physics", "Chemistry"], ["Mathematics", "English"],
+      mathematics === "ANY" ? undefined : mathematics),
   });
-  const both = (s: StudentScope, subject: string) => [allowedSubject(s, subject), allowedAssignmentSubject(s, subject)];
+  const access = (s: StudentScope) => ["Mathematics", "Core Mathematics", "Essential Mathematics"].map((subject) => {
+    expect(allowedSubject(s, subject)).toBe(allowedAssignmentSubject(s, subject));
+    return allowedSubject(s, subject);
+  });
 
-  it("are different subjects", () => {
+  it("are different subjects, except in marks and progress", () => {
     expect(subjectKey("Core Mathematics")).toBe(subjectKey("Mathematics"));
     expect(subjectKey("Essential Maths")).toBe(subjectKey("Essential Mathematics"));
     expect(subjectKey("Essential Mathematics")).not.toBe(subjectKey("Core Mathematics"));
+    expect(markSubjectKey("Essential Mathematics")).toBe(markSubjectKey("Core Mathematics"));
   });
-  it("never gives Essential content to STEM learners or learners without a pathway", () => {
-    for (const pathway of ["STEM", null]) {
-      expect(both(learner(10, pathway), "Essential Mathematics")).toEqual([false, false]);
-      expect(both(learner(10, pathway), "Core Mathematics")).toEqual([true, true]);
+  it("follow the recorded selection and never the pathway", () => {
+    for (const pathway of ["STEM", "Social Sciences", "Arts & Sports Science", null]) {
+      expect(access(learner(10, pathway, "PENDING_SELECTION"))).toEqual([true, true, false]);
+      expect(access(learner(10, pathway, "CORE_MATHEMATICS"))).toEqual([true, true, false]);
+      expect(access(learner(10, pathway, "ESSENTIAL_MATHEMATICS"))).toEqual([true, false, true]);
     }
-    expect(contentMatches(learner(10, "STEM"), { grade: 10, subject: "Essential Mathematics" })).toBe(false);
+    expect(contentMatches(learner(11, null, "PENDING_SELECTION"), { grade: 11, subject: "Essential Mathematics" })).toBe(false);
   });
-  it("keeps existing Core access on other pathways, where the choice is not recorded", () => {
-    for (const subject of ["Core Mathematics", "Essential Mathematics"])
-      expect(both(learner(11, "Social Sciences"), subject)).toEqual([true, true]);
+  it("lists exactly one of the two", () => {
+    expect(learner(10, null, "PENDING_SELECTION").assignment_subjects).toContain("Core Mathematics");
+    const list = learner(10, null, "ESSENTIAL_MATHEMATICS").assignment_subjects!;
+    expect(list).toContain("Essential Mathematics");
+    expect(list).not.toContain("Core Mathematics");
   });
-  it("leaves primary and junior Mathematics unchanged", () => {
-    for (const grade of [4, 7, 9]) {
-      expect(both(learner(grade, null), "Mathematics")).toEqual([true, true]);
-      expect(both(learner(grade, null), "Essential Mathematics")).toEqual([false, false]);
+  it("never hides work the learner already owns", () => {
+    for (const m of ["PENDING_SELECTION", "CORE_MATHEMATICS", "ESSENTIAL_MATHEMATICS"] as const)
+      expect(access(historyScope(learner(12, "STEM", m)))).toEqual([true, true, true]);
+  });
+  it("leaves primary and junior Mathematics as it was", () => {
+    for (const grade of [1, 4, 7, 9]) {
+      expect(access(learner(grade, null))).toEqual([true, true, true]);
+      expect(historyScope(learner(grade, null)).mathematics).toBeUndefined();
     }
   });
   it("does not accept either form as an elective", () => {

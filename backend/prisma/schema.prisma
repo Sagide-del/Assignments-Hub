@@ -16,6 +16,7 @@ enum Role {
   SCHOOL_ADMIN
   TEACHER
   STUDENT
+  TEACHER_TRAINEE
 }
 
 enum PresenceDeviceType {
@@ -553,6 +554,10 @@ model User {
   presenceSessions                 UserPresenceSession[]
   // First blog touch captured at registration; historical rows remain unattributed.
   landing_source                   String?                      @db.VarChar(120)
+  traineeProfile                   TeacherTraineeProfile?
+  personalResources                PersonalResource[]
+  mathematicsSelection             SeniorMathematicsSelection?
+  mathematicsEvents                SeniorMathematicsEvent[]
 
   @@unique([id, schoolId])
   @@unique([schoolId, email])
@@ -638,7 +643,8 @@ model LessonContent {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
-  progress StudentLessonProgress[]
+  progress     StudentLessonProgress[]
+  outcomeLinks CurriculumFeatureLink[]
 
   @@unique([subject, topic, gradeLevel])
   @@index([gradeLevel, subject])
@@ -699,26 +705,27 @@ model SkillProvider {
 }
 
 model SkillCourse {
-  id                   Int                @id @default(autoincrement())
-  categoryId           Int                @map("category_id")
-  category             SkillCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  providerId           Int                @map("provider_id")
-  provider             SkillProvider      @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  id                   Int                     @id @default(autoincrement())
+  categoryId           Int                     @map("category_id")
+  category             SkillCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  providerId           Int                     @map("provider_id")
+  provider             SkillProvider           @relation(fields: [providerId], references: [id], onDelete: Restrict)
   title                String
-  shortDescription     String             @map("short_description")
-  fullDescription      String             @map("full_description")
-  durationWeeks        Int                @map("duration_weeks")
+  shortDescription     String                  @map("short_description")
+  fullDescription      String                  @map("full_description")
+  durationWeeks        Int                     @map("duration_weeks")
   level                SkillLevel
-  costKES              Int                @map("cost_kes")
-  certificateAvailable Boolean            @default(false) @map("certificate_available")
-  thumbnailUrl         String?            @map("thumbnail_url")
-  learningOutcomes     Json?              @map("learning_outcomes")
-  courseStructure      Json?              @map("course_structure")
-  status               SkillContentStatus @default(DRAFT)
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
+  costKES              Int                     @map("cost_kes")
+  certificateAvailable Boolean                 @default(false) @map("certificate_available")
+  thumbnailUrl         String?                 @map("thumbnail_url")
+  learningOutcomes     Json?                   @map("learning_outcomes")
+  courseStructure      Json?                   @map("course_structure")
+  status               SkillContentStatus      @default(DRAFT)
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
   enrollments          SkillEnrollment[]
   payments             SkillPayment[]
+  outcomeLinks         CurriculumFeatureLink[]
 
   @@index([categoryId, status])
   @@index([providerId])
@@ -781,22 +788,23 @@ model SkillPayment {
 }
 
 model MnemonicCard {
-  curriculumUnitId Int?     @map("curriculum_unit_id")
+  curriculumUnitId Int?                    @map("curriculum_unit_id")
   content          Json?
-  sourceDocumentId Int?     @map("source_document_id")
-  id               Int      @id @default(autoincrement())
+  sourceDocumentId Int?                    @map("source_document_id")
+  id               Int                     @id @default(autoincrement())
   title            String
   subject          String
   topic            String
   grade            String?
   description      String?
-  pdfUrl           String   @map("pdf_url")
-  fileName         String   @map("file_name")
-  fileSize         Int?     @map("file_size")
-  isPublished      Boolean  @default(false) @map("is_published")
-  displayOrder     Int      @default(0) @map("display_order")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  pdfUrl           String                  @map("pdf_url")
+  fileName         String                  @map("file_name")
+  fileSize         Int?                    @map("file_size")
+  isPublished      Boolean                 @default(false) @map("is_published")
+  displayOrder     Int                     @default(0) @map("display_order")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+  outcomeLinks     CurriculumFeatureLink[]
 
   @@index([isPublished, grade])
   @@index([subject, topic])
@@ -1136,6 +1144,7 @@ model Assignment {
   questionBankUsages         QuestionBankUsage[]
   deliveryConfig             AssignmentDeliveryConfig?
   studentVariants            StudentAssignmentVariant[]
+  outcomeLinks               CurriculumFeatureLink[]
 
   @@index([schoolId])
   @@index([createdById])
@@ -1598,6 +1607,7 @@ model Lab {
   steps                    LabStep[]
   reflectionPrompts        LabReflectionPrompt[]
   completionReportTemplate LabCompletionReportTemplate?
+  outcomeLinks             CurriculumFeatureLink[]
 
   @@index([categoryId])
   @@index([stemSubjectId])
@@ -1748,7 +1758,8 @@ model CslActivity {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  submissions CslSubmission[]
+  submissions  CslSubmission[]
+  outcomeLinks CurriculumFeatureLink[]
 
   @@index([grade])
   @@map("csl_activities")
@@ -2561,6 +2572,7 @@ model QuestionBank {
   updatedAt              DateTime                @updatedAt
   usages                 QuestionBankUsage[]
   learningCoachResponses LearningCoachResponse[]
+  outcomeLinks           CurriculumFeatureLink[]
 
   @@index([isGlobal, status, subject, grade])
   @@index([schoolId, status])
@@ -3006,6 +3018,7 @@ model MasterModule {
   distributions   ContentDistribution[]
   assignments     ModuleAssignment[]
   masteryProgress StudentMasteryProgress[]
+  outcomeLinks    CurriculumFeatureLink[]
 }
 
 model ModuleAssignment {
@@ -3324,8 +3337,8 @@ model Music_Studio_Project {
 }
 
 model Music_Song {
-  id                String          @id @default(uuid())
-  slug              String          @unique
+  id                String                  @id @default(uuid())
+  slug              String                  @unique
   title             String
   artist            String
   genre             String
@@ -3337,10 +3350,11 @@ model Music_Song {
   lyrics_json       Json?
   isukuti_pattern   Json?
   audio_url         String?
-  content_kind      String          @default("ORIGINAL")
+  content_kind      String                  @default("ORIGINAL")
   source_note       String
   reference_url     String?
   projects          Music_Project[]
+  outcomeLinks      CurriculumFeatureLink[]
 }
 
 model Music_Project {
@@ -3739,6 +3753,7 @@ model CurriculumImportSnapshot {
   documents           CurriculumImportDocument[]
   issues              CurriculumImportIssue[]
   reviews             CurriculumReview[]
+  runs                CurriculumImportRun[]
 
   @@map("curriculum_import_snapshot")
 }
@@ -3941,6 +3956,7 @@ model CurriculumReview {
   edition          CurriculumImportEdition?   @relation(fields: [fingerprint, edition_id], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   candidate        CurriculumImportCandidate? @relation(fields: [fingerprint, candidate_id], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   events           CurriculumReviewEvent[]
+  feature_links    CurriculumFeatureLink[]
 
   @@unique([fingerprint, course_id])
   @@unique([fingerprint, edition_id])
@@ -3966,4 +3982,172 @@ model CurriculumReviewEvent {
 
   @@index([review_id, id])
   @@map("curriculum_review_event")
+}
+
+/// One row per importer run, including repeat runs. Append-only.
+model CurriculumImportRun {
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fingerprint    String
+  package_sha256 String?
+  counts         Json
+  ran_at         DateTime                 @default(now()) @db.Timestamptz(6)
+  snapshot       CurriculumImportSnapshot @relation(fields: [fingerprint], references: [fingerprint], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([fingerprint, ran_at])
+  @@map("curriculum_import_run")
+}
+
+/// Optional: ties approved curriculum outcomes to content that already exists. Never read by learner access checks.
+model CurriculumFeatureLink {
+  id               Int              @id @default(autoincrement())
+  review_id        String
+  review           CurriculumReview @relation(fields: [review_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lab_id           Int?
+  lab              Lab?             @relation(fields: [lab_id], references: [id], onDelete: Cascade)
+  module_id        String?
+  module           MasterModule?    @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  assignment_id    Int?
+  assignment       Assignment?      @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  question_id      Int?
+  question         QuestionBank?    @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  skill_course_id  Int?
+  skill_course     SkillCourse?     @relation(fields: [skill_course_id], references: [id], onDelete: Cascade)
+  csl_activity_id  Int?
+  csl_activity     CslActivity?     @relation(fields: [csl_activity_id], references: [id], onDelete: Cascade)
+  music_song_id    String?
+  music_song       Music_Song?      @relation(fields: [music_song_id], references: [id], onDelete: Cascade)
+  mnemonic_card_id Int?
+  mnemonic_card    MnemonicCard?    @relation(fields: [mnemonic_card_id], references: [id], onDelete: Cascade)
+  lesson_id        String?
+  lesson           LessonContent?   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  created_by       Int
+  created_by_name  String
+  created_at       DateTime         @default(now())
+
+  @@unique([review_id, lab_id])
+  @@unique([review_id, module_id])
+  @@unique([review_id, assignment_id])
+  @@unique([review_id, question_id])
+  @@unique([review_id, skill_course_id])
+  @@unique([review_id, csl_activity_id])
+  @@unique([review_id, music_song_id])
+  @@unique([review_id, mnemonic_card_id])
+  @@unique([review_id, lesson_id])
+  @@index([lab_id])
+  @@index([module_id])
+  @@index([assignment_id])
+  @@index([question_id])
+  @@index([skill_course_id])
+  @@index([csl_activity_id])
+  @@index([music_song_id])
+  @@index([mnemonic_card_id])
+  @@index([lesson_id])
+  @@map("curriculum_feature_link")
+}
+
+enum WorkspaceProfile {
+  LS
+  LI
+  TS
+  TI
+  DT
+}
+
+/// Curriculum content types. This is not a list of application features and grants no access.
+model CurriculumResourceType {
+  code               String                          @id
+  label              String
+  category           String
+  curriculum_scope   String
+  sort_order         Int
+  teacher_only       Boolean                         @default(false)
+  status             String                          @default("PLANNED")
+  generation_enabled Boolean                         @default(false)
+  profiles           CurriculumResourceTypeProfile[]
+  personal           PersonalResource[]
+
+  @@unique([code, teacher_only])
+  @@map("curriculum_resource_type")
+}
+
+model CurriculumResourceTypeProfile {
+  type_code    String
+  teacher_only Boolean
+  profile      WorkspaceProfile
+  type         CurriculumResourceType @relation(fields: [type_code, teacher_only], references: [code, teacher_only], onDelete: Cascade)
+
+  @@id([type_code, profile])
+  @@index([profile])
+  @@map("curriculum_resource_type_profile")
+}
+
+model TeacherTraineeProfile {
+  user_id         Int       @id
+  phone           String
+  institution     String?
+  year_of_study   Int?
+  transitioned_at DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("teacher_trainee_profile")
+}
+
+/// Private working documents that stay with the person when their account type changes.
+model PersonalResource {
+  id         String                 @id @default(uuid())
+  owner_id   Int
+  type_code  String
+  title      String
+  body       String                 @db.Text
+  created_at DateTime               @default(now())
+  updated_at DateTime               @updatedAt
+  owner      User                   @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  type       CurriculumResourceType @relation(fields: [type_code], references: [code])
+
+  @@index([owner_id, updated_at])
+  @@map("personal_resource")
+}
+
+enum SeniorMathematics {
+  CORE_MATHEMATICS
+  ESSENTIAL_MATHEMATICS
+  PENDING_SELECTION
+}
+
+enum MathematicsSelectionSource {
+  LEARNER
+  SCHOOL_ADMIN
+  PLATFORM_ADMIN
+}
+
+/// No row means PENDING_SELECTION. Only rows set by an administrator are verified.
+model SeniorMathematicsSelection {
+  student_id Int                        @id
+  selection  SeniorMathematics
+  source     MathematicsSelectionSource
+  verified   Boolean                    @default(false)
+  version    Int                        @default(1)
+  created_at DateTime                   @default(now())
+  updated_at DateTime                   @updatedAt
+  student    User                       @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([selection])
+  @@map("senior_mathematics_selection")
+}
+
+model SeniorMathematicsEvent {
+  id             Int                        @id @default(autoincrement())
+  student_id     Int
+  from_selection SeniorMathematics
+  to_selection   SeniorMathematics
+  source         MathematicsSelectionSource
+  reason         String?
+  actor_id       Int
+  created_at     DateTime                   @default(now())
+  student        User                       @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([student_id, id])
+  @@map("senior_mathematics_event")
 }

@@ -9,6 +9,7 @@ import { StudentScopeService } from "./student-scope.service";
 import {
   allowedSubject,
   contentMatches,
+  historyScope,
   gradeNumber,
   labContent,
   skillContent,
@@ -67,7 +68,7 @@ export function scopeRoute(c: string, h: string): string | null {
     PracticeController: { subjects: "practiceCatalog", start: "assignmentPracticeStart" },
     LearningCoachController: {
       catalog: "coach",
-      plans: "coach",
+      plans: "coachPlans",
       start: "coachStart",
       answer: "coachAnswer",
     },
@@ -111,6 +112,12 @@ export class StudentCurriculumGuard implements CanActivate {
       if (a && !(await this.scopes.filterAssignments(scope, [a])).length)
         deny();
     };
+    // Records the learner already owns are not re-judged by a later mathematics choice.
+    const owned = historyScope(scope);
+    const assertOwned = async (value: any, isOwned: () => Promise<number>) => {
+      if (value && !contentMatches(scope, value))
+        if (!contentMatches(owned, value) || !(await isOwned())) deny();
+    };
     const numeric = Number(req.params.id);
     if (kind === "submission" && Number.isSafeInteger(numeric)) {
       const submission = await db.submission.findFirst({
@@ -151,11 +158,22 @@ export class StudentCurriculumGuard implements CanActivate {
           where: { id },
           include: { provider: { select: { name: true, verified: true } } },
         });
-        if (c) assert(skillContent(c, scope));
+        if (c)
+          await assertOwned(skillContent(c, scope), () =>
+            db.skillEnrollment.count({
+              where: { courseId: id, studentId: scope.student_id },
+            }),
+          );
       }
     }
     if (kind === "resource" && Number.isSafeInteger(numeric))
-      assert(await db.resourceListing.findUnique({ where: { id: numeric } }));
+      await assertOwned(
+        await db.resourceListing.findUnique({ where: { id: numeric } }),
+        () =>
+          db.resourcePurchase.count({
+            where: { resourceId: numeric, studentId: scope.student_id },
+          }),
+      );
     if (
       kind === "module" &&
       !(await this.scopes.moduleAllowed(scope, req.params.id))
@@ -180,7 +198,7 @@ export class StudentCurriculumGuard implements CanActivate {
           schoolId: scope.school_id,
         },
       });
-      if (m) {if(m.source === "PRACTICE") {if(!allowedAssignmentSubject(scope,m.subject) || gradeNumber((m.coverage as any)?.grade)!==scope.grade)deny();} else assert({ grade: (m.coverage as any)?.grade, subject: m.subject });}
+      if (m) {if(m.source === "PRACTICE") {if(!allowedAssignmentSubject(owned,m.subject) || gradeNumber((m.coverage as any)?.grade)!==scope.grade)deny();} else if(!contentMatches(owned,{ grade: (m.coverage as any)?.grade, subject: m.subject })) deny();}
     }
     if (kind === "assignmentPracticeStart" && !allowedAssignmentSubject(scope,req.body?.subject)) deny();
     if (kind === "coachStart" && !allowedSubject(scope, req.body?.subject))
@@ -194,7 +212,7 @@ export class StudentCurriculumGuard implements CanActivate {
         },
         include: { plan: true },
       });
-      if (s) assert(s.plan);
+      if (s && !contentMatches(owned, s.plan)) deny();
     }
     return true;
   }

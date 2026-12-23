@@ -43,6 +43,8 @@ class StagingImportIntegration(unittest.TestCase):
         result = self.sql("SELECT count(*) FROM curriculum_import_snapshot WHERE fingerprint='" + fingerprint + "'")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "1")
+        result = self.sql("SELECT count(*) >= 2, bool_and((counts->>'course')::int = 280) FROM curriculum_import_run WHERE fingerprint='" + fingerprint + "'")
+        self.assertEqual(result.stdout.strip(), "t|t", "each run is recorded with its counts")
         result = self.sql("SELECT count(*) FROM curriculum_import_course WHERE fingerprint='" + fingerprint + "'")
         self.assertEqual(result.stdout.strip(), "280")
         result = self.sql("SELECT count(*) FROM curriculum_import_candidate WHERE fingerprint='" + fingerprint + "'")

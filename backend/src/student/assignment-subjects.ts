@@ -1,5 +1,7 @@
 import {
-  essentialMathematicsAllowed,
+  mathematicsAllowed,
+  mathematicsForm,
+  MathematicsSelection,
   subjectKey,
   contentMatches,
   gradeNumber,
@@ -11,14 +13,21 @@ export const CORE_ASSIGNMENT_SUBJECTS = [
   "Core Mathematics",
   "Community Service Learning",
 ];
+export const coreSubjects = (mathematics?: MathematicsSelection) =>
+  CORE_ASSIGNMENT_SUBJECTS.map((s) =>
+    s === "Core Mathematics" && mathematics === "ESSENTIAL_MATHEMATICS"
+      ? "Essential Mathematics"
+      : s,
+  );
 export function enrolledSubjects(
   grade: number,
   electives: string[],
   junior: string[],
+  mathematics?: MathematicsSelection,
 ) {
   return grade >= 10
     ? electives.length
-      ? [...CORE_ASSIGNMENT_SUBJECTS, ...electives]
+      ? [...coreSubjects(mathematics), ...electives]
       : []
     : junior;
 }
@@ -27,8 +36,11 @@ export function allowedAssignmentSubject(
   subject: unknown,
 ) {
   const key = subjectKey(subject);
-  if (key === "essentialmathematics")
-    return essentialMathematicsAllowed(scope, subject);
+  if (mathematicsForm(subject))
+    return (
+      (scope.assignment_subjects ?? scope.subjects).some((s) => !!mathematicsForm(s)) &&
+      mathematicsAllowed(scope, subject)
+    );
   return (
     !!key &&
     (scope.assignment_subjects ?? scope.subjects).some(

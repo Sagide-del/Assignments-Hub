@@ -9,6 +9,8 @@ import { StudentLabsController } from "./labs.controller";
 import { SubjectEnrollmentService } from "./subject-enrollment.service";
 import { SubjectEnrollmentController } from "./subject-enrollment.controller";
 import { StudentAssignmentsService } from "./assignments.service";
+import { MathematicsController } from "./mathematics.controller";
+import { MathematicsService } from "./mathematics.service";
 import { ConfigModule } from "@nestjs/config";
 import { LibraryService } from "./library.service";
 import { LibraryPdfService } from "./library-pdf.service";
@@ -34,6 +36,7 @@ import {
     MusicStudioService,
     StudentLabsService,
     SubjectEnrollmentService,
+    MathematicsService,
     StudentAssignmentsService,
     StudentScopeService,
     RotationService,
@@ -47,6 +50,7 @@ import {
     MusicStudioController,
     StudentLabsController,
     SubjectEnrollmentController,
+    MathematicsController,
     StudentContentController,
     StudentLibraryController,
     RotationController,

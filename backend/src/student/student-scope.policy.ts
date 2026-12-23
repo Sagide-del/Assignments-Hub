@@ -84,25 +84,37 @@ export function subjectKey(v: unknown) {
     )[k] ?? k
   );
 }
-/** Mark books only: schools already pair either label with one maths teacher. */
+/** Marks and progress: a learner has one mathematics record, whichever label it carries. */
 export function markSubjectKey(v: unknown) {
   const k = subjectKey(v);
   return k === "essentialmathematics" ? "mathematics" : k;
 }
-/**
- * Essential Mathematics is a separate senior subject from Core Mathematics.
- * STEM learners take Core. A learner's own choice on the other pathways is not
- * recorded yet, so they may open either, but neither is ever relabelled.
- */
-export function essentialMathematicsAllowed(scope: StudentScope, subject: unknown) {
-  const pathway = pathwayKey(scope.pathway);
-  return (
-    subjectKey(subject) === "essentialmathematics" &&
-    scope.grade >= 10 &&
-    !!pathway &&
-    pathway !== "stem"
-  );
+export type MathematicsSelection =
+  | "CORE_MATHEMATICS"
+  | "ESSENTIAL_MATHEMATICS"
+  | "PENDING_SELECTION";
+/** Which label a mathematics subject carries. Plain "Mathematics" is ambiguous in senior records and stays so. */
+export function mathematicsForm(v: unknown): "CORE" | "ESSENTIAL" | "UNSPECIFIED" | null {
+  const s = subjectKey(v);
+  if (s === "essentialmathematics") return "ESSENTIAL";
+  if (s !== "mathematics") return null;
+  return key(v).startsWith("core") ? "CORE" : "UNSPECIFIED";
 }
+/**
+ * Senior learners take one mathematics subject, recorded per learner and never
+ * inferred from pathway. While the choice is pending they keep the Core access
+ * they already had and are not given Essential as well. Records that do not say
+ * which form they are stay visible to everyone. Primary and junior are unaffected.
+ */
+export function mathematicsAllowed(scope: StudentScope, subject: unknown) {
+  if (scope.grade < 10 || scope.mathematics === "ANY") return true;
+  const form = mathematicsForm(subject);
+  if (form === "ESSENTIAL") return scope.mathematics === "ESSENTIAL_MATHEMATICS";
+  return form !== "CORE" || scope.mathematics !== "ESSENTIAL_MATHEMATICS";
+}
+/** For work a learner already owns: a later mathematics choice never hides it. */
+export const historyScope = (scope: StudentScope): StudentScope =>
+  scope.grade >= 10 ? { ...scope, mathematics: "ANY" } : scope;
 export interface StudentScope {
   student_id: number;
   school_id: number;
@@ -114,6 +126,8 @@ export interface StudentScope {
   subjects: string[];
   assignment_subjects?: string[];
   elective_subjects?: string[];
+  /** Senior grades only. */
+  mathematics?: MathematicsSelection | "ANY";
 }
 export const SHARED_SUBJECTS = [
   "Mathematics",
@@ -124,8 +138,11 @@ export const SHARED_SUBJECTS = [
 ];
 export function allowedSubject(scope: StudentScope, subject: unknown) {
   const s = subjectKey(subject);
-  if (s === "essentialmathematics")
-    return essentialMathematicsAllowed(scope, subject);
+  if (mathematicsForm(subject))
+    return (
+      scope.subjects.some((x) => !!mathematicsForm(x)) &&
+      mathematicsAllowed(scope, subject)
+    );
   return (
     !!s &&
     (scope.subjects.some((x) => subjectKey(x) === s) ||

@@ -69,6 +69,8 @@ integration(
       userId = user.id;
       const config = new ConfigService({
         JWT_SECRET: "isolated-test-secret",
+        // Isolated test configuration only; the callback and API hosts below cannot resolve.
+        TUMA_ENABLED: "true",
         TUMA_ENV: "sandbox",
         TUMA_SANDBOX_CONFIRMED: "true",
         TUMA_API_BASE_URL: "https://sandbox.tuma.invalid",

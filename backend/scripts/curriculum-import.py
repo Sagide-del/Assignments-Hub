@@ -1,6 +1,7 @@
 """Import an inspected ZIP into local-only, unapproved PostgreSQL staging tables."""
 import argparse
 import base64
+import hashlib
 import importlib.util
 import json
 import sqlite3
@@ -36,7 +37,12 @@ def local_test_url(url):
             and parsed.path == "/curriculum_isolated_test" and not parsed.query and not parsed.fragment)
 
 
-def build_sql(data, fingerprint):
+# Confirmed independently against the original Curriculum.zip.
+VALIDATED_DATABASE_SHA256 = "6ec39270d34a3b9fb1fdda332a71a06ccaf628c3fe2d2bf529ba48e4881b09b8"
+VALIDATED_PACKAGE_SHA256 = "efb3e353392026d2a43f7cd544ee7c198c0972d6097f56953d0e490a47626e2d"
+
+
+def build_sql(data, fingerprint, package_sha256):
     db = sqlite3.connect(":memory:")
     try:
         db.deserialize(data)
@@ -62,6 +68,8 @@ def build_sql(data, fingerprint):
         for dest, count in expected.items():
             lines.append(f"DO $$ BEGIN IF (SELECT count(*) FROM curriculum_import_{dest} WHERE fingerprint = '{fingerprint}') <> {count} "
                          f"THEN RAISE EXCEPTION 'curriculum_import_{dest} does not match the source'; END IF; END $$;")
+        # Every run is recorded, including repeats that add no rows.
+        lines.append(f"INSERT INTO curriculum_import_run(fingerprint,package_sha256,counts) VALUES ('{fingerprint}','{package_sha256}','{json.dumps(expected)}');")
         lines.append("COMMIT;")
         return "\n".join(lines)
     finally:
@@ -74,11 +82,18 @@ def main():
     parser.add_argument("--apply-local", metavar="DATABASE_URL", help="Apply only to localhost/curriculum_isolated_test; omit for dry run")
     parser.add_argument("--write-sql", type=Path, metavar="FILE",
                         help="Write the import transaction to a new file for a separately authorised import; connects to nothing")
+    parser.add_argument("--require-validated", action="store_true",
+                        help="Refuse any file other than the independently validated Curriculum.zip")
     args = parser.parse_args()
     try:
         report = inventory.inspect_archive(args.archive)
         if report["discrepancies"]:
             raise ValueError("Archive failed baseline or integrity checks: " + "; ".join(report["discrepancies"]))
+        package_sha256 = hashlib.sha256(args.archive.read_bytes()).hexdigest()
+        validated = (report["database_sha256"], package_sha256) == (VALIDATED_DATABASE_SHA256, VALIDATED_PACKAGE_SHA256)
+        report.update(package_sha256=package_sha256, matches_validated_package=validated)
+        if args.require_validated and not validated:
+            raise ValueError("This is not the validated Curriculum.zip: its SHA-256 fingerprints differ")
         if args.apply_local and args.write_sql:
             raise ValueError("Choose either --apply-local or --write-sql")
         if not args.apply_local and not args.write_sql:
@@ -89,10 +104,9 @@ def main():
         with zipfile.ZipFile(args.archive) as archive:
             data = archive.read("AssignmentHub.sqlite")
         # Detect archive replacement between validation and use.
-        import hashlib
         if hashlib.sha256(data).hexdigest() != report["database_sha256"]:
             raise ValueError("Archive changed after validation")
-        sql = build_sql(data, report["database_sha256"])
+        sql = build_sql(data, report["database_sha256"], package_sha256)
         if args.write_sql:
             with open(args.write_sql, "x", encoding="utf-8", newline="\n") as output:  # never overwrites
                 output.write(sql + "\n")

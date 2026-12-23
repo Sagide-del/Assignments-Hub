@@ -1,6 +1,6 @@
 import { RecoveryService } from "../learning-coach/recovery.service";
 import { Optional } from "@nestjs/common";
-import { subjectKey } from "../student/student-scope.policy";
+import { markSubjectKey as subjectKey } from "../student/student-scope.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import {
   contentMatches,

@@ -414,7 +414,7 @@ export class AuthService {
 
     const identifier = identifierRaw.trim();
     const student = await this.prisma.user.findFirst({
-      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}] }, { OR: [
+      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}, {role:Role.TEACHER_TRAINEE}] }, { OR: [
         { admissionNumber: identifier.toUpperCase() },
         { email: identifier.toLowerCase() },
       ] } ] },
@@ -446,7 +446,7 @@ export class AuthService {
 
     const identifier = dto.identifier.trim();
     const student = await this.prisma.user.findFirst({
-      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}] }, { OR: [
+      where: { AND: [ { OR: [{schoolId: school?.id ?? -1, role: Role.STUDENT}, {role:Role.TEACHER, isIndependentTeacher:true}, {role:Role.TEACHER_TRAINEE}] }, { OR: [
         { admissionNumber: identifier.toUpperCase() },
         { email: identifier.toLowerCase() },
       ] } ] },

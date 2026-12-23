@@ -10,7 +10,7 @@ describe("Curriculum registry review endpoints", () => {
 
   it("bounds and validates review pagination before querying", async () => {
     const db = { $queryRaw: jest.fn().mockResolvedValue([]) };
-    const controller = new CurriculumRegistryController(db as any, {} as any, {} as any);
+    const controller = new CurriculumRegistryController(db as any, {} as any, {} as any, {} as any);
     await expect(controller.documents("2")).resolves.toEqual({ page: 2, pageSize: 50, items: [] });
     await expect(controller.issues("0")).rejects.toBeInstanceOf(BadRequestException);
     await expect(controller.documents("1; DROP TABLE users")).rejects.toBeInstanceOf(BadRequestException);

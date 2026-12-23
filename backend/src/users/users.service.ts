@@ -1,12 +1,11 @@
 import { SubjectEnrollmentService } from "../student/subject-enrollment.service";
 import { gradeNumber } from "../student/student-scope.policy";
 import { studentScope, assertStudentScope } from "../teacher-scope/scope";
-import {
+import { BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -227,6 +226,9 @@ export class UsersService {
   }
 
   private assertCanAssignRole(role: Role, actor: AuthenticatedUser) {
+    // Trainees own a private workspace and register themselves; a school never holds one.
+    if (role === Role.TEACHER_TRAINEE)
+      throw new BadRequestException('Teacher trainees create their own account');
     if (actor.role === Role.PLATFORM_ADMIN) return;
 
     if (actor.role === Role.SCHOOL_ADMIN) {

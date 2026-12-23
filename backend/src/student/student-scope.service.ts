@@ -12,6 +12,8 @@ import { ForbiddenException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   StudentScope,
+  historyScope,
+  mathematicsAllowed,
   key,
   gradeNumber,
   pathwayKey,
@@ -38,6 +40,7 @@ export class StudentScopeService {
       },
       include: {
         studentProfile: true,
+        mathematicsSelection: { select: { selection: true } },
         pathwaySelections: {
           where: { isActive: true },
           orderBy: { createdAt: "desc" },
@@ -110,7 +113,11 @@ export class StudentScopeService {
           : []),
       ]),
     ];
-    return {
+    const mathematics =
+      grade >= 10
+        ? (user.mathematicsSelection?.selection ?? "PENDING_SELECTION")
+        : undefined;
+    const scope: StudentScope = {
       student_id: user.id,
       school_id: user.schoolId,
       grade,
@@ -119,15 +126,40 @@ export class StudentScopeService {
       stream: user.studentProfile?.stream ?? null,
       className: user.studentProfile?.className ?? null,
       subjects,
+      mathematics,
       elective_subjects: grade >= 10 ? user.elective_subjects : [],
       assignment_subjects: enrolledSubjects(
         grade,
         user.elective_subjects ?? [],
         subjects,
+        mathematics,
       ),
     };
+    scope.subjects = subjects.filter((s) => mathematicsAllowed(scope, s));
+    return scope;
   }
-  async filterAssignments(scope: StudentScope, rows: any[]) {
+  /** New work follows the current enrolment; work the learner has already started stays theirs. */
+  async filterAssignments(scope: StudentScope, rows: any[]): Promise<any[]> {
+    const current = await this.matchingAssignments(scope, rows);
+    if (scope.grade < 10 || current.length === rows.length) return current;
+    const kept = new Set(current);
+    const earlier = await this.matchingAssignments(
+      historyScope(scope),
+      rows.filter((r) => !kept.has(r)),
+    );
+    if (!earlier.length) return current;
+    const own = await this.db.submission.findMany({
+      where: {
+        studentId: scope.student_id,
+        assignmentId: { in: earlier.map((a) => a.id) },
+      },
+      select: { assignmentId: true },
+    });
+    const started = new Set(own.map((s) => s.assignmentId));
+    earlier.filter((a) => started.has(a.id)).forEach((a) => kept.add(a));
+    return rows.filter((r) => kept.has(r));
+  }
+  private async matchingAssignments(scope: StudentScope, rows: any[]) {
     const ids = [
       ...new Set(
         rows

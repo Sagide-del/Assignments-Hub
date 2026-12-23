@@ -5,7 +5,7 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { Role } from "../common/enums/role.enum";
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
-import { subjectKey, key } from "../student/student-scope.policy";
+import { historyScope, markSubjectKey as subjectKey, mathematicsForm, key } from "../student/student-scope.policy";
 
 export type LearningSignal = {
   subject: string;
@@ -56,7 +56,9 @@ export class RecoveryService {
   ) {}
   async load(actor: AuthenticatedUser) {
     if (actor.role !== Role.STUDENT) throw new ForbiddenException();
-    const scope = await this.scopes.getStudentScope(actor.id, actor.schoolId);
+    const current = await this.scopes.getStudentScope(actor.id, actor.schoolId);
+    // Earlier results count towards progress whichever mathematics label they carry.
+    const scope = historyScope(current);
     const owned = { studentId: actor.id, schoolId: actor.schoolId };
     const [
       report,
@@ -325,7 +327,10 @@ export class RecoveryService {
       ...new Map(subjects.map((s) => [subjectKey(s), s])).values(),
     ];
     const now = new Date();
+    // Progress may come from either label, but the row is named for a subject the learner can open.
+    const mathematics = (current.assignment_subjects ?? current.subjects).find((s) => mathematicsForm(s));
     const queue = unique
+      .map((s) => (mathematics && !allowedAssignmentSubject(current, s) ? mathematics : s))
       .map((subject) => {
         const sk = subjectKey(subject),
           subjectSignals = signals.filter((s) => subjectKey(s.subject) === sk),
@@ -343,10 +348,10 @@ export class RecoveryService {
               ...subjectSignals.filter((s) => s.topic).map((s) => s.topic!),
               ...ps.map((p) => p.topic),
               ...bank
-                .filter((b) => subjectKey(b.subject) === sk)
+                .filter((b) => subjectKey(b.subject) === sk && allowedAssignmentSubject(current, b.subject))
                 .map((b) => b.topic),
               ...modules
-                .filter((m) => subjectKey(m.subject) === sk)
+                .filter((m) => subjectKey(m.subject) === sk && allowedAssignmentSubject(current, m.subject))
                 .map((m) => m.topic),
             ].map((t) => [key(t), t]),
           ).values(),
@@ -384,7 +389,7 @@ export class RecoveryService {
             resources: modules
               .filter(
                 (m) =>
-                  subjectKey(m.subject) === sk && key(m.topic) === key(topic),
+                  subjectKey(m.subject) === sk && allowedAssignmentSubject(current, m.subject) && key(m.topic) === key(topic),
               )
               .slice(0, 3)
               .map((m) => ({

@@ -16,6 +16,7 @@ export class IndependentTeacherGuard implements CanActivate {
     // Prefixes below still run their existing owner and subscription checks.
     if (
       /^\/auth\/(me|logout|refresh)$/.test(path) ||
+      /^\/workspace(\/|$)/.test(path) ||
       /^\/teacher\/(productivity|timetable|sow|tpad|subscription|lesson-plan|lesson-note|records)(\/|$)/.test(
         path,
       )

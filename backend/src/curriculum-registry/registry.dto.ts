@@ -6,6 +6,10 @@ import {
 export const REVIEW_ENTITIES = ["COURSE", "EDITION", "CANDIDATE"] as const;
 export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
 export const REVIEW_ACTIONS = ["APPROVE", "REJECT", "CORRECT", "WITHDRAW", "REOPEN"] as const;
+export const GAP_KINDS = [
+  "COURSE_WITHOUT_SOURCE", "COURSE_WITHOUT_CANDIDATES", "EDITION_INCOMPLETE", "PAGE_COUNT_MISMATCH", "SHARED_DOCUMENT",
+  "DOCUMENT_NOT_LISTED",
+] as const;
 export type ReviewEntity = (typeof REVIEW_ENTITIES)[number];
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 export type ReviewAction = (typeof REVIEW_ACTIONS)[number];
@@ -33,6 +37,21 @@ export class RegistryQueryDto {
   @IsOptional() @IsString() @MaxLength(300) course?: string;
   @IsOptional() @IsString() @MaxLength(300) edition?: string;
   @IsOptional() @IsIn(REVIEW_STATUSES) status?: ReviewStatus;
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsIn(["school", "teacher-education"]) area?: "school" | "teacher-education";
+  @IsOptional() @IsIn(GAP_KINDS) kind?: (typeof GAP_KINDS)[number];
+}
+
+/** Existing content an approved outcome may point to. Learner-owned work is deliberately absent. */
+export const LINK_TARGETS = [
+  "lab", "module", "assignment", "question", "skill_course", "csl_activity", "music_song", "mnemonic_card", "lesson",
+] as const;
+export type LinkTarget = (typeof LINK_TARGETS)[number];
+export class FeatureLinkDto {
+  @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
+  @IsString() @IsNotEmpty() @MaxLength(300) candidate!: string;
+  @IsIn(LINK_TARGETS) target!: LinkTarget;
+  @IsString() @IsNotEmpty() @MaxLength(100) target_id!: string;
 }
 
 export class EligibleQueryDto {

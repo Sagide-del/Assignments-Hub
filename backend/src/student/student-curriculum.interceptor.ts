@@ -10,6 +10,7 @@ import { StudentScopeService } from "./student-scope.service";
 import {
   allowedSubject,
   contentMatches,
+  historyScope,
   labContent,
   skillContent,
   StudentScope,
@@ -30,6 +31,7 @@ export class StudentCurriculumInterceptor implements NestInterceptor {
       .pipe(mergeMap((data) => from(this.filter(data, info.kind, info.scope))));
   }
   async filter(data: any, kind: string, s: StudentScope) {
+    const owned = historyScope(s);
     if (kind === "practiceCatalog" && data && !Array.isArray(data))
       return {
         ...data,
@@ -37,10 +39,10 @@ export class StudentCurriculumInterceptor implements NestInterceptor {
           allowedAssignmentSubject(s, x.subject),
         ),
         active: (data.active ?? []).filter((x: any) =>
-          assignmentMatches(s, { subject: x.subject, grade: x.coverage?.grade }),
+          assignmentMatches(owned, { subject: x.subject, grade: x.coverage?.grade }),
         ),
         completed: (data.completed ?? []).filter((x: any) =>
-          assignmentMatches(s, { subject: x.subject, grade: x.coverage?.grade }),
+          assignmentMatches(owned, { subject: x.subject, grade: x.coverage?.grade }),
         ),
       };
     if (!Array.isArray(data)) return data;
@@ -67,17 +69,19 @@ export class StudentCurriculumInterceptor implements NestInterceptor {
       case "skills":
         return data.filter((x) => match(skillContent(x, s)));
       case "enrollments":
-        return data.filter((x) => x.course && match(skillContent(x.course, s)));
+        return data.filter((x) => x.course && contentMatches(owned, skillContent(x.course, s)));
       case "purchases":
-        return data.filter((x) => x.resource && match(x.resource));
+        return data.filter((x) => x.resource && contentMatches(owned, x.resource));
       case "mockSubjects":
       case "coach":
         return data.filter(
           (x) => allowedSubject(s, x.subject) && (!x.grade || match(x)),
         );
+      case "coachPlans":
+        return data.filter((x) => contentMatches(owned, x));
       case "mocks":
         return data.filter((x) =>
-          match({ subject: x.subject, grade: x.coverage?.grade }),
+          contentMatches(owned, { subject: x.subject, grade: x.coverage?.grade }),
         );
       case "modules": {
         const rows = await this.scopes.prisma.masterModule.findMany({
@@ -95,7 +99,7 @@ export class StudentCurriculumInterceptor implements NestInterceptor {
         return data.filter((x) => allowed.has(x.id));
       }
       case "labSessions": {
-        const { labs } = await this.scopes.available(s),
+        const { labs } = await this.scopes.available(owned),
           keys = new Set(labs.map((x) => x.key));
         return data.filter((x) => keys.has(x.labKey));
       }

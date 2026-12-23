@@ -19,8 +19,10 @@ export class StudentContentController {
   ) {
     const s = await this.scopes.getStudentScope(actor.id, actor.schoolId),
       available = await this.scopes.available(s);
+    // The mathematics choice has its own endpoint, so this response keeps its shape.
+    const { mathematics: _omit, ...current } = s;
     return {
-      ...s,
+      ...current,
       availability: {
         labs: available.labs.length,
         skills: available.skills.length,

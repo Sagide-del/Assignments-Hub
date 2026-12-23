@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, HttpCode, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -8,7 +8,10 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { CurriculumEligibilityService } from "./eligibility.service";
-import { EligibleQueryDto, RegistryQueryDto, ReviewDecisionDto, ReviewTargetDto } from "./registry.dto";
+import { FeatureLinkService } from "./feature-link.service";
+import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
+import { validateRun } from "./import-baseline";
+import { EligibleQueryDto, FeatureLinkDto, RegistryQueryDto, ReviewDecisionDto, ReviewTargetDto } from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
 
 function pageNumber(value: string | undefined): number {
@@ -24,6 +27,17 @@ const eq = (column: string, value: string | undefined) =>
   value === undefined || value === "" ? null : Prisma.sql`${Prisma.raw(column)} = ${value}`;
 const statusIs = (value: string | undefined) =>
   value ? Prisma.sql`coalesce(r.status::text, 'PENDING') = ${value}` : null;
+const area = (column: string, value: RegistryQueryDto["area"]) =>
+  value === undefined ? null
+    : value === "teacher-education" ? Prisma.sql`${Prisma.raw(column)} = ${TEACHER_EDUCATION_LEVEL}`
+      : Prisma.sql`${Prisma.raw(column)} <> ${TEACHER_EDUCATION_LEVEL}`;
+/** Plain text search: position() treats % and _ as ordinary characters. */
+const has = (value: string | undefined, ...columns: string[]) => {
+  const term = value?.trim();
+  return term
+    ? Prisma.sql`(${Prisma.join(columns.map((c) => Prisma.sql`position(lower(${term}) IN lower(coalesce(${Prisma.raw(c)}, ''))) > 0`), " OR ")})`
+    : null;
+};
 const all = (...parts: (Prisma.Sql | null)[]) =>
   Prisma.join([Prisma.sql`TRUE`, ...parts.filter((p): p is Prisma.Sql => p !== null)], " AND ");
 const REVIEW = Prisma.sql`coalesce(r.status::text, 'PENDING') AS status, coalesce(r.version, 0) AS version,
@@ -37,6 +51,7 @@ export class CurriculumRegistryController {
     private readonly db: PrismaService,
     private readonly reviews: CurriculumReviewService,
     private readonly eligibility: CurriculumEligibilityService,
+    private readonly links: FeatureLinkService,
   ) {}
 
   @Get("overview")
@@ -115,7 +130,8 @@ export class CurriculumRegistryController {
       JOIN curriculum_import_subject s ON s.fingerprint = c.fingerprint AND s.id = c.subject
       JOIN curriculum_import_level l ON l.fingerprint = c.fingerprint AND l.code = c.level
       LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.course_id = c.id
-      WHERE ${all(eq("c.fingerprint", q.fingerprint), eq("c.level", q.level), eq("c.subject", q.subject), statusIs(q.status))}
+      WHERE ${all(eq("c.fingerprint", q.fingerprint), eq("c.level", q.level), eq("c.subject", q.subject), statusIs(q.status),
+        area("c.level", q.area), has(q.search, "s.label", "c.id"))}
       ORDER BY c.fingerprint, l.sort_order, s.label, c.id`);
   }
 
@@ -130,7 +146,7 @@ export class CurriculumRegistryController {
       FROM curriculum_import_edition e
       JOIN curriculum_import_document d ON d.fingerprint = e.fingerprint AND d.id = e.document
       LEFT JOIN curriculum_review r ON r.fingerprint = e.fingerprint AND r.edition_id = e.id
-      WHERE ${all(eq("e.fingerprint", q.fingerprint), eq("e.id", q.edition), statusIs(q.status))}
+      WHERE ${all(eq("e.fingerprint", q.fingerprint), eq("e.id", q.edition), statusIs(q.status), has(q.search, "e.drive_title", "e.id"))}
       ORDER BY e.fingerprint, e.id`);
   }
 
@@ -147,7 +163,8 @@ export class CurriculumRegistryController {
       JOIN curriculum_import_document d ON d.fingerprint = e.fingerprint AND d.id = e.document
       LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
       WHERE ${all(eq("c.fingerprint", q.fingerprint), eq("k.level", q.level), eq("k.subject", q.subject),
-        eq("c.course", q.course), eq("c.edition", q.edition), statusIs(q.status))}
+        eq("c.course", q.course), eq("c.edition", q.edition), statusIs(q.status),
+        area("k.level", q.area), has(q.search, "s.label", "c.action_hint", "c.id"))}
       ORDER BY c.fingerprint, c.course, c.page_no, c.ordinal, c.id`);
   }
 
@@ -182,7 +199,84 @@ export class CurriculumRegistryController {
         UNION ALL
         SELECT d.fingerprint, 'DOCUMENT_NOT_LISTED', d.id, d.preview_url FROM curriculum_import_document d
         WHERE NOT EXISTS (SELECT 1 FROM curriculum_import_listing x WHERE x.fingerprint = d.fingerprint AND x.document = d.id)
-      ) g WHERE ${all(eq("g.fingerprint", q.fingerprint))} ORDER BY g.kind, g.fingerprint, g.label, g.id`);
+      ) g WHERE ${all(eq("g.fingerprint", q.fingerprint), eq("g.kind", q.kind), has(q.search, "g.label", "g.id"))} ORDER BY g.kind, g.fingerprint, g.label, g.id`);
+  }
+
+  /** Review progress per grade and subject. Teacher-education areas use area=teacher-education. */
+  @Get("coverage/subjects")
+  @Header("Cache-Control", "private, no-store")
+  subjectCoverage(@Query() q: RegistryQueryDto) {
+    return this.list(q, Prisma.sql`
+      SELECT c.fingerprint, c.id, c.level, l.stage, s.label AS subject, coalesce(r.status::text, 'PENDING') AS status,
+        (SELECT count(*)::integer FROM curriculum_import_source_range x WHERE x.fingerprint = c.fingerprint AND x.course = c.id) AS sources,
+        k.candidates, k.approved, k.rejected, k.candidates - k.approved - k.rejected AS unverified
+      FROM curriculum_import_course c
+      JOIN curriculum_import_subject s ON s.fingerprint = c.fingerprint AND s.id = c.subject
+      JOIN curriculum_import_level l ON l.fingerprint = c.fingerprint AND l.code = c.level
+      LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.course_id = c.id
+      CROSS JOIN LATERAL (SELECT count(*)::integer AS candidates,
+          count(*) FILTER (WHERE kr.status = 'APPROVED')::integer AS approved,
+          count(*) FILTER (WHERE kr.status = 'REJECTED')::integer AS rejected
+        FROM curriculum_import_candidate x
+        LEFT JOIN curriculum_review kr ON kr.fingerprint = x.fingerprint AND kr.candidate_id = x.id
+        WHERE x.fingerprint = c.fingerprint AND x.course = c.id) k
+      WHERE ${all(eq("c.fingerprint", q.fingerprint), eq("c.level", q.level), eq("c.subject", q.subject), statusIs(q.status),
+        area("c.level", q.area), has(q.search, "s.label"))}
+      ORDER BY c.fingerprint, l.sort_order, s.label, c.id`);
+  }
+
+  /**
+   * Content types, who they are for, and the courses in their part of the
+   * curriculum. "ready" counts courses with an approved outcome; it publishes nothing.
+   */
+  @Get("resource-types")
+  @Header("Cache-Control", "private, no-store")
+  resourceTypes() {
+    return this.db.$queryRaw`
+      WITH latest AS (SELECT fingerprint FROM curriculum_import_snapshot ORDER BY imported_at DESC LIMIT 1),
+      course AS (
+        SELECT c.id, c.level = ${TEACHER_EDUCATION_LEVEL} AS training,
+          EXISTS (SELECT 1 FROM curriculum_import_practice_link p WHERE p.fingerprint = c.fingerprint AND p.school_course = c.id) AS practised,
+          EXISTS (SELECT 1 FROM curriculum_import_candidate k JOIN curriculum_review r
+            ON r.fingerprint = k.fingerprint AND r.candidate_id = k.id AND r.status = 'APPROVED'
+            WHERE k.fingerprint = c.fingerprint AND k.course = c.id) AS ready
+        FROM curriculum_import_course c JOIN latest USING (fingerprint)),
+      scope AS (
+        SELECT 'SCHOOL' AS name, count(*) FILTER (WHERE NOT training)::integer AS courses,
+          count(*) FILTER (WHERE NOT training AND ready)::integer AS ready FROM course
+        UNION ALL SELECT 'TEACHER_EDUCATION', count(*) FILTER (WHERE training)::integer, count(*) FILTER (WHERE training AND ready)::integer FROM course
+        UNION ALL SELECT 'TEACHING_PRACTICE', count(*) FILTER (WHERE practised)::integer, count(*) FILTER (WHERE practised AND ready)::integer FROM course)
+      SELECT t.code, t.label, t.category, t.curriculum_scope, t.teacher_only, t.status, t.generation_enabled,
+        coalesce(s.courses, 0) AS courses, coalesce(s.ready, 0) AS ready,
+        ARRAY(SELECT p.profile::text FROM curriculum_resource_type_profile p WHERE p.type_code = t.code ORDER BY p.profile) AS profiles
+      FROM curriculum_resource_type t LEFT JOIN scope s ON s.name = t.curriculum_scope ORDER BY t.sort_order`;
+  }
+
+  @Get("import-runs")
+  @Header("Cache-Control", "private, no-store")
+  async importRuns(@Query() q: RegistryQueryDto) {
+    const result = await this.list(q, Prisma.sql`
+      SELECT id, fingerprint, package_sha256, counts, ran_at FROM curriculum_import_run
+      WHERE ${all(eq("fingerprint", q.fingerprint))} ORDER BY ran_at DESC, id`);
+    return { ...result, items: (result.items as Parameters<typeof validateRun>[0][]).map((r) => ({ ...r, validation: validateRun(r) })) };
+  }
+
+  @Get("feature-links")
+  @Header("Cache-Control", "private, no-store")
+  featureLinks(@Query() q: RegistryQueryDto) {
+    return this.links.list(q.page);
+  }
+
+  @Post("feature-links")
+  @Header("Cache-Control", "private, no-store")
+  addFeatureLink(@Body() dto: FeatureLinkDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.links.add(dto, actor);
+  }
+
+  @Delete("feature-links/:id")
+  @Header("Cache-Control", "private, no-store")
+  removeFeatureLink(@Param("id", ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
+    return this.links.remove(id, actor);
   }
 
   @Get("history")

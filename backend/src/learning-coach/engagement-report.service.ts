@@ -1,4 +1,4 @@
-import { subjectKey } from "../student/student-scope.policy";
+import { markSubjectKey as subjectKey } from "../student/student-scope.policy";
 import { recallRecords } from "../study-hub/recall-history";
 import {
   BadRequestException,

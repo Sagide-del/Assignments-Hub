@@ -13,7 +13,7 @@ import { PrismaService } from "../prisma/prisma.service";
 
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
-import { subjectKey, key } from "../student/student-scope.policy";
+import { subjectKey, markSubjectKey, key } from "../student/student-scope.policy";
 import { RecoveryService } from "./recovery.service";
 import { offlineLesson, offlineTopics } from "./lesson-fallbacks";
 
@@ -93,9 +93,9 @@ export class LessonService {
         select: { weakSubjects: true },
       }),
     ]);
-    const weak = new Set((user?.weakSubjects ?? []).map(subjectKey));
+    const weak = new Set((user?.weakSubjects ?? []).map(markSubjectKey));
     const priorities = new Map(
-      recovery.queue.map((row) => [subjectKey(row.subject), row.priority]),
+      recovery.queue.map((row) => [markSubjectKey(row.subject), row.priority]),
     );
     const rows = [
       ...recovery.queue.flatMap((row) =>
@@ -106,6 +106,8 @@ export class LessonService {
       ),
       ...offlineTopics(scope.grade),
     ];
+    // Core and Essential Mathematics are separate subjects only from Grade 10.
+    const same = scope.grade >= 10 ? subjectKey : markSubjectKey;
     const unique = new Map<
       string,
       { subject: string; topic: string; priority: boolean }
@@ -119,22 +121,22 @@ export class LessonService {
         continue;
       const canonicalSubject = (
         scope.assignment_subjects ?? scope.subjects
-      ).find((s) => subjectKey(s) === subjectKey(row.subject))!;
+      ).find((s) => same(s) === same(row.subject)) ?? row.subject;
       const k = subjectKey(canonicalSubject) + ":" + key(row.topic);
       if (!unique.has(k))
         unique.set(k, {
           subject: canonicalSubject,
           topic: row.topic.trim(),
-          priority: priorities.has(subjectKey(row.subject))
-            ? priorities.get(subjectKey(row.subject))! > 0
-            : weak.has(subjectKey(row.subject)),
+          priority: priorities.has(markSubjectKey(row.subject))
+            ? priorities.get(markSubjectKey(row.subject))! > 0
+            : weak.has(markSubjectKey(row.subject)),
         });
     }
     return [...unique.values()].sort(
       (a, b) =>
         Number(b.priority) - Number(a.priority) ||
-        (priorities.get(subjectKey(b.subject)) ?? 0) -
-          (priorities.get(subjectKey(a.subject)) ?? 0),
+        (priorities.get(markSubjectKey(b.subject)) ?? 0) -
+          (priorities.get(markSubjectKey(a.subject)) ?? 0),
     );
   }
 

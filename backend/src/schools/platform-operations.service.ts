@@ -137,7 +137,9 @@ export class PlatformOperationsService {
               admissionNumber: u.admissionNumber,
               role: u.role,
               isActive: u.isActive,
-              accountType: u.isIndependentTeacher
+              accountType: u.role === "TEACHER_TRAINEE"
+                ? "Teacher trainee"
+                : u.isIndependentTeacher
                 ? "Personal teacher"
                 : independent
                   ? "Independent learner"
