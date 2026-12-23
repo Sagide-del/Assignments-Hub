@@ -1,5 +1,21 @@
-import { Module } from "@nestjs/common";
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { CurriculumEligibilityService } from "./eligibility.service";
 import { CurriculumRegistryController } from "./registry.controller";
+import { CurriculumReviewService } from "./review.service";
 
-@Module({ controllers: [CurriculumRegistryController] })
-export class CurriculumRegistryModule {}
+@Module({
+  controllers: [CurriculumRegistryController],
+  providers: [CurriculumReviewService, CurriculumEligibilityService],
+  exports: [CurriculumEligibilityService],
+})
+export class CurriculumRegistryModule implements NestModule {
+  // Runs before the guards, so refused (401/403) responses are not cached either.
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+        res.setHeader("Cache-Control", "private, no-store");
+        next();
+      })
+      .forRoutes(CurriculumRegistryController);
+  }
+}

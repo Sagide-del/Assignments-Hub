@@ -1,0 +1,42 @@
+import { Type } from "class-transformer";
+import {
+  IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min,
+} from "class-validator";
+
+export const REVIEW_ENTITIES = ["COURSE", "EDITION", "CANDIDATE"] as const;
+export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
+export const REVIEW_ACTIONS = ["APPROVE", "REJECT", "CORRECT", "WITHDRAW", "REOPEN"] as const;
+export type ReviewEntity = (typeof REVIEW_ENTITIES)[number];
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+export type ReviewAction = (typeof REVIEW_ACTIONS)[number];
+
+export class ReviewTargetDto {
+  @IsIn(REVIEW_ENTITIES) type!: ReviewEntity;
+  @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
+  @IsString() @IsNotEmpty() @MaxLength(300) id!: string;
+}
+
+export class ReviewDecisionDto extends ReviewTargetDto {
+  @IsIn(REVIEW_ACTIONS) action!: ReviewAction;
+  /** Version the administrator was looking at; 0 when never reviewed. */
+  @IsInt() @Min(0) expectedVersion!: number;
+  @IsOptional() @IsString() @MaxLength(2000) reason?: string;
+  @IsOptional() @IsObject() corrections?: Record<string, unknown>;
+  @IsOptional() @IsBoolean() rightsConfirmed?: boolean;
+}
+
+export class RegistryQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
+  @IsOptional() @IsString() @MaxLength(64) fingerprint?: string;
+  @IsOptional() @IsString() @MaxLength(50) level?: string;
+  @IsOptional() @IsString() @MaxLength(300) subject?: string;
+  @IsOptional() @IsString() @MaxLength(300) course?: string;
+  @IsOptional() @IsString() @MaxLength(300) edition?: string;
+  @IsOptional() @IsIn(REVIEW_STATUSES) status?: ReviewStatus;
+}
+
+export class EligibleQueryDto {
+  @IsIn(["SCHOOL", "TEACHER_EDUCATION"]) audience!: "SCHOOL" | "TEACHER_EDUCATION";
+  @IsString() @IsNotEmpty() @MaxLength(50) level!: string;
+  @IsString() @IsNotEmpty() @MaxLength(300) subject!: string;
+}
