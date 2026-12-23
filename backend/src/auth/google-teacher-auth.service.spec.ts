@@ -6,7 +6,7 @@ const registration = { phone: '+254712345678', teaching_subjects: [{ grade: 7, s
 const googleTicket = (overrides: Record<string, unknown> = {}) => ({
   getPayload: () => ({
     sub: 'google-subject-123', email: 'teacher@example.com', email_verified: true,
-    issuer: 'https://accounts.google.com', name: 'Google Teacher', ...overrides,
+    iss: 'https://accounts.google.com', name: 'Google Teacher', ...overrides,
   }),
 });
 
