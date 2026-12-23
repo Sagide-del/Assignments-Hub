@@ -107,11 +107,6 @@ export default function IndependentTeacherRegister() {
       <p className="text-sm text-slate-600">
         Plan and prepare independently. Your school does not need an account.
       </p>
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <p className="text-sm font-semibold text-slate-800">Continue with Google</p>
-        <p className="text-xs leading-5 text-slate-500">Google supplies your verified name and email. Add your phone number below to create your private teaching workspace. Teaching grades and subjects can be added later.</p>
-        <GoogleSignInButton disabled={busy} onCredential={(credential) => signUpWithGoogle(credential)} />
-      </div>
       <fieldset disabled={busy || created} className="space-y-4 disabled:opacity-70">
         <label className="block text-sm font-medium">
           Phone number
@@ -123,6 +118,11 @@ export default function IndependentTeacherRegister() {
           <input className={input} maxLength={150} value={form.school_name} onChange={(e) => setForm({ ...form, school_name: e.target.value })} />
         </label>
       </fieldset>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <p className="text-sm font-semibold text-slate-800">Continue with Google</p>
+        <p className="text-xs leading-5 text-slate-500">After adding your phone number above, continue with Google. Google supplies your verified name and email; teaching grades and subjects can be added later.</p>
+        <GoogleSignInButton disabled={busy} onCredential={(credential) => signUpWithGoogle(credential)} />
+      </div>
       <div className="border-t border-slate-200 pt-4">
         <button type="button" className="text-sm font-semibold text-[#203e30] underline underline-offset-4" onClick={() => setShowPasswordRegistration(!showPasswordRegistration)}>
           {showPasswordRegistration ? "Hide email and password registration" : "Or create an account with email and password"}
