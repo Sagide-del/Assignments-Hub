@@ -13,6 +13,8 @@
 
 ## Known source gaps
 
+- KICD's current Grade 10 Music and Dance design is marked **draft**. Other senior designs were not opened; check each one.
+- KICD now shows its designs in a viewer with downloading turned off for the file tried. Ask KICD about reuse before storing or reproducing them.
 - Grade 9 Arabic is blocked in the package.
 - Grade 9 CRE has no separate listing.
 - The package records 8 issues in total, listed under Gaps and issues after import.
@@ -28,7 +30,11 @@ These screens are ready but show only what staff publish: Play, Explorer, Design
 
 ## Music and Dance
 
-<!-- OFFICIAL -->
+Compared with the official design ([pilot](5-music-pilot.md)):
+
+- Medieval and Renaissance listening material (3.2).
+- Taught Kenyan folk songs and Western solo songs (2.1, 2.2, 3.1).
+- Text-setting exercises, including Kiswahili (1.4).
+- Dance production and Kenyan contemporary dance (1.7, 2.5).
 - Recordings of Kenyan instruments with permission to use them.
-- Dance content of any kind.
 - Marked listening and sight-reading exercises.

@@ -24,11 +24,15 @@ Assign teachers "Core Mathematics" or "Essential Mathematics". A teacher assigne
 
 ## Policy still to confirm
 
-Press reports have linked Mathematics subjects to pathways. No official document was verified, so no such rule is enforced. Confirm with KICD or the Ministry of Education:
+KICD's Grade 10 Music and Dance design (July 2025, page vii) says that learners choose Core Mathematics if they pursue the STEM pathway and Essential Mathematics if they pursue the other pathways. This supports the press reports, but the document is **marked draft**, so no rule is enforced.
 
-1. whether STEM learners must take Core Mathematics;
-2. whether any other pathway, track or subject combination limits the choice;
+Confirm with KICD or the Ministry of Education:
+
+1. whether that sentence is final policy;
+2. whether a non-STEM learner may take Core, and a STEM learner Essential;
 3. whether and until when a learner may change;
 4. what evidence a school should keep.
+
+If it is final, the registry already lists STEM learners recorded as Essential. Non-STEM learners recorded as Core are not listed, because nothing yet says that is wrong.
 
 Rules: `backend/src/student/student-scope.policy.ts` and `mathematics.service.ts`. Tests: `workspace.database.spec.ts`.

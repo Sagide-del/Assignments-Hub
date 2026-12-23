@@ -4,6 +4,8 @@ Phase 2A, branch `feature/master-curriculum-database`. Not merged and not deploy
 
 **The system can now align content with the curriculum, but it has no approved curriculum to align with.** Entering and approving outcomes is the next step.
 
+The official Grade 10 Music and Dance design was compared with the Music Studio: 11 of 15 sub-strands are partly covered, 4 are not, and none is complete.
+
 1. [Component inventory](1-component-inventory.md)
 2. [Data completeness](2-data-completeness.md)
 3. [Architecture](3-architecture.md)

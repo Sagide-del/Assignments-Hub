@@ -13,7 +13,7 @@ These do not block release, because nothing unapproved reaches learners:
 
 - No outcome or document has been reviewed. Usage rights are undecided for every document.
 - Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
-- Official Mathematics policy is unconfirmed, so no pathway rule is enforced. Learners without a recorded subject keep both; see `MATHEMATICS_SELECTION.md`.
+- Official Mathematics policy is stated only in a draft KICD design, so no pathway rule is enforced. Learners without a recorded subject keep both; see `MATHEMATICS_SELECTION.md`.
 
 ## Test results
 

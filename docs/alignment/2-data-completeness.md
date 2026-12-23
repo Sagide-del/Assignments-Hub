@@ -37,6 +37,8 @@ Curriculum registry, Completeness gives each subject one state:
 
 Hints and outcomes are counted separately everywhere. "Complete" is deliberately strict: it needs all eight guidance fields, and official designs may leave some out, such as lesson allocation. Use it to find gaps, not to block release.
 
+The official Grade 10 Music and Dance design contains almost every field in the table above, so reviewers can fill them from the source. Lesson allocation is given per week, not for each outcome.
+
 **Expected result after the real import:** no subject beyond "Extraction hints only".
 
 ## Run it on your database
