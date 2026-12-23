@@ -72,7 +72,11 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await shot(school, 'school-mathematics');
     await learner.reload();
     await learner.getByText('Core Mathematics · set by your school').waitFor();
-    assert.equal(await learner.getByRole('button', { name: 'Open Essential Mathematics' }).count(), 0);
+    // Marked Essential work stays with the learner; other Essential content closes.
+    await learner.getByRole('button', { name: 'Open Essential Mathematics' }).waitFor();
+    const token = jwt.sign({ sub: u.id, schoolId: u.schoolId, role: u.role }, { expiresIn: '1h' });
+    const labs = await (await fetch(process.env.API_URL + '/api/v1/labs', { headers: { authorization: `Bearer ${token}` } })).json();
+    assert.deepEqual([...new Set(labs.map(l => l.subject).filter(x => /mathematics/i.test(x)))].sort(), ['Core Mathematics', 'Mathematics']);
     console.log('mathematics: both forms until recorded, independent choice, school bulk record');
   } finally { await browser.close(); server.close(); await db.$disconnect(); }
 })().catch(e => { console.error(e); process.exit(1); });
