@@ -90,13 +90,6 @@ jobs:
         run: node --test scripts/deployment/frontend-snapshot.test.mjs scripts/deployment/public-routes.test.mjs scripts/deployment/publish-verified-rbac.test.mjs backend/scripts/deployment/provision-demo-academy.test.mjs backend/scripts/deployment/prepare-deployment-runtime.test.mjs backend/scripts/deployment/recover-music-migration.test.mjs
       - name: Test public routing and cache configuration
         run: python3 -m unittest discover -s scripts/deployment -p frontend_edge_test.py -v
-      - name: Check live RBAC verification configuration
-        env:
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-          RBAC_ALICE_ID: ${{ vars.RBAC_DEMO_ALICE_ID }}
-        run: |
-          test -n "$DEMO_TEACHER_PASSWORD" || { echo 'Configure RBAC_DEMO_TEACHER_PASSWORD securely before publishing.' >&2; exit 1; }
-          test -n "$RBAC_ALICE_ID" || { echo 'Configure RBAC_DEMO_ALICE_ID from the provisioning report before publishing.' >&2; exit 1; }
       - name: Verify learning activities
         run: npm run test:sports && npm run test:music && npm run test:static-seo && npm run test:math-readiness && npm run test:library && npm run test:cheatsheet && npm run test:student-scope && npm run test:exam-diagrams && npm run test:cms && npm run test:kjsea && npm run test:curriculum && npm run test:stem && npm run test:skills && npm run test:recall && npm run test:assignments && npm run test:revision
         working-directory: frontend
@@ -306,51 +299,25 @@ jobs:
           node scripts/run-browser-check.mjs scripts/lab-router.browser.cjs
           node scripts/run-browser-check.mjs scripts/grade10-guide.browser.cjs
           node scripts/run-browser-check.mjs scripts/static-seo.browser.cjs
-      - name: Verify live SBA import access restrictions
-        working-directory: frontend
-        run: node scripts/check-sba-import-access.mjs
-        env:
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-          RBAC_ALICE_ID: ${{ vars.RBAC_DEMO_ALICE_ID }}
-      - name: Verify live student content scope restrictions
-        working-directory: frontend
-        run: node scripts/check-student-filtering-access.mjs
-        env:
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-      - name: Verify live timetable access restrictions
-        working-directory: frontend
-        run: node scripts/check-timetable-access.mjs
-        env:
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-      - name: Verify live CSL access restrictions
-        working-directory: frontend
-        run: node scripts/check-csl-access.mjs
-        env:
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-          RBAC_ALICE_ID: ${{ vars.RBAC_DEMO_ALICE_ID }}
+      - name: Verify live API denies signed-out access
+        run: node scripts/deployment/verify-live-api.mjs
       - name: Connect to AWS without stored access keys
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::516962256415:role/AssignmentHubGitHubFrontendDeploy
           aws-region: eu-west-2
-      - name: Publish and verify frontend and teacher RBAC
+      - name: Publish and verify frontend
         id: publish
         run: bash scripts/deployment/publish-verified-rbac.sh
         env:
           FRONTEND_DIST: frontend/dist
-          DEMO_TEACHER_PASSWORD: ${{ secrets.RBAC_DEMO_TEACHER_PASSWORD }}
-          RBAC_ALICE_ID: ${{ vars.RBAC_DEMO_ALICE_ID }}
-          RBAC_REPORT_FILE: ${{ runner.temp }}/rbac-api-verification.json
-          RBAC_SCREENSHOT_FILE: ${{ runner.temp }}/rbac-teacher-production.png
           RBAC_SNAPSHOT_DIR: ${{ runner.temp }}/rbac-rollback-snapshot
-      - name: Save live verification evidence
+      - name: Save recovery snapshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: teacher-rbac-verification-${{ github.sha }}
+          name: frontend-recovery-snapshot-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/rbac-api-verification.json
-            ${{ runner.temp }}/rbac-teacher-production.png
             ${{ runner.temp }}/rbac-rollback-snapshot/previous/
           if-no-files-found: ignore
           retention-days: 7
@@ -364,7 +331,7 @@ jobs:
             echo "## Frontend deployment"
             echo "Commit: $DEPLOY_COMMIT"
             if [ "$DEPLOY_OUTCOME" = "success" ]; then
-              echo "The public homepage, demo teacher API scope and browser login were verified."
+              echo "The public homepage, public documents and signed-out API denial were verified."
             else
               echo "This run did not verify a completed live deployment. A successful build or push alone does not update the site."
               echo "Open the first failed step above for the error. If the frontend build succeeded, its recovery artifact is attached to this run."

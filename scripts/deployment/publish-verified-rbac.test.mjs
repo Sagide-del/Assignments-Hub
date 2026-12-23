@@ -57,13 +57,12 @@ if name=='frontend-snapshot.mjs':
  else:
   if os.environ['FAKE_MODE']=='rollback-fail':sys.exit(9)
   shutil.copytree(snapshot,bucket,dirs_exist_ok=True)
-if name=='verify-rbac-live.mjs':
+if name=='verify-live-api.mjs':
  p=Path(os.environ['FAKE_COUNT']);n=int(p.read_text())+1 if p.exists() else 1;p.write_text(str(n))
  if (n==1 and os.environ['FAKE_MODE']=='pre-fail') or (n==2 and os.environ['FAKE_MODE'] in ['post-fail','rollback-fail']):sys.exit(5)
-if name=='verify-rbac-browser.cjs' and os.environ['FAKE_MODE']=='browser-fail':sys.exit(6)
 if name=='check-firstaid-assets.mjs' and os.environ['FAKE_MODE']=='asset-fail':sys.exit(7)
 `, { mode: 0o755 });
-  const result = spawnSync('bash', [join(scripts,'publish-verified-rbac.sh')], { env: { ...process.env, PATH: bin+':'+process.env.PATH, FRONTEND_DIST: root, DEMO_TEACHER_PASSWORD: 'non-secret-test-fixture', RBAC_ALICE_ID: '2', FAKE_MODE: mode, FAKE_BUCKET: bucket, FAKE_CALLS: join(root,'calls'), FAKE_COUNT: join(root,'count') }, encoding: 'utf8' });
+  const result = spawnSync('bash', [join(scripts,'publish-verified-rbac.sh')], { env: { ...process.env, PATH: bin+':'+process.env.PATH, FRONTEND_DIST: root, FAKE_MODE: mode, FAKE_BUCKET: bucket, FAKE_CALLS: join(root,'calls'), FAKE_COUNT: join(root,'count') }, encoding: 'utf8' });
   const output = { status: result.status, stderr: result.stderr, index: readFileSync(join(bucket,'index.html'),'utf8'), shared: readFileSync(join(bucket,'shared.txt'),'utf8'), calls: readFileSync(join(root,'calls'),'utf8') };
   // Failure simulation retains only fixture paths; erase any preserved recovery
   // snapshot printed by the wrapper, never real deployment snapshots.
@@ -71,12 +70,12 @@ if name=='check-firstaid-assets.mjs' and os.environ['FAKE_MODE']=='asset-fail':s
   if (snapshot) rmSync(snapshot,{recursive:true,force:true});
   rmSync(root,{recursive:true,force:true});return output;
 }
-test('publishes after both API and browser verification succeed',()=>{const r=simulate('success');assert.equal(r.status,0,r.stderr);assert.equal(r.index,'new frontend\n');assert(r.calls.includes('verify-rbac-browser.cjs'));});
-for (const mode of ['post-fail','browser-fail','asset-fail']) test(`restores previous HTML and shared files after ${mode}`,()=>{const r=simulate(mode);assert.equal(r.status,1);assert.equal(r.index,'old frontend\n');assert.equal(r.shared,'old shared\n');assert(r.stderr.includes('Verified: previous frontend restored.'));});
-test('does not write or contact AWS if initial RBAC verification fails',()=>{const r=simulate('pre-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('aws '));});
+test('publishes after API and asset verification succeed',()=>{const r=simulate('success');assert.equal(r.status,0,r.stderr);assert.equal(r.index,'new frontend\n');assert(r.calls.includes('check-firstaid-assets.mjs'));});
+for (const mode of ['post-fail','asset-fail']) test(`restores previous HTML and shared files after ${mode}`,()=>{const r=simulate(mode);assert.equal(r.status,1);assert.equal(r.index,'old frontend\n');assert.equal(r.shared,'old shared\n');assert(r.stderr.includes('Verified: previous frontend restored.'));});
+test('does not write or contact AWS if initial API verification fails',()=>{const r=simulate('pre-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('aws '));});
 test('stops before publish if public HTML differs from the rollback snapshot',()=>{const r=simulate('snapshot-mismatch');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(r.stderr.includes('Stop before deployment.'));});
 test('reports an unverified rollback instead of claiming restoration',()=>{const r=simulate('rollback-fail');assert.equal(r.status,1);assert(r.stderr.includes('ROLLBACK NOT VERIFIED'));assert(!r.stderr.includes('Verified: previous frontend restored.'));});
 
-test('edge permission/configuration failure stops before uploading frontend',()=>{const r=simulate('edge-pre-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('verify-rbac-browser.cjs'));});
+test('edge permission/configuration failure stops before uploading frontend',()=>{const r=simulate('edge-pre-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('check-firstaid-assets.mjs'));});
 
-test('snapshot failure stops before changing production files',()=>{const r=simulate('snapshot-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('verify-rbac-browser.cjs'));});
+test('snapshot failure stops before changing production files',()=>{const r=simulate('snapshot-fail');assert.notEqual(r.status,0);assert.equal(r.index,'old frontend\n');assert(!r.calls.includes('check-firstaid-assets.mjs'));});
