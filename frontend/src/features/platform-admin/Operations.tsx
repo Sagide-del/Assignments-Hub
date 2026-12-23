@@ -197,6 +197,7 @@ export function PlatformAccounts() {
 const tools = [
   ["Content library", "/platform/cms"],
   ["Question bank", "/platform/question-bank"],
+  ["Curriculum registry", "/platform/curriculum-registry"],
   ["Early years", "/platform/early-years"],
   ["STEM content", "/platform/stem-content"],
   ["Skill content", "/platform/skill-studio"],

@@ -63,6 +63,7 @@ import { AcademicResults } from '../../features/school-admin/AcademicResults';
 
 import { PlatformOverview } from '../../features/platform-admin/Overview';
 import { PlatformAdminDashboard } from '../../features/platform-admin/Dashboard';
+import { CurriculumRegistry } from '../../features/platform-admin/CurriculumRegistry';
 import {CurriculumLibrary} from '../../features/platform-admin/CurriculumLibrary';
 import { AiManagement } from '../../features/platform-admin/AiManagement';
 import { SchoolActivation } from '../../features/platform-admin/SchoolActivation';
@@ -645,6 +646,7 @@ export const router = createBrowserRouter([
             path: '/platform/billing',
             element: <PlatformBilling />,
           },
+          { path: '/platform/curriculum-registry', element: <CurriculumRegistry /> },
           {
             path: '/platform/curriculum-library',
             element: <CurriculumLibrary />,
