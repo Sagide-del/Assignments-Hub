@@ -27,6 +27,7 @@ jobs:
         shell: bash
         env:
           VITE_API_URL: https://api.assignmenthub.co.ke/api/v1
+          VITE_GOOGLE_CLIENT_ID: 379992898948-5e5vqjliqn67t3mpvmg8479geus4n7bq.apps.googleusercontent.com
           PUBLIC_REVISION_FEED_URL: https://api.assignmenthub.co.ke/api/v1/cms/public-revision
           SANITY_PROJECT_ID: 0icg5xhd
           SANITY_DATASET: production

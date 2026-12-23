@@ -529,6 +529,24 @@ export class AuthService {
     return pair;
   }
 
+  /** Used only after Google ID-token verification by GoogleTeacherAuthService. */
+  async issueIndependentTeacherSession(user: {
+    id: number; schoolId: number; name: string; email: string | null;
+    role: Role | string; isIndependentTeacher: boolean; isActive: boolean;
+    admissionNumber: string | null; grade: string | null; isIndependentTrial: boolean;
+  }, ipAddress?: string) {
+    if (!user.isActive || user.role !== Role.TEACHER || !user.isIndependentTeacher) {
+      throw new UnauthorizedException('Google sign-in is not available for this account.');
+    }
+    const authenticated: AuthenticatedUser = {
+      id: user.id, schoolId: user.schoolId, role: Role.TEACHER, name: user.name,
+      email: user.email, admissionNumber: user.admissionNumber, grade: user.grade,
+      isIndependentTeacher: true, isIndependentTrial: user.isIndependentTrial,
+    };
+    await this.auditService.record({ action: 'auth.google.login', userId: user.id, schoolId: user.schoolId, ipAddress });
+    return this.issueTokenPair(authenticated, ipAddress);
+  }
+
   /** Revokes a single refresh token (normal "Log out on this device"). */
   async logout(refreshTokenPlain: string) {
     const tokenHash = this.hashToken(refreshTokenPlain);

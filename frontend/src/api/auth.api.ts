@@ -21,6 +21,11 @@ export const authApi = {
   loginIndependent: (identifier: string, password: string) =>
     api.post<TokenPair>('/auth/independent/login', { identifier, password }).then((r) => r.data),
 
+  googleTeacher: (credential: string, options?: {
+    passwordConfirmation?: string;
+    registration?: { phone: string; school_name?: string; teaching_subjects: { grade: number; subject: string }[] };
+  }) => api.post<TokenPair>('/auth/teacher/google', { credential, ...options }).then((r) => r.data),
+
   registerIndependent: (dto: {
     name: string;
     username: string;

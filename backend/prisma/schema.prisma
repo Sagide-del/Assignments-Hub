@@ -437,6 +437,10 @@ model User {
   // Staff credentials (Teacher / School Admin / Platform Admin)
   email        String?
   passwordHash String? @map("password_hash")
+  // Google subject IDs are stable per Google account and cannot be changed by
+  // a user like an email address. This is only linked after server-side token
+  // verification and never grants a school tenancy.
+  googleSub    String? @unique @map("google_sub")
 
   // Student credentials
   admissionNumber   String?  @map("admission_number")

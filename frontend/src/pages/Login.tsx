@@ -7,6 +7,7 @@ import { apiErrorMessage } from "../api/axios";
 import { useAuthStore } from "../store/auth.store";
 import { dashboardPathForRole } from "../services/authService";
 import { productReturnPath } from "../utils/product-return";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 
 export default function Login() {
   const { schoolCode: fixedSchoolCode } = useParams<{ schoolCode?: string }>();
@@ -17,7 +18,9 @@ export default function Login() {
     [schoolCode, setSchoolCode] = useState(fixedSchoolCode ?? "");
   const [visible, setVisible] = useState(false),
     [loading, setLoading] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [googleCredential, setGoogleCredential] = useState(""),
+    [linkPassword, setLinkPassword] = useState("");
   useEffect(() => {
     setSchoolCode(fixedSchoolCode ?? "");
   }, [fixedSchoolCode]);
@@ -43,6 +46,19 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  }
+  async function signInWithGoogle(credential: string, passwordConfirmation?: string) {
+    setError(""); setLoading(true);
+    try {
+      const pair = await authApi.googleTeacher(credential, passwordConfirmation ? { passwordConfirmation } : undefined);
+      useAuthStore.getState().setSession(pair);
+      navigate("/teacher/productivity", { replace: true });
+    } catch (e: any) {
+      if (e?.response?.status === 409 && /password/i.test(apiErrorMessage(e))) {
+        setGoogleCredential(credential);
+        setError("Confirm your existing Assignment Hub password to link Google sign-in.");
+      } else setError(apiErrorMessage(e, "Google sign-in could not be completed."));
+    } finally { setLoading(false); }
   }
   return (
     <AuthFrame
@@ -117,6 +133,20 @@ export default function Login() {
           {loading ? "Signing in…" : "Sign in"}
           <ArrowRight size={16} />
         </button>
+        {!fixedSchoolCode && (
+          <div className="space-y-3 border-t border-slate-200 pt-5">
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Independent teachers</p>
+            <GoogleSignInButton disabled={loading} onCredential={(credential) => signInWithGoogle(credential)} />
+          </div>
+        )}
+        {googleCredential && (
+          <div className="space-y-3 rounded-lg border border-[#c9d8ba] bg-[#f6faef] p-3">
+            <label className="block text-sm font-medium text-slate-700">Confirm existing password
+              <input className={input} type="password" autoComplete="current-password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} />
+            </label>
+            <button type="button" disabled={loading || !linkPassword} onClick={() => signInWithGoogle(googleCredential, linkPassword)} className="min-h-11 w-full rounded-lg bg-[#203e30] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirm and continue with Google</button>
+          </div>
+        )}
         <p className="text-center text-xs text-slate-500">
           Independent learner or teacher? <a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>. School learner? Contact your school administrator.
         </p>

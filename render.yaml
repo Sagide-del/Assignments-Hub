@@ -25,6 +25,8 @@ services:
         sync: false
       - key: JWT_EXPIRES_IN
         value: 15m
+      - key: GOOGLE_CLIENT_ID
+        value: 379992898948-5e5vqjliqn67t3mpvmg8479geus4n7bq.apps.googleusercontent.com
       - key: CORS_ORIGIN
         value: https://app.assignmenthub.co.ke
       # Private report-card extraction. Credentials remain Render secrets;
@@ -86,6 +88,8 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://api.assignmenthub.co.ke/api/v1
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: 379992898948-5e5vqjliqn67t3mpvmg8479geus4n7bq.apps.googleusercontent.com
     routes:
       # Public revision pages contain their own HTML for search and no-JS use.
       - type: redirect

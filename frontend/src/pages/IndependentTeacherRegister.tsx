@@ -4,6 +4,7 @@ import { api, apiErrorMessage } from "../api/axios";
 import { authApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
 import { Plus, Trash2, ArrowRight, ShieldCheck } from "lucide-react";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 type Pair = { grade: number; subject: string };
 export default function IndependentTeacherRegister() {
   const navigate = useNavigate();
@@ -20,7 +21,9 @@ export default function IndependentTeacherRegister() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [created, setCreated] = useState(false),
-    [loaded, setLoaded] = useState(false);
+    [loaded, setLoaded] = useState(false),
+    [googleCredential, setGoogleCredential] = useState(""),
+    [linkPassword, setLinkPassword] = useState("");
   const load = () => {
     setError("");
     api
@@ -68,11 +71,37 @@ export default function IndependentTeacherRegister() {
       setBusy(false);
     }
   }
+  async function signUpWithGoogle(credential: string, passwordConfirmation?: string) {
+    setError("");
+    if (!form.phone.trim() || choices.some((choice) => !choice.subject)) {
+      setError("Add your phone number and at least one teaching subject before continuing with Google.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const pair = await authApi.googleTeacher(credential, {
+        ...(passwordConfirmation ? { passwordConfirmation } : {}),
+        registration: { phone: form.phone.trim(), school_name: form.school_name.trim() || undefined, teaching_subjects: choices },
+      });
+      useAuthStore.getState().setSession(pair);
+      navigate("/teacher/productivity");
+    } catch (e: any) {
+      if (e?.response?.status === 409 && /password/i.test(apiErrorMessage(e))) {
+        setGoogleCredential(credential);
+        setError("An independent teacher account already uses this Google email. Confirm its password to link Google sign-in.");
+      } else setError(apiErrorMessage(e, "Google sign-in could not finish setup."));
+    } finally { setBusy(false); }
+  }
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-slate-600">
         Plan and prepare independently. Your school does not need an account.
       </p>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <p className="text-sm font-semibold text-slate-800">Continue with Google</p>
+        <p className="text-xs leading-5 text-slate-500">Google supplies your verified name and email. Add your phone and subjects below so we can create your private teaching workspace.</p>
+        <GoogleSignInButton disabled={busy || !loaded} onCredential={(credential) => signUpWithGoogle(credential)} />
+      </div>
       <fieldset
         disabled={busy || created}
         className="space-y-4 disabled:opacity-70"
@@ -209,6 +238,14 @@ export default function IndependentTeacherRegister() {
           />
         </label>
       </fieldset>
+      {googleCredential && (
+        <div className="space-y-3 rounded-lg border border-[#c9d8ba] bg-[#f6faef] p-3">
+          <label className="block text-sm font-medium">Confirm existing password
+            <input className={input} type="password" autoComplete="current-password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} />
+          </label>
+          <button type="button" disabled={busy || !linkPassword} onClick={() => signUpWithGoogle(googleCredential, linkPassword)} className="min-h-11 w-full rounded-lg bg-[#203e30] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirm and link Google</button>
+        </div>
+      )}
       <p className="flex gap-2 rounded-lg bg-lime-50 p-3 text-xs leading-5 text-slate-600">
         <ShieldCheck size={20} className="shrink-0" />
         Generate, view and edit free. PDF and Word downloads require the KES
