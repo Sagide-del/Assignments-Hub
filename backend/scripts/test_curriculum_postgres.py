@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,16 +13,21 @@ spec = importlib.util.spec_from_file_location("curriculum_import", HERE / "curri
 importer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(importer)
 URL = os.getenv("CURRICULUM_TEST_DATABASE_URL", "")
-ARCHIVE = os.getenv("CURRICULUM_TEST_ARCHIVE", "")
+ARCHIVE = os.getenv("CURRICULUM_TEST_ARCHIVE", "")  # the real package; a synthetic one is built when unset
+sys.path.insert(0, str(HERE))
+from curriculum_fixture import build_archive
 
 
-@unittest.skipUnless(URL and ARCHIVE, "Set CURRICULUM_TEST_DATABASE_URL and CURRICULUM_TEST_ARCHIVE")
+@unittest.skipUnless(URL, "Set CURRICULUM_TEST_DATABASE_URL")
 class StagingImportIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if not importer.local_test_url(URL):
             raise RuntimeError("Integration tests are restricted to localhost/curriculum_isolated_test")
-        if not Path(ARCHIVE).is_file():
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.archive = ARCHIVE or str(build_archive(Path(cls.temp.name) / "synthetic.zip"))
+        if not Path(cls.archive).is_file():
             raise RuntimeError("Curriculum source archive does not exist")
 
     def sql(self, sql):
@@ -30,7 +36,7 @@ class StagingImportIntegration(unittest.TestCase):
 
     def test_repeated_import_and_foreign_keys(self):
         for _ in range(2):
-            process = subprocess.run([sys.executable, str(HERE / "curriculum-import.py"), ARCHIVE, "--apply-local", URL],
+            process = subprocess.run([sys.executable, str(HERE / "curriculum-import.py"), self.archive, "--apply-local", URL],
                                      text=True, capture_output=True)
             self.assertEqual(process.returncode, 0, process.stderr)
             fingerprint = json.loads(process.stdout)["fingerprint"]
@@ -45,6 +51,45 @@ class StagingImportIntegration(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         result = self.sql("UPDATE curriculum_import_edition SET rights_ok = true WHERE fingerprint='" + fingerprint + "'")
         self.assertNotEqual(result.returncode, 0)
+
+        # A repeat import must leave review decisions alone.
+        review = "f1x-" + fingerprint
+        result = self.sql(f"""INSERT INTO curriculum_review(id,fingerprint,entity_type,course_id,status,reason,updated_at)
+          SELECT '{review}', fingerprint, 'COURSE', min(id), 'REJECTED', 'kept by re-import', now()
+          FROM curriculum_import_course WHERE fingerprint='{fingerprint}' GROUP BY fingerprint ON CONFLICT DO NOTHING""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        process = subprocess.run([sys.executable, str(HERE / "curriculum-import.py"), self.archive, "--apply-local", URL],
+                                 text=True, capture_output=True)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        result = self.sql(f"SELECT status, reason FROM curriculum_review WHERE id='{review}'")
+        self.assertEqual(result.stdout.strip(), "REJECTED|kept by re-import")
+        self.assertEqual(self.sql(f"DELETE FROM curriculum_review WHERE id='{review}'").returncode, 0)
+
+    def test_tampered_snapshot_is_detected(self):
+        """Missing or extra rows under a known fingerprint make the import fail and roll back."""
+        with tempfile.TemporaryDirectory() as directory:
+            archive = build_archive(Path(directory) / "tampered.zip", marker="tampered")
+            run = lambda: subprocess.run([sys.executable, str(HERE / "curriculum-import.py"), str(archive), "--apply-local", URL],
+                                         text=True, capture_output=True)
+            process = run()
+            self.assertEqual(process.returncode, 0, process.stderr)
+            fingerprint = json.loads(process.stdout)["fingerprint"]
+            self.assertEqual(self.sql(f"INSERT INTO curriculum_import_issue VALUES ('{fingerprint}','extra','x','x','x')").returncode, 0)
+            process = run()
+            self.assertEqual(process.returncode, 2)
+            self.assertIn("does not match the source", process.stderr)
+            self.sql(f"DELETE FROM curriculum_import_issue WHERE fingerprint='{fingerprint}' AND id='extra'")
+
+    def test_write_sql_connects_to_nothing_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "import.sql"
+            command = [sys.executable, str(HERE / "curriculum-import.py"), self.archive, "--write-sql", str(output)]
+            process = subprocess.run(command, text=True, capture_output=True, env={**os.environ, "PATH": ""})
+            self.assertEqual(process.returncode, 0, process.stderr)
+            sql = output.read_text(encoding="utf-8")
+            self.assertTrue(sql.startswith("BEGIN;") and sql.rstrip().endswith("COMMIT;"))
+            self.assertNotIn("curriculum_review", sql)
+            self.assertEqual(subprocess.run(command, text=True, capture_output=True).returncode, 2)
 
 
 if __name__ == "__main__":

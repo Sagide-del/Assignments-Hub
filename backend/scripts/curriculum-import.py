@@ -42,6 +42,7 @@ def build_sql(data, fingerprint):
         db.deserialize(data)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA query_only=ON")
+        expected = {}
         lines = ["BEGIN;", f"INSERT INTO curriculum_import_snapshot(fingerprint) VALUES ('{fingerprint}') ON CONFLICT DO NOTHING;"]
         for source, dest, columns, types in TABLES:
             records = []
@@ -52,10 +53,15 @@ def build_sql(data, fingerprint):
                 if source == "outcome_candidate":
                     record["source_fingerprint"] = record.pop("fingerprint")
                 records.append(record)
+            expected[dest] = len(records)
             for start in range(0, len(records), 500):
                 raw = json.dumps(records[start:start + 500], ensure_ascii=True, separators=(",", ":")).encode()
                 payload = base64.b64encode(raw).decode("ascii")
                 lines.append(f"INSERT INTO curriculum_import_{dest}(fingerprint,{columns}) SELECT '{fingerprint}',{columns} FROM jsonb_to_recordset(convert_from(decode('{payload}','base64'),'UTF8')::jsonb) AS r({types}) ON CONFLICT DO NOTHING;")
+        # Roll back unless the stored snapshot holds exactly the source rows.
+        for dest, count in expected.items():
+            lines.append(f"DO $$ BEGIN IF (SELECT count(*) FROM curriculum_import_{dest} WHERE fingerprint = '{fingerprint}') <> {count} "
+                         f"THEN RAISE EXCEPTION 'curriculum_import_{dest} does not match the source'; END IF; END $$;")
         lines.append("COMMIT;")
         return "\n".join(lines)
     finally:
@@ -66,15 +72,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--apply-local", metavar="DATABASE_URL", help="Apply only to localhost/curriculum_isolated_test; omit for dry run")
+    parser.add_argument("--write-sql", type=Path, metavar="FILE",
+                        help="Write the import transaction to a new file for a separately authorised import; connects to nothing")
     args = parser.parse_args()
     try:
         report = inventory.inspect_archive(args.archive)
         if report["discrepancies"]:
             raise ValueError("Archive failed baseline or integrity checks: " + "; ".join(report["discrepancies"]))
-        if not args.apply_local:
+        if args.apply_local and args.write_sql:
+            raise ValueError("Choose either --apply-local or --write-sql")
+        if not args.apply_local and not args.write_sql:
             print(json.dumps(report, indent=2))
             return 0
-        if not local_test_url(args.apply_local):
+        if args.apply_local and not local_test_url(args.apply_local):
             raise ValueError("Only localhost database curriculum_isolated_test is permitted")
         with zipfile.ZipFile(args.archive) as archive:
             data = archive.read("AssignmentHub.sqlite")
@@ -83,6 +93,12 @@ def main():
         if hashlib.sha256(data).hexdigest() != report["database_sha256"]:
             raise ValueError("Archive changed after validation")
         sql = build_sql(data, report["database_sha256"])
+        if args.write_sql:
+            with open(args.write_sql, "x", encoding="utf-8", newline="\n") as output:  # never overwrites
+                output.write(sql + "\n")
+            print(json.dumps({"status": "SQL written; nothing imported", "file": str(args.write_sql),
+                              "fingerprint": report["database_sha256"], "source_counts": report["counts"]}))
+            return 0
         result = subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", args.apply_local],
                                 input=sql, text=True, encoding="utf-8", capture_output=True)
         if result.returncode:
