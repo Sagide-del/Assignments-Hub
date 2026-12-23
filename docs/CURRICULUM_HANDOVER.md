@@ -1,5 +1,91 @@
 # Curriculum integration handover
 
+## Current state (2026-12-23)
+
+Branch: `feature/master-curriculum-database`. Production has not received this work. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.
+
+### Work by Codex
+
+Package inventory, staging migration `20261224010000_curriculum_source_staging`, local-only importer, four read-only admin endpoints and their unit tests.
+
+### Work by Claude Code
+
+- Merged `main` into the branch.
+- Prisma models for the 12 staging tables, and migration `20261224020000_curriculum_review`.
+- Review API with audit trail (`CURRICULUM_API.md`) and `CurriculumEligibilityService`.
+- Importer check that stored rows match the source, `--write-sql`, and a synthetic test package.
+- Core and Essential Mathematics separated for senior learners.
+- Platform Admin page: Workspace tools → Curriculum registry.
+
+### Design rules
+
+- Staging rows are immutable. Decisions are stored separately, so a repeat import cannot overwrite them.
+- No review row means "not approved". Order: edition (with usage rights) → subject → completed outcome.
+- Outcomes are eligible only while the outcome, its subject and its edition are all approved. Withdrawing an edition removes them at once.
+- Correcting an approved record returns it to "not approved".
+- `curriculum_review_event` rejects update, delete and truncate through database triggers. A database owner can still disable triggers.
+- No other module reads the registry; `isolation.spec.ts` fails if one starts to. The existing question-bank curriculum (`CurriculumScope`, `CurriculumOutcome`) is separate and unchanged.
+- Practice links are suggestions. No registry table is related to schools, users or learner records.
+
+### Mathematics
+
+- `Mathematics`, `Math` and `Core Mathematics` remain one subject. `Essential Mathematics` is now separate.
+- STEM learners, and learners with no pathway, no longer see content labelled Essential Mathematics. Learners on other pathways may open either, because their choice is not recorded.
+- No stored record is changed. Report-book mark entry still pairs both labels, so existing teacher assignments and marks keep working.
+- Before deployment, run this read-only query to see what the change affects:
+
+```sql
+SELECT grade, subject, count(*) FROM "MasterModule"
+WHERE lower(subject) LIKE '%essential%math%' GROUP BY 1, 2;
+```
+
+### Migrations
+
+Both are additive and alter no existing table's columns or rows. The second creates two enums, two tables, check constraints, triggers and seven staging indexes. Tested on an empty database with the full history, not on a copy of production data.
+
+`prisma migrate diff` also reports older differences between the application schema and its migrations (index names, some defaults and foreign-key rules). They predate this work and were left alone.
+
+### Environment
+
+Node 22, PostgreSQL 16, Python 3.11 or later and `psql` for the importer. No new runtime environment variables.
+
+### Test results
+
+Backend, against disposable local databases: 118 suites, 836 tests. 831 passed, 2 skipped. Three tests in `tuma-flow.database.spec.ts` fail as written because the payment provider now requires `TUMA_ENABLED=true` and the test does not set it. The payment code is identical to `main`, and all three pass with that variable set.
+
+Python importer and inventory: 8 passed, using the synthetic package. Frontend: 16 of 16 test groups passed; type-check and production build passed; the registry and platform-operations browser checks passed. `npm run lint` cannot run because the repository has no ESLint 9 configuration file.
+
+Commands, from `backend`:
+
+```bash
+npx prisma migrate deploy   # DATABASE_URL must be a disposable local database
+CURRICULUM_REVIEW_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/curriculum_review_test npx jest src/curriculum-registry
+CURRICULUM_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/curriculum_isolated_test python3 -m unittest discover -s scripts -p 'test_curriculum_*.py'
+```
+
+Set `CURRICULUM_TEST_ARCHIVE` to the real package path to test real data.
+
+### Deployment (needs separate authorisation)
+
+1. Run the importer tests against the real package.
+2. Take a database backup and restore it somewhere else to prove it works.
+3. Run `prisma migrate deploy` on that restored copy, then smoke-test sign-in, assignments, report books and payments.
+4. Merge to `main`. The deployment runs `prisma migrate deploy`.
+5. Import with `--write-sql` as described in `CURRICULUM_IMPORT.md`.
+6. Open the registry and compare coverage with the package.
+
+### Rollback
+
+Redeploy the previous application version. The new tables can stay: older code never reads them. Dropping them would destroy review history, so do that only after exporting it. Use the backup only if existing data is damaged.
+
+### Outstanding academic verification
+
+All outcomes are extracted cues and need a reviewer to write and approve the actual outcome. All editions need a rights decision. Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
+
+---
+
+# Original Codex handover (historical)
+
 ## Status and safety
 
 Branch: `feature/master-curriculum-database`. Production has not received this work. Do not merge, push to the production branch, run production migrations or deploy until the gates below pass. The staging tables are not the application's curriculum source of truth and are not eligible for AI generation or publication.

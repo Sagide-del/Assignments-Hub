@@ -1,10 +1,39 @@
-# Curriculum staging review API
+# Curriculum registry API
 
-The following endpoints are read-only and restricted to authenticated `PLATFORM_ADMIN` users. They read staged snapshot metadata, not verified learning outcomes, and return `Cache-Control: private, no-store`.
+Base path `/platform/curriculum`, under the global API prefix. Every route requires a signed-in `PLATFORM_ADMIN`. Every response, including 401 and 403, carries `Cache-Control: private, no-store`. Lists return 50 rows per page.
 
-- `GET /platform/curriculum/overview`: snapshot fingerprints and source counts.
-- `GET /platform/curriculum/coverage`: counts by source level and snapshot.
-- `GET /platform/curriculum/documents?page=1`: paginated source metadata and edition status, 50 rows per page.
-- `GET /platform/curriculum/issues?page=1`: paginated source review issues, 50 rows per page.
+| Route | Purpose |
+| --- | --- |
+| `GET overview` | Snapshots, source counts and review counts |
+| `GET coverage` | Subjects, subjects with a source, and approved subjects per level |
+| `GET subjects` | Subjects and their levels |
+| `GET courses` | Grade-subject records with sources and candidate counts |
+| `GET documents`, `GET editions` | Source documents; editions include review state |
+| `GET candidates` | Extracted outcome cues |
+| `GET gaps` | Incomplete records and source discrepancies found in the data |
+| `GET issues` | Issues noted in the source package |
+| `GET history?type=&fingerprint=&id=` | Current decision and its history |
+| `GET eligible?audience=&level=&subject=` | Approved outcomes that generation would be allowed to read |
+| `POST review` | Record a decision |
 
-The existing global API prefix applies. This is an incomplete review API: there are no endpoints to approve, publish, import, export candidate outcomes, or invoke AI generation. No public curriculum catalogue or trainee access has been implemented in this phase. Do not deploy until schema integration, authentication tests, full migration-history verification and operational review are complete.
+Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `edition`, `status`.
+
+## Decisions
+
+```json
+{ "type": "EDITION", "fingerprint": "<64 hex>", "id": "<id>", "action": "APPROVE", "expectedVersion": 0, "rightsConfirmed": true, "reason": "Basis for usage rights" }
+```
+
+`type` is `COURSE`, `EDITION` or `CANDIDATE`.
+
+| Action | Allowed from | Result | Needs |
+| --- | --- | --- | --- |
+| `APPROVE` | Pending | Approved | Edition: rights and reason. Course: an approved edition. Candidate: approved edition and course, plus strand, sub-strand and outcome |
+| `REJECT` | Pending | Rejected | Reason |
+| `CORRECT` | Pending, Approved | Pending | `corrections`: course `label`, `pathway`, `notes`; edition `title`, `year`, `notes`; candidate `strand`, `subStrand`, `outcome`, `notes` |
+| `WITHDRAW` | Approved | Withdrawn | Reason |
+| `REOPEN` | Rejected, Withdrawn | Pending | Reason |
+
+`expectedVersion` is the version last read. A stale version or an invalid transition returns 409. Each decision, its history entry and its `audit_logs` entry are saved in one transaction.
+
+There is no public or trainee endpoint, and nothing here starts AI generation or publishing.

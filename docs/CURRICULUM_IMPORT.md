@@ -16,6 +16,17 @@ python backend/scripts/curriculum-import.py "C:\Users\Frank\Downloads\Curriculum
 
 The importer inserts immutable, fingerprint-scoped source snapshots using one transaction. Re-importing the same source does not duplicate rows. It stages levels, subjects, courses, documents, listings, editions, source ranges, page indexes, outcome candidates, suggested practice links and review issues. Candidate cues are not approved outcomes. Access segments and resource types are counted but not imported. The importer cannot update the existing curriculum models, user accounts, subscriptions or publishing state.
 
-This is **not yet a complete production integration**: Prisma models and application crosswalks, administrative review and access-control APIs, rights review, source-checking, full integration and regression testing, and an authorized production import path remain outstanding. The staging migration has only been tested on a fresh local PostgreSQL database, not the application's complete migration history. Do not deploy it yet.
+Before committing, the importer checks that each stored table holds exactly the source's row count for that fingerprint, and rolls back otherwise. Review decisions are never touched.
+
+## Importing outside the local test database
+
+The importer never connects to any other database. For a separately authorised import, write the transaction to a file, inspect it, then run it with `psql` after a verified backup:
+
+```bash
+python backend/scripts/curriculum-import.py Curriculum.zip --write-sql curriculum-import.sql
+psql "$TARGET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f curriculum-import.sql
+```
+
+`--write-sql` refuses to overwrite an existing file. Do not commit the generated SQL. Rerunning it adds nothing. Tested twice in a row against a disposable database with the synthetic package.
 
 Run the inventory's failure-path tests with `python -m unittest discover -s backend/scripts -p test_curriculum_inventory.py`.
