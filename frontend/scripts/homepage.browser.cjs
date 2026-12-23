@@ -88,6 +88,8 @@ mkdirSync(artifacts, { recursive: true });
     await page.getByRole('link', { name: 'Parent guides & blog' }).waitFor({ state: 'visible' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => document.fonts.ready);
+    // Off-screen sections use content-visibility placeholders; measure their real layout.
+    await page.addStyleTag({ content: '.home-page > section { content-visibility: visible !important; }' });
     const mobile = await page.evaluate(() => ({
       height: document.documentElement.scrollHeight,
       lungs: document.querySelector('#home-product-image').getBoundingClientRect().top + scrollY,

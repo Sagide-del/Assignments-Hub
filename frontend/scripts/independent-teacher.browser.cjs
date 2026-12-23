@@ -24,9 +24,10 @@ const assert=require('node:assert/strict');
    await page.getByRole('heading',{name:'Create your teacher account'}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
+  await page.getByRole('button',{name:'Or create an account with email and password',exact:true}).click();
   await page.getByLabel('Full name',{exact:true}).fill(user.name);
   await page.getByLabel('Email address',{exact:true}).fill(user.email);
-  await page.getByLabel('Phone number',{exact:true}).fill('0712345678');
+  await page.getByLabel('Phone number').fill('0712345678');
   await page.getByLabel('Grade 1',{exact:true}).selectOption('10');
   await page.getByLabel('Subject 1',{exact:true}).selectOption('Biology');
   await page.getByLabel('Password',{exact:true}).fill('Personal-password-123!');

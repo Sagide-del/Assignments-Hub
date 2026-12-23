@@ -19,5 +19,6 @@ const report=await request(`/sba/teaching/${encodeURIComponent(classes[0].id)}`,
 if(!report.ok)throw Error('Scoped SBA scorebook did not load.');
 const body=await report.json();
 if(body.rows.length!==1||body.rows[0].admission_number!=='VH001'||!Object.hasOwn(body.rows[0],'external_mock'))throw Error('Scoped SBA report did not return Victor only with external-mock support.');
-if((await request(`/sba/student/${Number(process.env.RBAC_ALICE_ID)}`,{headers})).status!==403)throw Error('Cross-stream SBA access was not denied.');
+const crossStream=await request(`/sba/student/${Number(process.env.RBAC_ALICE_ID)}`,{headers});
+if(crossStream.status!==403)throw Error(`Cross-stream SBA access: expected HTTP 403, got ${crossStream.status}.${crossStream.status===404?' RBAC_DEMO_ALICE_ID does not match a learner in this database.':''}`);
 console.log('Verified live SBA import restrictions, scoped scorebook and cross-stream denial. No scores changed.');
