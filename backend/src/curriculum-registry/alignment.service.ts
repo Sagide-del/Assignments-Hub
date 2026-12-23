@@ -29,7 +29,7 @@ export class CurriculumCoverageError extends UnprocessableEntityException {
 
 export interface ContextOutcome extends OutcomeReference {
   strand: string; subStrand: string; outcome: string; guidance: Guidance; missingGuidance: string[];
-  source: { edition: string; title: string | null; url: string; page: number; guidancePages: string | null };
+  source: { edition: string; title: string | null; url: string; page: number | null; guidancePages: string | null; publication: string | null };
 }
 export interface CurriculumContext {
   audience: "SCHOOL" | "TEACHER_EDUCATION"; level: string; subject: string; pathway: string | null; track: string | null;
@@ -66,7 +66,7 @@ export class CurriculumAlignmentService {
         return {
           fingerprint: r.fingerprint, id: r.id, version: r.version, strand: r.strand, subStrand: r.subStrand, outcome: r.outcome,
           guidance, missingGuidance: GUIDANCE_FIELDS.filter((f) => !guidance[f]),
-          source: { edition: r.edition, title: r.edition_details.title ?? r.edition_title, url: r.preview_url, page: r.page, guidancePages: r.details.guidancePages ?? null },
+          source: { edition: r.edition, title: r.edition_details.title ?? r.edition_title, url: r.preview_url, page: r.page, guidancePages: r.details.guidancePages ?? null, publication: r.edition_details.publication ?? null },
         };
       }),
     };
@@ -191,7 +191,7 @@ export class CurriculumAlignmentService {
     if (missing.length) throw new CurriculumCoverageError("MISSING_GUIDANCE", missing);
     const sources = new Map(outcomes.map((o) => [o.source.edition, { edition: o.source.edition, title: o.source.title, url: o.source.url, pages: "" }]));
     for (const s of sources.values())
-      s.pages = [...new Set(outcomes.filter((o) => o.source.edition === s.edition).flatMap((o) => [String(o.source.page), ...(o.source.guidancePages ? [o.source.guidancePages] : [])]))].join(", ");
+      s.pages = [...new Set(outcomes.filter((o) => o.source.edition === s.edition).flatMap((o) => [...(o.source.page ? [String(o.source.page)] : []), ...(o.source.guidancePages ? [o.source.guidancePages] : [])]))].join(", ");
     const provenance: CurriculumProvenance = {
       contract: GENERATION_CONTRACT, audience: context.audience, level: context.level, subject: context.subject,
       pathway: context.pathway, track: context.track, curriculum_version: context.version,

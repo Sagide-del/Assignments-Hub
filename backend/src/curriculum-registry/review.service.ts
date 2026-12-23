@@ -5,7 +5,8 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
 import { GUIDANCE_FIELDS } from "./alignment.policy";
-import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto } from "./registry.dto";
+import { effectiveDetails } from "./eligibility.service";
+import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, SubjectDecisionDto } from "./registry.dto";
 
 /** Metadata an administrator may correct. Source rows themselves never change. */
 export const CORRECTABLE: Record<ReviewEntity, readonly string[]> = {
@@ -120,6 +121,58 @@ export class CurriculumReviewService {
     });
   }
 
+  /**
+   * The same decision for every complete outcome of a subject or strand, once a person has read
+   * them. Sub-strands with an extraction problem are left for individual review, and each
+   * outcome still gets its own history entry.
+   */
+  async decideSubject(dto: SubjectDecisionDto, actor: AuthenticatedUser) {
+    const [from, to] = dto.action === "APPROVE" ? (["PENDING", "APPROVED"] as const) : (["APPROVED", "WITHDRAWN"] as const);
+    return this.db.$transaction(async (tx) => {
+      const course = await this.source(tx, { type: "COURSE", fingerprint: dto.fingerprint, id: dto.course });
+      const editions = course.ranges.map((r: { edition: string }) => r.edition) as string[];
+      if (dto.action === "APPROVE") {
+        if (!editions.length || !(await this.approved(tx, dto.fingerprint, "edition_id", editions)))
+          throw new BadRequestException("Approve a source edition for this subject first.");
+        if (!(await this.approved(tx, dto.fingerprint, "course_id", [dto.course])))
+          throw new BadRequestException("Approve this subject first.");
+      }
+      const found = await tx.$queryRaw<{ id: string }[]>`
+        SELECT c.id FROM curriculum_import_candidate c
+        JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
+        LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
+        WHERE c.fingerprint = ${dto.fingerprint} AND c.course = ${dto.course} AND coalesce(r.status::text, 'PENDING') = ${from}
+          AND (${dto.action} = 'WITHDRAW' OR (cardinality(n.problems) = 0
+            AND EXISTS (SELECT 1 FROM curriculum_review er WHERE er.fingerprint = c.fingerprint AND er.edition_id = c.edition AND er.status = 'APPROVED')
+            AND ${effectiveDetails("r")}->>'strand' <> '' AND ${effectiveDetails("r")}->>'subStrand' <> '' AND length(${effectiveDetails("r")}->>'outcome') >= 8))
+          AND (${dto.strand ?? null}::text IS NULL OR ${effectiveDetails("r")}->>'strand' = ${dto.strand ?? null})`;
+      if (found.length !== dto.expected)
+        throw new ConflictException(`This now covers ${found.length} outcomes, not ${dto.expected}. Reload the list before deciding.`);
+      const ids = found.map((f) => f.id), where = { fingerprint: dto.fingerprint, candidate_id: { in: ids }, status: from };
+      await tx.curriculumReview.createMany({
+        data: ids.map((id) => ({ id: randomUUID(), fingerprint: dto.fingerprint, entity_type: "CANDIDATE" as const, candidate_id: id })), skipDuplicates: true,
+      });
+      const reviews = await tx.curriculumReview.findMany({ where, select: { id: true } });
+      const { count } = await tx.curriculumReview.updateMany({
+        where, data: { status: to, reason: dto.reason.trim(), version: { increment: 1 }, reviewed_by: actor.id, reviewed_at: new Date() },
+      });
+      if (count !== ids.length || reviews.length !== count) throw new ConflictException("Another administrator changed one of these records. Reload the list before deciding.");
+      await tx.curriculumReviewEvent.createMany({
+        data: reviews.map((r) => ({
+          review_id: r.id, action: dto.action, from_status: from, to_status: to, reason: dto.reason.trim(),
+          changes: { together: count }, actor_id: actor.id, actor_name: actor.name,
+        })),
+      });
+      await tx.auditLog.create({
+        data: {
+          action: `curriculum.${dto.action.toLowerCase()}`, userId: actor.id, resource: `CurriculumCOURSE:${dto.course}`,
+          metadata: { fingerprint: dto.fingerprint, reason: dto.reason, strand: dto.strand ?? null, outcomes: count },
+        },
+      });
+      return { status: to, outcomes: count };
+    }, { timeout: 30_000 });
+  }
+
   private async source(db: Tx | PrismaService, { type, fingerprint, id }: ReviewTargetDto): Promise<any> {
     const where = { fingerprint_id: { fingerprint, id } };
     const row =
@@ -127,7 +180,7 @@ export class CurriculumReviewService {
         ? await db.curriculumImportCourse.findUnique({ where, include: { subject_ref: true, ranges: true } })
         : type === "EDITION"
           ? await db.curriculumImportEdition.findUnique({ where })
-          : await db.curriculumImportCandidate.findUnique({ where });
+          : await db.curriculumImportCandidate.findUnique({ where, include: { sub_strand_ref: true } });
     if (!row) throw new NotFoundException("Curriculum record not found.");
     return row;
   }
@@ -168,7 +221,8 @@ export class CurriculumReviewService {
     if (dto.type === "EDITION") {
       if (isBlockedSource(source.source_state))
         throw new BadRequestException("This source is blocked. Resolve access to the document first.");
-      if (!source.preview_hash || !source.pages)
+      // A transcription may not number its pages; its checksum still identifies it exactly.
+      if (!source.preview_hash || (!source.pages && !source.version))
         throw new BadRequestException("This edition has no verified page count or fingerprint.");
       if (dto.rightsConfirmed !== true || !reason)
         throw new BadRequestException("Confirm usage rights and record the basis for them.");
@@ -184,6 +238,8 @@ export class CurriculumReviewService {
       throw new BadRequestException("Approve this candidate's source edition first.");
     if (!(await this.approved(tx, dto.fingerprint, "course_id", [source.course])))
       throw new BadRequestException("Approve this candidate's subject first.");
+    const read = source.sub_strand_ref;
+    if (read) details = { ...read.guidance, strand: read.strand, subStrand: read.name, outcome: source.action_hint, guidancePages: "read from the source", ...details };
     if (!details.strand || !details.subStrand || (details.outcome ?? "").length < 8)
       throw new BadRequestException("An extracted cue is not an outcome. Complete the strand, sub-strand and learning outcome first.");
     if (GUIDANCE_FIELDS.some((f) => details[f]) && !details.guidancePages)

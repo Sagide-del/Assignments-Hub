@@ -28,7 +28,7 @@ export function curriculumText(markdown: string) {
     .replace(/&amp;/g, "&")
     .replace(/&nbsp;/g, " ");
 }
-function cells(line: string) {
+export function cells(line: string) {
   const parts: string[] = [];
   let part = "";
   for (let i = 0; i < line.length; i++) {
@@ -45,12 +45,12 @@ function cells(line: string) {
   if (!parts.at(-1)?.trim()) parts.pop();
   return parts.map((s) => compact(curriculumText(s)));
 }
-const outcomeHeader = (s: string) =>
+export const outcomeHeader = (s: string) =>
   /specific learning.*outcome|matokeo.*(?:maalum|mahususi|yanayotarajiwa)|malengo.*mahususi/i.test(
     s,
   );
 const numeric = (s: string) => /^\d+(?:\.\d+)*(?:\b|[.)])/.test(s);
-function splitOutcomes(text: string) {
+export function splitOutcomes(text: string) {
   // Keep every extracted piece an exact substring of the cleaned source.
   const starts = [...text.matchAll(/(?:^|\s)(?:[a-z]\)|[a-z]\.)(?=\s)/gi)];
   if (starts.length > 1)

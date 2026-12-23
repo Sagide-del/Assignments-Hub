@@ -1,10 +1,12 @@
 import { gradeNumber, mathematicsForm, subjectKey } from "../student/student-scope.policy";
 
-/** Content of an official design that a reviewer copies beside an outcome. The importer fills none of it. */
+/** What an official design prints beside its outcomes, shared by every outcome of a sub-strand. */
 export const GUIDANCE_FIELDS = [
-  "learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues",
-  "assessmentGuidance", "suggestedResources", "lessonAllocation",
+  "keyContent", "learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues",
+  "assessmentGuidance", "assessmentRubric", "suggestedResources", "lessonAllocation", "crossCurricular", "supportActivities",
 ] as const;
+/** Printed for nearly every sub-strand. A subject counts as complete when all its approved outcomes have these. */
+export const CORE_GUIDANCE = ["learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues"] as const;
 export type GuidanceField = (typeof GUIDANCE_FIELDS)[number];
 export type Guidance = Partial<Record<GuidanceField, string>>;
 

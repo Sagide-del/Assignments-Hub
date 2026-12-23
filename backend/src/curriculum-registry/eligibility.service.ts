@@ -7,16 +7,28 @@ import { EligibleQueryDto } from "./registry.dto";
 export const TEACHER_EDUCATION_LEVEL = "DTE";
 export interface EligibleOutcome {
   fingerprint: string; id: string; course: string; level: string; subject: string;
-  strand: string; subStrand: string; outcome: string; edition: string; page: number;
+  strand: string; subStrand: string; outcome: string; edition: string;
+  /** Null when the source does not number its pages. */
+  page: number | null;
 }
 /** An eligible outcome with what its reviewers recorded. Used inside this module. */
 export interface ApprovedOutcome extends EligibleOutcome {
   version: number; details: Record<string, string>; course_details: Record<string, string>; edition_details: Record<string, string>;
   edition_title: string | null; preview_url: string; imported_at: Date;
 }
+/**
+ * What a candidate says: the text read from its design, with a reviewer's corrections over it.
+ * Source rows never change, so a review version still identifies exactly what was approved.
+ * Expects the aliases c (candidate), n (its sub-strand, may be null) and the given review alias.
+ */
+export const effectiveDetails = (review: string, candidate = "c") => Prisma.raw(`(CASE WHEN n.id IS NULL THEN '{}'::jsonb ELSE n.guidance
+  || jsonb_strip_nulls(jsonb_build_object('strand', nullif(n.strand, ''), 'subStrand', n.name, 'outcome', ${candidate}.action_hint, 'guidancePages',
+    CASE WHEN n.first_page IS NULL THEN 'not numbered in the source' WHEN n.last_page > n.first_page THEN n.first_page || '-' || n.last_page ELSE n.first_page::text END)) END
+  || coalesce(${review}.details, '{}'::jsonb))`);
 const APPROVED = Prisma.sql`
       FROM curriculum_review cr
       JOIN curriculum_import_candidate c ON c.fingerprint = cr.fingerprint AND c.id = cr.candidate_id
+      LEFT JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
       JOIN curriculum_import_course k ON k.fingerprint = c.fingerprint AND k.id = c.course
       JOIN curriculum_import_subject s ON s.fingerprint = k.fingerprint AND s.id = k.subject
       JOIN curriculum_review kr ON kr.fingerprint = k.fingerprint AND kr.course_id = k.id AND kr.status = 'APPROVED'
@@ -47,21 +59,24 @@ export class CurriculumEligibilityService {
 
   async approved({ audience, level, subject }: EligibleQueryDto): Promise<ApprovedOutcome[]> {
     if ((audience === "TEACHER_EDUCATION") !== (level === TEACHER_EDUCATION_LEVEL)) return [];
-    const rows = await this.db.$queryRaw<(ApprovedOutcome & { source_subject: string })[]>`
+    const rows = await this.db.$queryRaw<(ApprovedOutcome & { source_subject: string; page_no: number; ordinal: number })[]>`
+      SELECT q.*, q.details->>'strand' AS strand, q.details->>'subStrand' AS "subStrand", q.details->>'outcome' AS outcome FROM (
       SELECT c.fingerprint, c.id, c.course, k.level, coalesce(kr.details->>'label', s.label) AS subject,
-        s.label AS source_subject, cr.details->>'strand' AS strand, cr.details->>'subStrand' AS "subStrand",
-        cr.details->>'outcome' AS outcome, c.edition, c.page_no AS page,
-        cr.version, cr.details, kr.details AS course_details, er.details AS edition_details,
+        s.label AS source_subject, c.edition, CASE WHEN n.id IS NULL THEN c.page_no ELSE n.first_page END AS page, c.page_no, c.ordinal,
+        cr.version, ${effectiveDetails("cr")} AS details,
+        jsonb_strip_nulls(jsonb_build_object('pathway', k.pathway, 'track', k.track)) || kr.details AS course_details,
+        (SELECT jsonb_strip_nulls(jsonb_build_object('version', e.version, 'publication', e.publication)) FROM curriculum_import_edition e
+          WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) || er.details AS edition_details,
         (SELECT e.drive_title FROM curriculum_import_edition e WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) AS edition_title,
         (SELECT d.preview_url FROM curriculum_import_edition e JOIN curriculum_import_document d ON d.fingerprint = e.fingerprint AND d.id = e.document
           WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) AS preview_url,
         (SELECT n.imported_at FROM curriculum_import_snapshot n WHERE n.fingerprint = c.fingerprint) AS imported_at
-      ${APPROVED} AND k.level = ${level}
-      ORDER BY c.fingerprint, c.course, c.page_no, c.ordinal`;
+      ${APPROVED} AND k.level = ${level}) q
+      ORDER BY q.fingerprint, q.course, q.page_no, q.ordinal`;
     // Teacher-education areas keep exact names; school subjects use known aliases.
     const match = audience === "TEACHER_EDUCATION" ? key : subjectKey;
     return rows
       .filter((r) => match(r.source_subject) === match(subject))
-      .map(({ source_subject: _omit, ...row }) => row);
+      .map(({ source_subject: _omit, page_no: _page, ordinal: _ordinal, ...row }) => row);
   }
 }

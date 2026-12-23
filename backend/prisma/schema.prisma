@@ -3787,6 +3787,8 @@ model CurriculumImportCourse {
   id              String
   level           String
   subject         String
+  pathway         String?
+  track           String?
   level_ref       CurriculumImportLevel          @relation(fields: [fingerprint, level], references: [fingerprint, code], onDelete: NoAction, onUpdate: NoAction)
   subject_ref     CurriculumImportSubject        @relation(fields: [fingerprint, subject], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   ranges          CurriculumImportSourceRange[]
@@ -3822,6 +3824,10 @@ model CurriculumImportEdition {
   preview_hash String?
   source_state String
   rights_ok    Boolean                       @default(false)
+  version      String?
+  /// PUBLISHED, DRAFT, SUPERSEDED or UNCONFIRMED, as far as the source itself shows.
+  publication  String?
+  usage_note   String?
   document_ref CurriculumImportDocument      @relation(fields: [fingerprint, document], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   ranges       CurriculumImportSourceRange[]
   page_index   CurriculumImportPage[]
@@ -3855,6 +3861,7 @@ model CurriculumImportSourceRange {
   course_ref  CurriculumImportCourse      @relation(fields: [fingerprint, course], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   edition_ref CurriculumImportEdition     @relation(fields: [fingerprint, edition], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   candidates  CurriculumImportCandidate[]
+  sub_strands CurriculumImportSubStrand[]
 
   @@id([fingerprint, course, edition])
   @@index([fingerprint, edition])
@@ -3875,7 +3882,29 @@ model CurriculumImportPage {
   @@map("curriculum_import_page")
 }
 
-// An extracted cue, not a learning outcome.
+/// What a design prints for one sub-strand, shared by the outcomes that point to it.
+model CurriculumImportSubStrand {
+  fingerprint String
+  id          String
+  course      String
+  edition     String
+  ordinal     Int
+  number      String?
+  strand      String
+  name        String
+  guidance    Json                        @default("{}")
+  first_page  Int?
+  last_page   Int?
+  problems    String[]                    @default([])
+  range       CurriculumImportSourceRange @relation(fields: [fingerprint, course, edition], references: [fingerprint, course, edition], onDelete: NoAction, onUpdate: NoAction)
+  outcomes    CurriculumImportCandidate[]
+
+  @@id([fingerprint, id])
+  @@index([fingerprint, course, edition])
+  @@map("curriculum_import_sub_strand")
+}
+
+// Without a sub-strand: an extracted cue, not a learning outcome. With one: an outcome read from the design.
 model CurriculumImportCandidate {
   fingerprint        String
   id                 String
@@ -3885,6 +3914,8 @@ model CurriculumImportCandidate {
   ordinal            Int
   action_hint        String
   source_fingerprint String
+  sub_strand         String?
+  sub_strand_ref     CurriculumImportSubStrand?  @relation(fields: [fingerprint, sub_strand], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
   range              CurriculumImportSourceRange @relation(fields: [fingerprint, course, edition], references: [fingerprint, course, edition], onDelete: NoAction, onUpdate: NoAction)
   page               CurriculumImportPage        @relation(fields: [fingerprint, edition, page_no], references: [fingerprint, edition, page_no], onDelete: NoAction, onUpdate: NoAction)
   review             CurriculumReview?
@@ -3892,6 +3923,7 @@ model CurriculumImportCandidate {
   @@id([fingerprint, id])
   @@index([fingerprint, course, edition])
   @@index([fingerprint, edition, page_no])
+  @@index([fingerprint, sub_strand])
   @@map("curriculum_import_candidate")
 }
 

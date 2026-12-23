@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { Prisma } from "@prisma/client";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -13,10 +14,11 @@ import { COMPLETENESS, COMPLETENESS_TOTALS } from "./completeness";
 import { CurriculumEligibilityService } from "./eligibility.service";
 import { FeatureLinkService } from "./feature-link.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
+import { DesignImportService } from "./design-import.service";
 import { validateRun } from "./import-baseline";
 import {
-  AlignmentQueryDto, AssessLinkDto, ContextQueryDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
-  ReviewDecisionDto, ReviewTargetDto, SuggestionQueryDto,
+  AlignmentQueryDto, AssessLinkDto, ContextQueryDto, DesignImportDto, DesignUploadDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
+  ReviewDecisionDto, ReviewTargetDto, SubjectDecisionDto, SuggestionQueryDto,
 } from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
 
@@ -59,6 +61,7 @@ export class CurriculumRegistryController {
     private readonly eligibility: CurriculumEligibilityService,
     private readonly links: FeatureLinkService,
     private readonly alignment: CurriculumAlignmentService,
+    private readonly designs: DesignImportService,
   ) {}
 
   @Get("overview")
@@ -129,7 +132,7 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   courses(@Query() q: RegistryQueryDto) {
     return this.list(q, Prisma.sql`
-      SELECT c.fingerprint, c.id, c.level, s.label AS subject, s.domain, ${REVIEW},
+      SELECT c.fingerprint, c.id, c.level, s.label AS subject, s.domain, c.pathway, c.track, ${REVIEW},
         (SELECT coalesce(json_agg(json_build_object('edition', x.edition, 'firstPage', x.first_page, 'lastPage', x.last_page)), '[]'::json)
           FROM curriculum_import_source_range x WHERE x.fingerprint = c.fingerprint AND x.course = c.id) AS sources,
         (SELECT count(*)::integer FROM curriculum_import_candidate k WHERE k.fingerprint = c.fingerprint AND k.course = c.id) AS candidates
@@ -146,7 +149,7 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   editions(@Query() q: RegistryQueryDto) {
     return this.list(q, Prisma.sql`
-      SELECT e.fingerprint, e.id, e.document, e.drive_title AS title, e.pages, e.preview_hash, e.source_state,
+      SELECT e.fingerprint, e.id, e.document, e.drive_title AS title, e.pages, e.preview_hash, e.source_state, e.version AS source_version, e.publication, e.usage_note,
         d.preview_url, ${REVIEW}, coalesce(r.rights_confirmed, false) AS rights_confirmed,
         (SELECT coalesce(json_agg(json_build_object('label', x.source_label, 'url', x.source_url, 'category', x.category)), '[]'::json)
           FROM curriculum_import_listing x WHERE x.fingerprint = e.fingerprint AND x.document = e.document) AS listings
@@ -162,8 +165,11 @@ export class CurriculumRegistryController {
   candidates(@Query() q: RegistryQueryDto) {
     return this.list(q, Prisma.sql`
       SELECT c.fingerprint, c.id, c.course, k.level, s.label AS subject, c.edition, c.page_no, c.ordinal,
-        c.action_hint, d.preview_url, ${REVIEW}
+        c.action_hint, d.preview_url, ${REVIEW},
+        CASE WHEN n.id IS NULL THEN NULL ELSE json_build_object('number', n.number, 'strand', n.strand, 'subStrand', n.name, 'outcome', c.action_hint,
+          'guidance', n.guidance, 'firstPage', n.first_page, 'lastPage', n.last_page, 'problems', n.problems) END AS extracted
       FROM curriculum_import_candidate c
+      LEFT JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
       JOIN curriculum_import_course k ON k.fingerprint = c.fingerprint AND k.id = c.course
       JOIN curriculum_import_subject s ON s.fingerprint = k.fingerprint AND s.id = k.subject
       JOIN curriculum_import_edition e ON e.fingerprint = c.fingerprint AND e.id = c.edition
@@ -197,7 +203,7 @@ export class CurriculumRegistryController {
           coalesce(e.drive_title, e.id) || ': ' || e.pages || ' pages stated, ' || count(p.page_no) || ' indexed'
         FROM curriculum_import_edition e
         LEFT JOIN curriculum_import_page p ON p.fingerprint = e.fingerprint AND p.edition = e.id
-        WHERE e.pages IS NOT NULL GROUP BY e.fingerprint, e.id, e.drive_title, e.pages HAVING count(p.page_no) <> e.pages
+        WHERE e.pages IS NOT NULL AND e.version IS NULL GROUP BY e.fingerprint, e.id, e.drive_title, e.pages HAVING count(p.page_no) <> e.pages
         UNION ALL
         SELECT d.fingerprint, 'SHARED_DOCUMENT', d.id, string_agg(x.source_label, ' / ' ORDER BY x.source_label)
         FROM curriculum_import_document d
@@ -240,14 +246,14 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   resourceTypes() {
     return this.db.$queryRaw`
-      WITH latest AS (SELECT fingerprint FROM curriculum_import_snapshot ORDER BY imported_at DESC LIMIT 1),
-      course AS (
-        SELECT c.id, c.level = ${TEACHER_EDUCATION_LEVEL} AS training,
-          EXISTS (SELECT 1 FROM curriculum_import_practice_link p WHERE p.fingerprint = c.fingerprint AND p.school_course = c.id) AS practised,
-          EXISTS (SELECT 1 FROM curriculum_import_candidate k JOIN curriculum_review r
+      WITH course AS (
+        -- One row per subject and level, whichever import holds it.
+        SELECT c.level, lower(s.label) AS subject, c.level = ${TEACHER_EDUCATION_LEVEL} AS training,
+          bool_or(EXISTS (SELECT 1 FROM curriculum_import_practice_link p WHERE p.fingerprint = c.fingerprint AND p.school_course = c.id)) AS practised,
+          bool_or(EXISTS (SELECT 1 FROM curriculum_import_candidate k JOIN curriculum_review r
             ON r.fingerprint = k.fingerprint AND r.candidate_id = k.id AND r.status = 'APPROVED'
-            WHERE k.fingerprint = c.fingerprint AND k.course = c.id) AS ready
-        FROM curriculum_import_course c JOIN latest USING (fingerprint)),
+            WHERE k.fingerprint = c.fingerprint AND k.course = c.id)) AS ready
+        FROM curriculum_import_course c JOIN curriculum_import_subject s ON s.fingerprint = c.fingerprint AND s.id = c.subject GROUP BY 1, 2),
       scope AS (
         SELECT 'SCHOOL' AS name, count(*) FILTER (WHERE NOT training)::integer AS courses,
           count(*) FILTER (WHERE NOT training AND ready)::integer AS ready FROM course
@@ -290,6 +296,28 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   assessFeatureLink(@Param("id", ParseIntPipe) id: number, @Body() dto: AssessLinkDto, @CurrentUser() actor: AuthenticatedUser) {
     return this.links.assess(id, dto, actor);
+  }
+
+  /** Curriculum designs that can be imported, and which already are. */
+  @Get("designs")
+  @Header("Cache-Control", "private, no-store")
+  designStatus() {
+    return this.designs.status();
+  }
+
+  /** Imports the next designs as unreviewed records. Repeat until nothing remains. */
+  @Post("designs/import")
+  @HttpCode(200)
+  importDesigns(@Body() dto: DesignImportDto) {
+    return this.designs.importNext(dto);
+  }
+
+  /** For a design that is not openly available but that the platform may use. */
+  @Post("designs/upload")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 25 * 1024 * 1024, files: 1 } }))
+  uploadDesign(@UploadedFile() file: Express.Multer.File | undefined, @Body() dto: DesignUploadDto) {
+    if (!file || !/\.(pdf|md)$/i.test(file.originalname)) throw new BadRequestException("Attach the design as a PDF or Markdown file.");
+    return this.designs.importSupplied(file, dto);
   }
 
   /** What each course really has: source index, reviewer entries and approved outcomes, counted apart. */
@@ -365,6 +393,14 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   review(@Body() dto: ReviewDecisionDto, @CurrentUser() actor: AuthenticatedUser) {
     return this.reviews.decide(dto, actor);
+  }
+
+  /** One decision for the complete outcomes of a subject or strand that the administrator has read. */
+  @Post("review/subject")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  reviewSubject(@Body() dto: SubjectDecisionDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.reviews.decideSubject(dto, actor);
   }
 
   private async list(q: RegistryQueryDto, query: Prisma.Sql) {

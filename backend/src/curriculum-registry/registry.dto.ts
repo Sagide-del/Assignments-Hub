@@ -1,7 +1,7 @@
 import { Type } from "class-transformer";
 import { ALIGNMENTS, LinkAlignment } from "./alignment.policy";
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength,
 } from "class-validator";
 
 export const REVIEW_ENTITIES = ["COURSE", "EDITION", "CANDIDATE"] as const;
@@ -83,4 +83,32 @@ export class ReadinessDto extends ContextQueryDto {
   @IsString() @IsNotEmpty() @MaxLength(60) resourceType!: string;
   @IsIn(WORKSPACE_PROFILES) profile!: (typeof WORKSPACE_PROFILES)[number];
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(300, { each: true }) outcomes!: string[];
+}
+
+/** One decision for the complete outcomes of a subject, or of one strand in it. */
+export class SubjectDecisionDto {
+  @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
+  @IsString() @IsNotEmpty() @MaxLength(300) course!: string;
+  @IsIn(["APPROVE", "WITHDRAW"]) action!: "APPROVE" | "WITHDRAW";
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) strand?: string;
+  /** How many outcomes the reviewer was shown. A different number means the list changed. */
+  @IsInt() @Min(1) @Max(2000) expected!: number;
+  @IsString() @MinLength(5) @MaxLength(2000) reason!: string;
+}
+export class DesignImportDto {
+  @IsOptional() @IsString() @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(20) limit?: number;
+}
+export class DesignUploadDto {
+  @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level!: string;
+  @IsString() @MinLength(2) @MaxLength(120) subject!: string;
+  @IsString() @MinLength(2) @MaxLength(60) version!: string;
+  @IsIn(["PUBLISHED", "DRAFT", "SUPERSEDED", "UNCONFIRMED"]) publication!: "PUBLISHED" | "DRAFT" | "SUPERSEDED" | "UNCONFIRMED";
+  @IsOptional() @IsString() @MaxLength(120) pathway?: string;
+  @IsOptional() @IsString() @MaxLength(120) track?: string;
+  @IsOptional() @IsUrl({ protocols: ["https"], require_protocol: true }) @MaxLength(1000) sourceUrl?: string;
+  /** Where the file came from and why it may be used. */
+  @IsString() @MinLength(10) @MaxLength(1000) usageNote!: string;
+  /** Only for a volume that holds several subjects. */
+  @IsOptional() @Matches(/^\d{1,4}-\d{1,4}$/) pdfPages?: string;
 }
