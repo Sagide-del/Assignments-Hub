@@ -9,10 +9,12 @@ export function AuthFrame({
   mode,
   children,
   teacherRegistration = false,
+  traineeRegistration = false,
 }: {
   account: LoginType;
   mode: "login" | "register";
   teacherRegistration?: boolean;
+  traineeRegistration?: boolean;
   fixedSchoolCode?: string;
   children: ReactNode;
 }) {
@@ -37,13 +39,13 @@ export function AuthFrame({
             <h1 className="text-2xl font-semibold tracking-tight">
               {registration
                 ? account === "independent"
-                  ? teacherRegistration ? "Create your teacher account" : "Create your account"
+                  ? traineeRegistration ? "Create your trainee account" : teacherRegistration ? "Create your teacher account" : "Create your account"
                   : "School-provided account"
                 : "Sign in"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {registration
-                ? teacherRegistration ? "Your teaching tools. Your own workspace." : "Independent learner registration."
+                ? traineeRegistration ? "Your documents. Your own workspace." : teacherRegistration ? "Your teaching tools. Your own workspace." : "Independent learner registration."
                 : "One account. Your learning workspace."}
             </p>
           </header>

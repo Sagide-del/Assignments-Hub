@@ -479,9 +479,12 @@ export function MyAssignmentsPage() {
         rawJson: { cms_module_id: m.id, priority_focus: m.priority_focus },
       }));
     const enrolled = contentScope.data?.assignment_subjects ?? [];
+    // Started work stays listed after a change of mathematics subject.
+    const started = new Set((submissionsQuery.data ?? []).map((row) => row.assignmentId));
     return [...published, ...bank, ...cms].filter(
       (a) =>
         user?.isIndependentTrial ||
+        started.has(a.id) ||
         enrolled.some(
           (s) => enrolledSubjectKey(s) === enrolledSubjectKey(a.subject),
         ),
@@ -493,6 +496,7 @@ export function MyAssignmentsPage() {
     user?.schoolId,
     user?.isIndependentTrial,
     contentScope.data?.assignment_subjects,
+    submissionsQuery.data,
   ]);
   const submissions = useMemo(() => {
     const map = new Map<number, Submission>();

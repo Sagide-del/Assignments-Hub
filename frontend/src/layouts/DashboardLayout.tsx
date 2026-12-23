@@ -161,7 +161,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
   const { data: school } = useQuery({
     queryKey: ["school", user?.schoolId],
     queryFn: () => schoolsApi.findOne(user!.schoolId),
-    enabled: !!user && !isPlatformAdmin && !user.isIndependentTeacher && !!user.schoolId,
+    enabled: !!user && !isPlatformAdmin && !user.isIndependentTeacher && user.role !== "TEACHER_TRAINEE" && !!user.schoolId,
   });
 
   useEffect(() => {
@@ -205,7 +205,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
     ? "Super Admin console"
     : isStudent
       ? "Student workspace"
-      : (user?.isIndependentTeacher ? "Personal teaching workspace" : school?.code ?? "School workspace");
+      : (user?.role === "TEACHER_TRAINEE" ? "Trainee workspace" : user?.isIndependentTeacher ? "Personal teaching workspace" : school?.code ?? "School workspace");
   const logoSrc = isPlatformAdmin || independent ? null : school?.logoUrl;
   const footerMeta = isStudent
     ? (studentGrade ?? "Grade not set")
@@ -222,7 +222,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         if (item.to === '/student/my-pathway') return isPathwayGuidanceGrade(studentGrade) || gradeTier(studentGrade) === 'senior';
         return true;
       }).map(item => item.to === "/student/stem-labs" && labConfig ? {...item, to: labConfig.route, label: labConfig.label} : item)
-    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/subscribe"].includes(item.to) : item.to!=="/teacher/music" || teachesMusic);
+    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/subscribe","/teacher/documents"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
   const visibleNav =
     isStudent && user?.isIndependentTrial
       ? [

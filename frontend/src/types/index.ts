@@ -2,7 +2,7 @@
 // PARENT deliberately does not exist yet — the backend has no parent role,
 // login endpoint, or parent-scoped data. The platform intentionally has no
 // parent portal route; guardians can receive student-shared reports instead.
-export type Role = "PLATFORM_ADMIN" | "SCHOOL_ADMIN" | "TEACHER" | "STUDENT";
+export type Role = "PLATFORM_ADMIN" | "SCHOOL_ADMIN" | "TEACHER" | "STUDENT" | "TEACHER_TRAINEE";
 
 // Mirrors backend/src/auth/interfaces/authenticated-user.interface.ts —
 // the exact shape returned by /auth/me and embedded in every login response.

@@ -22,6 +22,13 @@ const fp = 'a'.repeat(64);
         if (name === 'courses') value = list(['Core Mathematics', 'Essential Mathematics'].map((subject, i) => ({ fingerprint: fp, id: `c${i}`, level: 'G10', subject, sources: [], candidates: 0, status: 'PENDING', version: 0, details: {}, reason: null })));
         if (name === 'editions') value = list([state.edition]);
         if (name === 'candidates') value = list([]);
+        if (name === 'coverage/subjects') value = list([url.searchParams.get('area') === 'school' ? { fingerprint: fp, id: 'c0', level: 'G10', subject: 'Core Mathematics', status: 'PENDING', sources: 0, candidates: 4, approved: 1, rejected: 1, unverified: 2 } : { fingerprint: fp, id: 'd0', level: 'DTE', subject: 'Child Development', status: 'PENDING', sources: 1, candidates: 0, approved: 0, rejected: 0, unverified: 0 }]);
+        if (name === 'resource-types') value = [{ code: 'MARKING_GUIDE', label: 'Marking guide', category: 'TEACHER', teacher_only: true, status: 'ACTIVE', profiles: ['TS', 'TI'], courses: 2, ready: 0 }];
+        if (name === 'import-runs') value = list([{ id: 'r1', fingerprint: fp, counts: { courses: 280, page_chunks: 18710 }, ran_at: '2026-12-23T00:00:00Z', validation: { result: 'DIFFERENT', differences: ['courses: 279 instead of 280'] } }]);
+        if (name === 'feature-links') { if (route.request().method() === 'DELETE') state.removed = true; value = list(state.removed ? [] : [{ id: 5, target: 'lab', target_id: 'l1', title: 'Pure Sciences lab', outcome: 'Measure mass', active: true, created_by: 'Owner' }]); }
+        if (name === 'feature-links/5') { state.removed = true; value = { removed: true }; }
+        if (path === '/mathematics/reconciliation') value = { ...list([{ student_id: 9, name: 'Learner Nine', admission_number: 'A9', school: 'Test School', grade: 'Grade 10', pathway: 'STEM', selection: 'PENDING_SELECTION', version: 0, issue: 'UNRESOLVED' }]), summary: [{ selection: 'PENDING_SELECTION', issue: 'UNRESOLVED', learners: 1 }], assignments: [{ form: 'UNSPECIFIED', assignments: 3 }] };
+        if (path === '/mathematics/learners/9') { state.maths = route.request().postDataJSON(); value = {}; }
         if (name === 'gaps') value = list([{ fingerprint: fp, kind: 'COURSE_WITHOUT_SOURCE', id: 'c1', label: 'G10 Essential Mathematics' }]);
         if (name === 'issues') value = list([]);
         if (name === 'history') value = { events: state.events };
@@ -44,6 +51,24 @@ const fp = 'a'.repeat(64);
       const button = name => page.getByRole('button', { name, exact: true });
       await page.goto(base + '/platform/tools');
       await page.getByRole('link', { name: 'Curriculum registry' }).click();
+      await page.getByRole('cell', { name: 'G10 · Core Mathematics' }).waitFor();
+      await button('Teacher education').click();
+      await page.getByRole('cell', { name: 'Child Development' }).waitFor();
+      await button('Resource types').click();
+      await page.getByText('School teacher, Independent teacher', { exact: true }).waitFor();
+      await button('Mathematics').click();
+      await button('Set mathematics for Learner Nine').click();
+      await page.getByLabel('Reason').fill('School timetable');
+      await button('Save').click();
+      await page.getByRole('form').waitFor({ state: 'detached' });
+      assert.deepEqual(state.maths, { selection: 'CORE_MATHEMATICS', expectedVersion: 0, reason: 'School timetable' });
+      await button('Linked content').click();
+      await button('Remove link to Pure Sciences lab').click();
+      await page.getByText('No content is linked yet.').waitFor();
+      await button('Import history').click();
+      await page.getByText('courses: 279 instead of 280').waitFor();
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-imports-${viewport.width}.png` });
+      await button('Coverage').click();
       await button('G10').click();
       await page.getByText('G10 · Core Mathematics', { exact: true }).waitFor();
       await page.getByText('G10 · Essential Mathematics', { exact: true }).waitFor();
@@ -70,7 +95,7 @@ const fp = 'a'.repeat(64);
       assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Withdraw', exact: true }).isDisabled(), true);
       await button('Close').click();
       await button('Outcome candidates').click(); await page.getByText('No matching records.').waitFor();
-      await button('Gaps & issues').click(); await page.getByText('Subject has no source document').waitFor();
+      await button('Gaps & issues').click(); await page.getByRole('cell', { name: 'Subject has no source document' }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways page scroll');
       assert.ok(state.calls.some(c => c.includes('courses?') && c.includes('level=G10')));
     }

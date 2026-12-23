@@ -59,6 +59,9 @@ import { SchoolAdminBilling } from '../../features/school-admin/Billing';
 import { SchoolAdminReports } from '../../features/school-admin/Reports';
 import { AiUsage } from '../../features/school-admin/AiUsage';
 import { MessagesOversight } from '../../features/school-admin/MessagesOversight';
+import { MathematicsPage } from '../../features/mathematics/MathematicsReconciliation';
+import { PersonalDocumentsPage } from '../../features/trainee/PersonalDocuments';
+import { TraineeTransition, TraineeWorkspace } from '../../features/trainee/TraineeWorkspace';
 import { AcademicResults } from '../../features/school-admin/AcademicResults';
 
 import { PlatformOverview } from '../../features/platform-admin/Overview';
@@ -161,8 +164,14 @@ const studentNav = [
 ];
 
 
+const traineeNav = [
+  { to: "/trainee", label: "My documents" },
+  { to: "/trainee/transition", label: "Become a teacher" },
+];
+
 const teacherNav = [
   {to:"/teacher/productivity",label:"Teaching workspace"},
+  { to: "/teacher/documents", label: "My documents" },
   { to: "/teacher/report-book", label: "Report Book" },
   {to:"/teacher/music",label:"Music submissions"},
   { to: "/teacher/sba", label: "SBA scorebook" },
@@ -217,6 +226,7 @@ const schoolAdminNav = [
   { to: "/school-admin/report-book", label: "Report Book" },
   { to: "/school-admin/sba", label: "School assessments" },
   { to: "/school-admin/teaching-assignments", label: "Teaching assignments" },
+  { to: "/school-admin/mathematics", label: "Senior mathematics" },
   {
     to: '/school-admin',
     label: 'Dashboard',
@@ -428,12 +438,27 @@ export const router = createBrowserRouter([
 
 
   {
+    element: <ProtectedRoute allow={['TEACHER_TRAINEE']} />,
+    children: [
+      {
+        element: <DashboardLayout nav={traineeNav} />,
+        children: [
+          { path: '/trainee', element: <TraineeWorkspace /> },
+          { path: '/trainee/transition', element: <TraineeTransition /> },
+        ],
+      },
+    ],
+  },
+
+
+  {
     element: <ProtectedRoute allow={['TEACHER']} />,
     children: [
       {
         element: <DashboardLayout nav={teacherNav} />,
         children: [
           {path:'/teacher/productivity',element:<TeacherProductivity/>},
+          { path: '/teacher/documents', element: <PersonalDocumentsPage /> },
           {path:'/teacher/subscribe',element:<TeacherSubscribe/>},
           {path:'/teacher/report-book',element:<ReportBook/>},
           {path:'/teacher/music',element:<MusicAssessment/>},
@@ -523,6 +548,7 @@ export const router = createBrowserRouter([
             path: '/school-admin/sba',
             element: <SchoolSbaDashboard />,
           },
+          { path: '/school-admin/mathematics', element: <MathematicsPage /> },
           {
             path: '/school-admin/teaching-assignments',
             element: <TeacherAssignments />,

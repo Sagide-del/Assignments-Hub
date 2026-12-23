@@ -1,3 +1,4 @@
+import TraineeRegister from "./TraineeRegister";
 import IndependentTeacherRegister from "./IndependentTeacherRegister";
 import { getLandingSource } from "../utils/landing-source";
 import { trackAcquisition } from "../utils/acquisition";
@@ -19,13 +20,15 @@ export default function IndependentRegister() {
   if (["student", "staff"].includes(params.get("account") ?? ""))
     return <Navigate to="/login" replace />;
   const teacher = params.get("account") === "teacher";
+  const trainee = params.get("account") === "trainee";
   return (
-    <AuthFrame account="independent" mode="register" teacherRegistration={teacher}>
-      <nav aria-label="Account type" className="mb-6 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
-        <Link to="/register?account=independent" aria-current={!teacher ? 'page' : undefined} className={`rounded-md p-2 ${!teacher ? 'bg-white shadow-sm' : ''}`}>I'm a learner</Link>
+    <AuthFrame account="independent" mode="register" teacherRegistration={teacher} traineeRegistration={trainee}>
+      <nav aria-label="Account type" className="mb-6 grid grid-cols-3 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
+        <Link to="/register?account=independent" aria-current={!teacher && !trainee ? 'page' : undefined} className={`rounded-md p-2 ${!teacher && !trainee ? 'bg-white shadow-sm' : ''}`}>I'm a learner</Link>
         <Link to="/register?account=teacher" aria-current={teacher ? 'page' : undefined} className={`rounded-md p-2 ${teacher ? 'bg-white shadow-sm' : ''}`}>I'm a teacher</Link>
+        <Link to="/register?account=trainee" aria-current={trainee ? 'page' : undefined} className={`rounded-md p-2 ${trainee ? 'bg-white shadow-sm' : ''}`}>I'm a trainee</Link>
       </nav>
-      {teacher ? <IndependentTeacherRegister /> : <IndependentRegistrationForm />}
+      {trainee ? <TraineeRegister /> : teacher ? <IndependentTeacherRegister /> : <IndependentRegistrationForm />}
     </AuthFrame>
   );
 }

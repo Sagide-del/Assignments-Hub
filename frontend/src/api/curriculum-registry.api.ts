@@ -52,6 +52,44 @@ export interface Coverage {
   with_source: number;
   approved: number;
 }
+export interface SubjectCoverage {
+  fingerprint: string;
+  id: string;
+  level: string;
+  subject: string;
+  status: ReviewStatus;
+  sources: number;
+  candidates: number;
+  approved: number;
+  rejected: number;
+  unverified: number;
+}
+export interface RegistryResourceType {
+  code: string;
+  label: string;
+  category: string;
+  teacher_only: boolean;
+  status: "ACTIVE" | "PLANNED";
+  profiles: string[];
+  courses: number;
+  ready: number;
+}
+export interface ImportRun {
+  id: string;
+  fingerprint: string;
+  counts: Record<string, number>;
+  ran_at: string;
+  validation: { result: "MATCHES" | "DIFFERENT" | "UNKNOWN_PACKAGE"; differences: string[] };
+}
+export interface FeatureLink {
+  id: number;
+  target: string;
+  target_id: string;
+  title: string;
+  outcome: string | null;
+  active: boolean;
+  created_by: string;
+}
 export interface RegistrySubject {
   fingerprint: string;
   id: string;
@@ -74,7 +112,7 @@ export interface RegistryPage<T> {
   items: T[];
 }
 export type RegistryFilters = Partial<
-  Record<"fingerprint" | "level" | "subject" | "course" | "edition" | "status", string>
+  Record<"fingerprint" | "level" | "subject" | "course" | "edition" | "status" | "search" | "area" | "kind", string>
 > & { page?: number };
 const get = <T>(path: string, params?: object) =>
   api.get<T>(`/platform/curriculum/${path}`, { params }).then((r) => r.data);
@@ -84,7 +122,14 @@ export const registryApi = {
   courses: (f: RegistryFilters) => get<RegistryPage<RegistryCourse>>("courses", f),
   editions: (f: RegistryFilters) => get<RegistryPage<RegistryEdition>>("editions", f),
   candidates: (f: RegistryFilters) => get<RegistryPage<RegistryCandidate>>("candidates", f),
-  gaps: (page: number) => get<RegistryPage<RegistryGap>>("gaps", { page }),
+  gaps: (f: RegistryFilters) => get<RegistryPage<RegistryGap>>("gaps", f),
+  subjectCoverage: (f: RegistryFilters) => get<RegistryPage<SubjectCoverage>>("coverage/subjects", f),
+  resourceTypes: () => get<RegistryResourceType[]>("resource-types"),
+  importRuns: (page: number) => get<RegistryPage<ImportRun>>("import-runs", { page }),
+  featureLinks: (page: number) => get<RegistryPage<FeatureLink>>("feature-links", { page }),
+  addFeatureLink: (body: { fingerprint: string; candidate: string; target: string; target_id: string }) =>
+    api.post("/platform/curriculum/feature-links", body).then((r) => r.data),
+  removeFeatureLink: (id: number) => api.delete(`/platform/curriculum/feature-links/${id}`).then((r) => r.data),
   issues: (page: number) => get<{ page: number; pageSize: number; items: RegistryIssue[] }>("issues", { page }),
   history: (type: ReviewEntity, fingerprint: string, id: string) =>
     get<{ events: ReviewEvent[] }>("history", { type, fingerprint, id }),

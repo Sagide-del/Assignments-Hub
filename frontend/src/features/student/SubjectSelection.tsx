@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../../api/axios";
 import { subjectKey } from "../../../../backend/src/student/student-scope.policy";
+import { MathematicsChoice } from "./MathematicsChoice";
 import { CORE_ASSIGNMENT_SUBJECTS } from "../../../../backend/src/student/assignment-subjects";
 export interface SubjectChoice {
   track_id?: number;
@@ -243,7 +244,9 @@ export function AssignmentSubjectSetup({ grade }: { grade: number }) {
                 ...old,
                 elective_subjects: response.data.elective_subjects,
                 assignment_subjects: [
-                  ...CORE_ASSIGNMENT_SUBJECTS,
+                  ...(old.assignment_subjects?.includes("Essential Mathematics")
+                    ? CORE_ASSIGNMENT_SUBJECTS.map((s) => (s === "Core Mathematics" ? "Essential Mathematics" : s))
+                    : CORE_ASSIGNMENT_SUBJECTS),
                   ...response.data.elective_subjects,
                 ],
                 assignment_setup_required: false,
@@ -302,6 +305,7 @@ export function AssignmentSubjectSetup({ grade }: { grade: number }) {
           </button>
         </div>
       )}
+      <MathematicsChoice />
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
+import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
 import { PageHeader } from "../../components/ui/Saas";
 import {
   registryApi,
@@ -15,10 +16,15 @@ const button =
 const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
 const tabs = [
   ["coverage", "Coverage"],
+  ["education", "Teacher education"],
   ["COURSE", "Subjects"],
   ["EDITION", "Source documents"],
   ["CANDIDATE", "Outcome candidates"],
   ["gaps", "Gaps & issues"],
+  ["types", "Resource types"],
+  ["mathematics", "Mathematics"],
+  ["links", "Linked content"],
+  ["imports", "Import history"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 const statusText: Record<ReviewStatus, string> = {
@@ -111,6 +117,16 @@ export function CurriculumRegistry() {
             ))}
           </Table>
         </Panel>
+      ) : tab === "education" ? (
+        <SubjectProgress area="teacher-education" />
+      ) : tab === "types" ? (
+        <ResourceTypes />
+      ) : tab === "mathematics" ? (
+        <MathematicsReconciliation showSchool />
+      ) : tab === "links" ? (
+        <Links />
+      ) : tab === "imports" ? (
+        <Imports />
       ) : tab === "gaps" ? (
         <Gaps />
       ) : (
@@ -122,6 +138,12 @@ export function CurriculumRegistry() {
           onLevel={setLevel}
           onOpen={(row) => setOpen({ type: tab, row })}
         />
+      )}
+      {tab === "coverage" && !!coverage.data?.length && (
+        <>
+          <h2 className="text-lg font-semibold">By grade and subject</h2>
+          <SubjectProgress area="school" levels={levels} />
+        </>
       )}
       {open && <Review type={open.type} row={open.row} onClose={() => setOpen(null)} />}
     </div>
@@ -203,6 +225,7 @@ function Records({
 }) {
   const [status, setStatus] = useState("");
   const [subject, setSubject] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const byLevel = type !== "EDITION";
   const subjects = useQuery({
@@ -213,6 +236,7 @@ function Records({
   const names = new Map((subjects.data ?? []).map((s) => [s.id, s.label]));
   const filters = {
     page,
+    ...(search.trim() ? { search: search.trim() } : {}),
     ...(status ? { status } : {}),
     ...(byLevel && level ? { level } : {}),
     ...(byLevel && level && subject ? { subject } : {}),
@@ -315,6 +339,7 @@ function Records({
             ))}
           </select>
         </label>
+        <Search value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
       </div>
       <Panel query={query} empty={!query.data?.rows.length} emptyText="No matching records.">
         <Table head={["Record", "Status", "Review"]}>
@@ -341,10 +366,225 @@ function Records({
   );
 }
 
+function Search({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="text-xs font-medium">
+      Search
+      <input type="search" className={input} maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+function SubjectProgress({ area, levels = [] }: { area: "school" | "teacher-education"; levels?: string[] }) {
+  const [level, setLevel] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const filters = { page, area, ...(level ? { level } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
+  const query = useQuery({
+    queryKey: ["curriculum-registry", "subject-coverage", filters],
+    queryFn: () => registryApi.subjectCoverage(filters),
+  });
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        {levels.length > 0 && (
+          <label className="text-xs font-medium">
+            Grade
+            <select className={input} value={level} onChange={(e) => { setLevel(e.target.value); setPage(1); }}>
+              <option value="">All grades</option>
+              {levels.filter((l) => l !== "DTE").map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <Search value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
+      </div>
+      <Panel query={query} empty={!query.data?.items.length} emptyText="No matching subjects.">
+        <Table head={["Subject", "Review", "Sources", "Candidates", "Approved", "Rejected", "Unverified"]}>
+          {query.data?.items.map((c) => (
+            <tr key={c.fingerprint + c.id} className="border-t">
+              <td className="p-3">{area === "school" ? `${c.level} · ${c.subject}` : c.subject}</td>
+              <td className="p-3">{statusText[c.status]}</td>
+              <td className="p-3">{c.sources || "Missing"}</td>
+              <td className="p-3">{c.candidates}</td>
+              <td className="p-3">{c.approved}</td>
+              <td className="p-3">{c.rejected}</td>
+              <td className="p-3">{c.unverified}</td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+      {query.data && <Pages page={page} last={page * query.data.pageSize >= query.data.total} onChange={setPage} />}
+    </>
+  );
+}
+
+const profileText: Record<string, string> = {
+  LS: "School learner",
+  LI: "Independent learner",
+  TS: "School teacher",
+  TI: "Independent teacher",
+  DT: "Trainee",
+};
+function ResourceTypes() {
+  const query = useQuery({ queryKey: ["curriculum-registry", "types"], queryFn: registryApi.resourceTypes });
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        These describe curriculum content only. They do not switch any lab, assignment or tool on or off.
+      </p>
+      <Panel query={query} empty={!query.data?.length} emptyText="No resource types.">
+        <Table head={["Type", "For", "Courses", "With an approved outcome", "State"]}>
+          {query.data?.map((t) => (
+            <tr key={t.code} className="border-t">
+              <td className="p-3">
+                {t.label}
+                {t.teacher_only && <span className="ml-2 text-xs text-slate-500">Teachers only</span>}
+              </td>
+              <td className="p-3">{t.profiles.map((p) => profileText[p] ?? p).join(", ") || "Not decided"}</td>
+              <td className="p-3">{t.courses}</td>
+              <td className="p-3">{t.ready}</td>
+              <td className="p-3">{t.status === "ACTIVE" ? "In use" : "Planned"}</td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+    </>
+  );
+}
+
+const runText = {
+  MATCHES: "Matches the validated package",
+  DIFFERENT: "Differs from the validated package",
+  UNKNOWN_PACKAGE: "Not the validated package",
+};
+function Imports() {
+  const [page, setPage] = useState(1);
+  const query = useQuery({ queryKey: ["curriculum-registry", "runs", page], queryFn: () => registryApi.importRuns(page) });
+  return (
+    <>
+      <Panel query={query} empty={!query.data?.items.length} emptyText="No import has been recorded.">
+        <Table head={["Imported", "Result", "Records"]}>
+          {query.data?.items.map((r) => (
+            <tr key={r.id} className="border-t align-top">
+              <td className="p-3">
+                {new Date(r.ran_at).toLocaleString("en-KE")}
+                <p className="mt-1 text-xs text-slate-500">{r.fingerprint.slice(0, 12)}</p>
+              </td>
+              <td className="p-3">
+                {runText[r.validation.result]}
+                {r.validation.differences.map((d) => (
+                  <p key={d} className="mt-1 text-xs text-slate-500">{d}</p>
+                ))}
+              </td>
+              <td className="p-3 text-xs">
+                {Object.entries(r.counts).map(([k, n]) => `${k.replace("_", " ")} ${n.toLocaleString()}`).join(" · ")}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+      {query.data && <Pages page={page} last={page * query.data.pageSize >= query.data.total} onChange={setPage} />}
+    </>
+  );
+}
+
+const targetText: Record<string, string> = {
+  lab: "Lab",
+  module: "Learning module or lab activity",
+  assignment: "Assignment",
+  question: "Question",
+  skill_course: "Skill course",
+  csl_activity: "CSL activity",
+  music_song: "Music Studio song",
+  mnemonic_card: "Revision card",
+  lesson: "Learning Coach lesson",
+};
+function Links() {
+  const [page, setPage] = useState(1);
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["curriculum-registry", "links", page], queryFn: () => registryApi.featureLinks(page) });
+  const remove = useMutation({
+    mutationFn: registryApi.removeFeatureLink,
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["curriculum-registry", "links"] }),
+  });
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        Optional notes that an approved outcome is covered by existing content. Removing one changes nothing for learners.
+        Add links from an approved outcome candidate.
+      </p>
+      {remove.error && (
+        <p role="alert" className="text-sm text-red-700">{apiErrorMessage(remove.error, "Could not remove this link.")}</p>
+      )}
+      <Panel query={query} empty={!query.data?.items.length} emptyText="No content is linked yet.">
+        <Table head={["Outcome", "Content", "Added by", "Remove"]}>
+          {query.data?.items.map((l) => (
+            <tr key={l.id} className="border-t align-top">
+              <td className="p-3">
+                {l.outcome}
+                {!l.active && <p className="mt-1 text-xs text-slate-500">Outcome is no longer approved</p>}
+              </td>
+              <td className="p-3">{targetText[l.target] ?? l.target} · {l.title}</td>
+              <td className="p-3">{l.created_by}</td>
+              <td className="p-3">
+                <button className={button} aria-label={`Remove link to ${l.title}`} disabled={remove.isPending} onClick={() => remove.mutate(l.id)}>
+                  Remove
+                </button>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+      {query.data && <Pages page={page} last={page * query.data.pageSize >= query.data.total} onChange={setPage} />}
+    </>
+  );
+}
+
+function AddLink({ record }: { record: RegistryRecord }) {
+  const client = useQueryClient();
+  const [target, setTarget] = useState("lab");
+  const [id, setId] = useState("");
+  const add = useMutation({
+    mutationFn: () =>
+      registryApi.addFeatureLink({ fingerprint: record.fingerprint, candidate: record.id, target, target_id: id.trim() }),
+    onSuccess: () => {
+      setId("");
+      void client.invalidateQueries({ queryKey: ["curriculum-registry", "links"] });
+    },
+  });
+  return (
+    <form className="space-y-2 rounded-lg border p-3" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+      <h3 className="text-sm font-semibold">Link existing content (optional)</h3>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-medium">
+          Content
+          <select className={input} value={target} onChange={(e) => setTarget(e.target.value)}>
+            {Object.entries(targetText).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-medium">
+          Content ID
+          <input className={input} required maxLength={100} value={id} onChange={(e) => setId(e.target.value)} />
+        </label>
+        <button className={button} disabled={!id.trim() || add.isPending}>Link</button>
+      </div>
+      {add.isSuccess && <p role="status" className="text-xs text-slate-600">Linked.</p>}
+      {add.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(add.error, "Could not add this link.")}</p>}
+    </form>
+  );
+}
+
 function Gaps() {
   const [page, setPage] = useState(1);
+  const [kind, setKind] = useState("");
+  const [search, setSearch] = useState("");
   const [issuePage, setIssuePage] = useState(1);
-  const gaps = useQuery({ queryKey: ["curriculum-registry", "gaps", page], queryFn: () => registryApi.gaps(page) });
+  const filters = { page, ...(kind ? { kind } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
+  const gaps = useQuery({ queryKey: ["curriculum-registry", "gaps", filters], queryFn: () => registryApi.gaps(filters) });
   const issues = useQuery({
     queryKey: ["curriculum-registry", "issues", issuePage],
     queryFn: () => registryApi.issues(issuePage),
@@ -352,6 +592,18 @@ function Gaps() {
   return (
     <>
       <h2 className="text-lg font-semibold">Found in the imported records</h2>
+      <div className="flex flex-wrap gap-3">
+        <label className="text-xs font-medium">
+          Problem
+          <select className={input} value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}>
+            <option value="">All problems</option>
+            {Object.entries(gapText).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <Search value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
+      </div>
       <Panel query={gaps} empty={!gaps.data?.items.length} emptyText="No gaps found.">
         <Table head={["Problem", "Record"]}>
           {gaps.data?.items.map((g) => (
@@ -500,6 +752,7 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
             {apiErrorMessage(decide.error, "Could not save this decision.")}
           </p>
         )}
+        {type === "CANDIDATE" && record.status === "APPROVED" && <AddLink record={record} />}
         <h3 className="font-semibold">Review history</h3>
         {history.error ? (
           <p role="alert" className="text-sm text-red-700">

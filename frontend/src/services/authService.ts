@@ -35,7 +35,7 @@ export async function loginIndependent(identifier: string, password: string): Pr
 }
 
 // Matches the route table in src/app/router/index.tsx exactly. Covers all
-// four roles (including PLATFORM_ADMIN) even though this page never shows a
+// roles (including PLATFORM_ADMIN) even though this page never shows a
 // Platform Admin login option — if a platform admin's credentials happen to
 // come back from the staff endpoint, they still land somewhere valid rather
 // than being misrouted to a dashboard their role can't access.
@@ -49,6 +49,8 @@ export function dashboardPathForRole(role: Role): string {
       return '/school-admin';
     case 'PLATFORM_ADMIN':
       return '/platform';
+    case 'TEACHER_TRAINEE':
+      return '/trainee';
     default:
       return '/login';
   }
