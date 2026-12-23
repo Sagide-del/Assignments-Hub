@@ -2,13 +2,14 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma, Role } from "@prisma/client";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { PrismaService } from "../prisma/prisma.service";
-import { gradeNumber, MathematicsSelection, pathwayKey } from "./student-scope.policy";
+import { gradeNumber, MathematicsSelection } from "./student-scope.policy";
 
 export const RECONCILIATION_ISSUES = ["UNRESOLVED", "STEM_WITH_ESSENTIAL", "NOT_CONFIRMED", "NONE"] as const;
 export interface ReconciliationQuery {
@@ -17,10 +18,15 @@ export interface ReconciliationQuery {
   issue?: (typeof RECONCILIATION_ISSUES)[number];
   search?: string;
 }
-const STEM_REFUSAL =
-  "STEM learners take Core Mathematics. Change the pathway first if that is wrong.";
+const INDEPENDENT_SCHOOL = "INDEPENDENT";
+export interface BulkItem { student_id: number; expectedVersion: number }
 
-/** Records which mathematics subject a senior learner takes. Nothing is inferred from pathway. */
+/**
+ * Records which mathematics subject a senior learner takes. Schools record it for
+ * their learners; independent learners choose their own. Nothing is inferred from
+ * pathway. STEM learners with Essential are reported for checking, not refused:
+ * no published KICD or ministry rule has been verified (docs/MATHEMATICS_SELECTION.md).
+ */
 @Injectable()
 export class MathematicsService {
   constructor(private readonly db: PrismaService) {}
@@ -28,18 +34,18 @@ export class MathematicsService {
   async current(actor: AuthenticatedUser) {
     const user = await this.db.user.findFirst({
       where: { id: actor.id, schoolId: actor.schoolId, role: Role.STUDENT },
-      include: { mathematicsSelection: true },
+      include: { mathematicsSelection: true, school: { select: { code: true } } },
     });
     const grade = gradeNumber(user?.grade);
     if (!user) throw new ForbiddenException("Student profile not found.");
     const row = user.mathematicsSelection;
-    const pathway = await this.pathway(this.db, user.id);
     return {
       required: !!grade && grade >= 10,
       selection: row?.selection ?? "PENDING_SELECTION",
       set_by_school: !!row?.verified,
+      can_choose: user.school.code === INDEPENDENT_SCHOOL,
       version: row?.version ?? 0,
-      options: pathwayKey(pathway) === "stem" ? ["CORE_MATHEMATICS"] : ["CORE_MATHEMATICS", "ESSENTIAL_MATHEMATICS"],
+      options: ["CORE_MATHEMATICS", "ESSENTIAL_MATHEMATICS"],
     };
   }
 
@@ -54,6 +60,23 @@ export class MathematicsService {
     return { student_id: studentId, selection: row.selection, version: row.version };
   }
 
+  /** One reason for many learners. Each is saved or skipped on its own, and every skip is reported. */
+  async correctMany(items: BulkItem[], actor: AuthenticatedUser, selection: MathematicsSelection, reason: string) {
+    if (reason.trim().length < 5) throw new BadRequestException("Give a reason for this change.");
+    if (new Set(items.map((i) => i.student_id)).size !== items.length)
+      throw new BadRequestException("A learner is listed more than once.");
+    const updated: number[] = [], skipped: { student_id: number; reason: string }[] = [];
+    for (const item of items)
+      try {
+        await this.save(item.student_id, actor, selection, item.expectedVersion, reason.trim());
+        updated.push(item.student_id);
+      } catch (e) {
+        if (!(e instanceof HttpException) || e instanceof ForbiddenException) throw e;
+        skipped.push({ student_id: item.student_id, reason: e.message });
+      }
+    return { selection, updated, skipped };
+  }
+
   private save(studentId: number, actor: AuthenticatedUser, selection: MathematicsSelection, expectedVersion: number, reason?: string) {
     const learner = actor.role === Role.STUDENT;
     if (!learner && actor.role !== Role.SCHOOL_ADMIN && actor.role !== Role.PLATFORM_ADMIN)
@@ -65,20 +88,18 @@ export class MathematicsService {
           id: studentId, role: Role.STUDENT, isActive: true,
           ...(actor.role === Role.PLATFORM_ADMIN ? {} : { schoolId: actor.schoolId }),
         },
-        include: { mathematicsSelection: true },
+        include: { mathematicsSelection: true, school: { select: { code: true } } },
       });
       if (!user) throw new NotFoundException("Learner not found.");
       const before = user.mathematicsSelection;
       if ((gradeNumber(user.grade) ?? 0) < 10)
         throw new BadRequestException("Mathematics is chosen only in Grades 10–12.");
-      if (learner && before?.verified)
-        throw new ForbiddenException("Your school has set your mathematics subject. Ask your school to change it.");
+      if (learner && user.school.code !== INDEPENDENT_SCHOOL)
+        throw new ForbiddenException("Your school records your mathematics subject. Ask your school to set or change it.");
       if ((before?.version ?? 0) !== expectedVersion)
         throw new ConflictException("This record changed. Reload it and try again.");
       if (learner && selection === "PENDING_SELECTION")
         throw new BadRequestException("Choose Core or Essential Mathematics.");
-      if (selection === "ESSENTIAL_MATHEMATICS" && pathwayKey(await this.pathway(tx, studentId)) === "stem")
-        throw new BadRequestException(STEM_REFUSAL);
       const source = actor.role as "SCHOOL_ADMIN" | "PLATFORM_ADMIN" | "STUDENT";
       const by = source === "STUDENT" ? "LEARNER" : source;
       const data = { selection, source: by, verified: !learner } as const;
@@ -97,32 +118,18 @@ export class MathematicsService {
     });
   }
 
-  /** Same precedence as StudentScopeService: profile first, then the active track. */
-  private async pathway(db: Prisma.TransactionClient | PrismaService, studentId: number) {
-    const user = await db.user.findUniqueOrThrow({
-      where: { id: studentId },
-      select: {
-        studentProfile: { select: { pathway: true } },
-        pathwaySelections: {
-          where: { isActive: true }, orderBy: { createdAt: "desc" }, take: 1,
-          select: { track: { select: { pathway: { select: { name: true } } } } },
-        },
-      },
-    });
-    return user.studentProfile?.pathway?.trim() || user.pathwaySelections[0]?.track.pathway.name || null;
-  }
-
   /** Read-only. It lists what needs a decision; it changes no learner record. */
   async reconciliation(q: ReconciliationQuery, actor: AuthenticatedUser) {
     const schoolId = actor.role === Role.PLATFORM_ADMIN ? q.schoolId : actor.schoolId;
     const rows = Prisma.sql`
+      -- Pathway follows StudentScopeService: profile first, then the active track.
       SELECT u.id AS student_id, u.name, u.admission_number AS admission_number, u.school_id, s.name AS school,
         'Grade ' || g.n AS grade, p.pathway, coalesce(m.selection::text, 'PENDING_SELECTION') AS selection,
         m.source::text AS source, coalesce(m.version, 0) AS version,
         CASE
           WHEN coalesce(m.selection::text, 'PENDING_SELECTION') = 'PENDING_SELECTION' THEN 'UNRESOLVED'
           WHEN m.selection = 'ESSENTIAL_MATHEMATICS' AND lower(btrim(p.pathway)) = 'stem' THEN 'STEM_WITH_ESSENTIAL'
-          WHEN NOT m.verified THEN 'NOT_CONFIRMED'
+          WHEN NOT m.verified AND s.code <> 'INDEPENDENT' THEN 'NOT_CONFIRMED'
           ELSE 'NONE' END AS issue
       FROM users u
       JOIN schools s ON s.id = u.school_id

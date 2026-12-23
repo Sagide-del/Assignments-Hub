@@ -10,6 +10,8 @@ export interface MyMathematics {
   required: boolean;
   selection: MathematicsSelection;
   set_by_school: boolean;
+  /** Independent learners choose; school learners are recorded by their school. */
+  can_choose: boolean;
   version: number;
   options: MathematicsSelection[];
 }
@@ -37,4 +39,12 @@ export const mathematicsApi = {
     api.get<MathematicsReport>("/mathematics/reconciliation", { params }).then((r) => r.data),
   correct: (id: number, body: { selection: MathematicsSelection; expectedVersion: number; reason: string }) =>
     api.post(`/mathematics/learners/${id}`, body).then((r) => r.data),
+  correctMany: (body: {
+    selection: MathematicsSelection;
+    reason: string;
+    learners: { student_id: number; expectedVersion: number }[];
+  }) =>
+    api
+      .post<{ updated: number[]; skipped: { student_id: number; reason: string }[] }>("/mathematics/bulk", body)
+      .then((r) => r.data),
 };

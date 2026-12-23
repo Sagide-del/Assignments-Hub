@@ -13,7 +13,7 @@ import { PrismaService } from "../prisma/prisma.service";
 
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
-import { subjectKey, markSubjectKey, key } from "../student/student-scope.policy";
+import { subjectKey, markSubjectKey, scopeSubjectKey, key } from "../student/student-scope.policy";
 import { RecoveryService } from "./recovery.service";
 import { offlineLesson, offlineTopics } from "./lesson-fallbacks";
 
@@ -106,8 +106,7 @@ export class LessonService {
       ),
       ...offlineTopics(scope.grade),
     ];
-    // Core and Essential Mathematics are separate subjects only from Grade 10.
-    const same = scope.grade >= 10 ? subjectKey : markSubjectKey;
+    const same = scopeSubjectKey(scope);
     const unique = new Map<
       string,
       { subject: string; topic: string; priority: boolean }
@@ -116,13 +115,13 @@ export class LessonService {
       if (
         !row.topic?.trim() ||
         !allowedAssignmentSubject(scope, row.subject) ||
-        (subject && subjectKey(subject) !== subjectKey(row.subject))
+        (subject && same(subject) !== same(row.subject))
       )
         continue;
       const canonicalSubject = (
         scope.assignment_subjects ?? scope.subjects
       ).find((s) => same(s) === same(row.subject)) ?? row.subject;
-      const k = subjectKey(canonicalSubject) + ":" + key(row.topic);
+      const k = same(canonicalSubject) + ":" + key(row.topic);
       if (!unique.has(k))
         unique.set(k, {
           subject: canonicalSubject,

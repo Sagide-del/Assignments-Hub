@@ -14,9 +14,10 @@ import { PageHeader } from "../../components/ui/Saas";
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
 const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
+const MAX_BULK = 200;
 const issueText: Record<MathematicsIssue, string> = {
   UNRESOLVED: "No choice recorded",
-  STEM_WITH_ESSENTIAL: "STEM learner with Essential",
+  STEM_WITH_ESSENTIAL: "STEM with Essential, please check",
   NOT_CONFIRMED: "Chosen by learner, not confirmed",
   NONE: "Confirmed",
 };
@@ -37,7 +38,9 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
   const [issue, setIssue] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<MathematicsRow | null>(null);
+  const [editing, setEditing] = useState<MathematicsRow | "SELECTED" | null>(null);
+  // Kept across pages and searches, so a whole class can be gathered first.
+  const [picked, setPicked] = useState<Map<number, MathematicsRow>>(new Map());
   const [selection, setSelection] = useState<MathematicsSelection>("CORE_MATHEMATICS");
   const [reason, setReason] = useState("");
   const params = { page, ...(issue ? { issue } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
@@ -50,6 +53,32 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
       setEditing(null);
     },
   });
+  const bulk = useMutation({
+    mutationFn: async (rows: MathematicsRow[]) => ({
+      rows,
+      ...(await mathematicsApi.correctMany({
+        selection,
+        reason: reason.trim(),
+        learners: rows.map((r) => ({ student_id: r.student_id, expectedVersion: r.version })),
+      })),
+    }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["mathematics-report"] });
+      setPicked(new Map());
+      setEditing(null);
+    },
+  });
+  const pick = (rows: MathematicsRow[], on: boolean) => {
+    const next = new Map(picked);
+    for (const r of rows)
+      if (!on) next.delete(r.student_id);
+      else if (next.size < MAX_BULK) next.set(r.student_id, r);
+    setPicked(next);
+  };
+  const items = report.data?.items ?? [];
+  const allPicked = items.length > 0 && items.every((r) => picked.has(r.student_id));
+  const saving = editing === "SELECTED" ? bulk : save;
+  const heading = editing === "SELECTED" ? `${picked.size} selected learner(s)` : editing?.name;
   const count = (i: MathematicsIssue) =>
     (report.data?.summary ?? []).filter((s) => s.issue === i).reduce((n, s) => n + s.learners, 0);
   const unlabelled = report.data?.assignments.find((a) => a.form === "UNSPECIFIED")?.assignments ?? 0;
@@ -94,6 +123,40 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
           />
         </label>
       </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button
+          className={button}
+          disabled={!picked.size}
+          onClick={() => {
+            bulk.reset();
+            setEditing("SELECTED");
+            setReason("");
+            setSelection("CORE_MATHEMATICS");
+          }}
+        >
+          Set mathematics for {picked.size} selected
+        </button>
+        {picked.size > 0 && (
+          <button className={button} onClick={() => setPicked(new Map())}>
+            Clear selection
+          </button>
+        )}
+        {picked.size >= MAX_BULK && <span>Up to {MAX_BULK} learners at a time.</span>}
+        {bulk.data && (
+          <div role="status">
+            Updated {bulk.data.updated.length}.
+            {bulk.data.skipped.length > 0 && (
+              <ul className="list-disc pl-5 text-red-700">
+                {bulk.data.skipped.map((s) => (
+                  <li key={s.student_id}>
+                    {bulk.data.rows.find((r) => r.student_id === s.student_id)?.name}: {s.reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
       <div className="overflow-x-auto rounded-xl border bg-white">
         {report.isLoading ? (
           <p className="p-4 text-sm">Loading…</p>
@@ -107,6 +170,15 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-slate-500">
               <tr>
+                <th scope="col" className="p-3">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    aria-label="Select everyone on this page"
+                    checked={allPicked}
+                    onChange={(e) => pick(items, e.target.checked)}
+                  />
+                </th>
                 {["Learner", "Pathway", "Mathematics", "State", "Change"].map((h) => (
                   <th key={h} scope="col" className="p-3 font-medium">
                     {h}
@@ -117,6 +189,15 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
             <tbody>
               {report.data.items.map((row) => (
                 <tr key={row.student_id} className="border-t align-top">
+                  <td className="p-3">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      aria-label={`Select ${row.name}`}
+                      checked={picked.has(row.student_id)}
+                      onChange={(e) => pick([row], e.target.checked)}
+                    />
+                  </td>
                   <td className="p-3">
                     <p className="font-medium">{row.name}</p>
                     <p className="mt-1 text-xs text-slate-500">
@@ -163,14 +244,15 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
       )}
       {editing && (
         <form
-          aria-label={`Set mathematics for ${editing.name}`}
+          aria-label={`Set mathematics for ${heading}`}
           className="space-y-3 rounded-xl border bg-white p-4"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate(editing);
+            if (editing === "SELECTED") bulk.mutate([...picked.values()]);
+            else save.mutate(editing);
           }}
         >
-          <h2 className="text-lg font-semibold">{editing.name}</h2>
+          <h2 className="text-lg font-semibold">{heading}</h2>
           <label className="block text-sm">
             Mathematics subject
             <select
@@ -189,13 +271,13 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
             Reason
             <input className={input} required minLength={5} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
-          {save.isError && (
+          {saving.isError && (
             <p role="alert" className="text-sm text-red-700">
-              {apiErrorMessage(save.error, "Could not save this change.")}
+              {apiErrorMessage(saving.error, "Could not save this change.")}
             </p>
           )}
           <div className="flex gap-2">
-            <button className={button} disabled={save.isPending || reason.trim().length < 5}>
+            <button className={button} disabled={saving.isPending || (editing === "SELECTED" && !picked.size) || reason.trim().length < 5}>
               Save
             </button>
             <button type="button" className={button} onClick={() => setEditing(null)}>

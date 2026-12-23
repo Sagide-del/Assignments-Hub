@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative, sep } from "path";
 import { Prisma } from "@prisma/client";
 import { allowedAssignmentSubject, enrolledSubjects, validateElectives } from "../student/assignment-subjects";
-import { allowedSubject, contentMatches, historyScope, markSubjectKey, StudentScope, subjectKey } from "../student/student-scope.policy";
+import { allowedSubject, contentMatches, historyScope, markSubjectKey, scopeSubjectKey, StudentScope, subjectKey } from "../student/student-scope.policy";
 
 const root = join(__dirname, "..");
 const files = (dir: string): string[] =>
@@ -57,11 +57,18 @@ describe("Core and Essential Mathematics", () => {
   });
   it("follow the recorded selection and never the pathway", () => {
     for (const pathway of ["STEM", "Social Sciences", "Arts & Sports Science", null]) {
-      expect(access(learner(10, pathway, "PENDING_SELECTION"))).toEqual([true, true, false]);
+      // Transition rule: with nothing recorded, a learner keeps all the access they already had.
+      expect(access(learner(10, pathway, "PENDING_SELECTION"))).toEqual([true, true, true]);
       expect(access(learner(10, pathway, "CORE_MATHEMATICS"))).toEqual([true, true, false]);
       expect(access(learner(10, pathway, "ESSENTIAL_MATHEMATICS"))).toEqual([true, false, true]);
     }
-    expect(contentMatches(learner(11, null, "PENDING_SELECTION"), { grade: 11, subject: "Essential Mathematics" })).toBe(false);
+    expect(contentMatches(learner(11, null, "PENDING_SELECTION"), { grade: 11, subject: "Essential Mathematics" })).toBe(true);
+    expect(contentMatches(learner(11, null, "CORE_MATHEMATICS"), { grade: 11, subject: "Essential Mathematics" })).toBe(false);
+  });
+  it("are matched as one subject until a choice is recorded, as before", () => {
+    for (const [scope, one] of [[learner(8, null), true], [learner(10, null, "PENDING_SELECTION"), true],
+      [learner(10, null, "CORE_MATHEMATICS"), false], [learner(10, null, "ESSENTIAL_MATHEMATICS"), false]] as const)
+      expect(scopeSubjectKey(scope)("Essential Mathematics") === scopeSubjectKey(scope)("Core Mathematics")).toBe(one);
   });
   it("lists exactly one of the two", () => {
     expect(learner(10, null, "PENDING_SELECTION").assignment_subjects).toContain("Core Mathematics");

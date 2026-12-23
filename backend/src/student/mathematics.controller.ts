@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, Param, ParseIntPipe, Post, Query } from "@nestjs/common";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { AllowIndependentTrial } from "../common/decorators/allow-independent-trial.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -16,6 +16,15 @@ class ChooseMathematicsDto {
 }
 class CorrectMathematicsDto extends ChooseMathematicsDto {
   @IsString() @MinLength(5) @MaxLength(500) reason!: string;
+}
+class BulkItemDto {
+  @IsInt() @Min(1) student_id!: number;
+  @IsInt() @Min(0) expectedVersion!: number;
+}
+class BulkMathematicsDto {
+  @IsIn(SELECTIONS) selection!: MathematicsSelection;
+  @IsString() @MinLength(5) @MaxLength(500) reason!: string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => BulkItemDto) learners!: BulkItemDto[];
 }
 class ReconciliationDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
@@ -50,6 +59,12 @@ export class MathematicsController {
   @Header("Cache-Control", "private, no-store")
   history(@Param("id", ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
     return this.mathematics.history(id, actor);
+  }
+
+  @Post("mathematics/bulk") @HttpCode(200) @Roles(Role.SCHOOL_ADMIN, Role.PLATFORM_ADMIN)
+  @Header("Cache-Control", "private, no-store")
+  bulk(@Body() dto: BulkMathematicsDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.mathematics.correctMany(dto.learners, actor, dto.selection, dto.reason);
   }
 
   @Post("mathematics/learners/:id") @HttpCode(200) @Roles(Role.SCHOOL_ADMIN, Role.PLATFORM_ADMIN)

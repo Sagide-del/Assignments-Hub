@@ -1,5 +1,5 @@
 import { AssignmentSubjectSetup } from "./SubjectSelection";
-import { subjectKey as enrolledSubjectKey } from "../../../../backend/src/student/student-scope.policy";
+import { markSubjectKey as enrolledSubjectKey } from "../../../../backend/src/student/student-scope.policy";
 import { useStudentContentScope } from "../../hooks/useStudentContentScope";
 import { type LearningModule } from "./CmsLearningLibrary";
 import { cmsLearningContent } from "../../services/cms-content";
@@ -479,7 +479,7 @@ export function MyAssignmentsPage() {
         rawJson: { cms_module_id: m.id, priority_focus: m.priority_focus },
       }));
     const enrolled = contentScope.data?.assignment_subjects ?? [];
-    // Started work stays listed after a change of mathematics subject.
+    // The server has already applied the mathematics choice; started work stays listed after a change.
     const started = new Set((submissionsQuery.data ?? []).map((row) => row.assignmentId));
     return [...published, ...bank, ...cms].filter(
       (a) =>

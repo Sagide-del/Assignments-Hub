@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentScopeService } from "./student-scope.service";
-import { allowedSubject, subjectKey } from "./student-scope.policy";
+import { allowedSubject, scopeSubjectKey } from "./student-scope.policy";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { validateTheoryCheatsheet } from "../cms/theory-cheatsheet";
 const topicKey = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
@@ -28,7 +28,7 @@ export class RotationService {
     if (!allowedAssignmentSubject(scope, subject))
       throw new ForbiddenException("This subject is outside your curriculum.");
     const catalogue = (await this.scopes.modules(scope, "ASSIGNMENT")).filter(
-      (m) => subjectKey(m.subject) === subjectKey(subject),
+      (m) => scopeSubjectKey(scope)(m.subject) === scopeSubjectKey(scope)(subject),
     );
     const batches = catalogue
       .filter(

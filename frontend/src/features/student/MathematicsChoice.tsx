@@ -3,7 +3,7 @@ import { apiErrorMessage } from "../../api/axios";
 import { mathematicsApi, mathematicsLabel } from "../../api/mathematics.api";
 import { useAuthStore } from "../../store/auth.store";
 
-/** Senior learners record which mathematics subject they take. Shows nothing for other grades. */
+/** Independent senior learners choose their mathematics subject; others see what their school recorded. */
 export function MathematicsChoice() {
   const user = useAuthStore((s) => s.user);
   const client = useQueryClient();
@@ -19,13 +19,17 @@ export function MathematicsChoice() {
   return (
     <div className="mt-4 border-t border-slate-100 pt-4">
       <h3 className="text-sm font-semibold">Mathematics</h3>
-      {data.set_by_school ? (
-        <p className="mt-1 text-xs text-slate-500">{mathematicsLabel[data.selection]} · set by your school</p>
+      {!data.can_choose ? (
+        <p className="mt-1 text-xs text-slate-500">
+          {data.selection === "PENDING_SELECTION"
+            ? "Your school has not recorded your mathematics subject yet. Your work stays available."
+            : `${mathematicsLabel[data.selection]}${data.set_by_school ? " · set by your school" : ""}`}
+        </p>
       ) : (
         <>
           <p className="mt-1 text-xs text-slate-500">
             {data.selection === "PENDING_SELECTION"
-              ? "Choose the mathematics subject you take. Ask your school if you are not sure."
+              ? "Choose the mathematics subject you take. Until then you keep access to both."
               : "Your earlier work stays available if you change this."}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">

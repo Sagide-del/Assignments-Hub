@@ -162,17 +162,25 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
         made[subject] = (await db.assignment.create({ data: { schoolId: users.head.schoolId, title: subject, subject, grade: "Grade 10" } })).id;
     });
 
-    it("starts unresolved, with Core access as before and never both subjects", async () => {
-      expect(await ok("GET", "student/mathematics", users.social)).toMatchObject({ required: true, selection: "PENDING_SELECTION", version: 0 });
-      expect(await visible("social")).toEqual({ listed: ["Core Mathematics"], assignments: ["Core Mathematics", "Mathematics"] });
-      expect((await call("GET", `assignments/${made["Essential Mathematics"]}`, users.social)).status).toBe(403);
+    it("starts unresolved and keeps every form open until a choice is recorded", async () => {
+      expect(await ok("GET", "student/mathematics", users.social)).toMatchObject({ required: true, selection: "PENDING_SELECTION", version: 0, can_choose: false });
+      expect(await visible("social")).toEqual({ listed: ["Core Mathematics"], assignments: ["Core Mathematics", "Essential Mathematics", "Mathematics"] });
+      expect((await call("GET", `assignments/${made["Essential Mathematics"]}`, users.social)).status).toBe(200);
       expect(await ok("GET", "student/mathematics", users.junior)).toMatchObject({ required: false });
       expect((await choose("junior", "CORE_MATHEMATICS", 0)).status).toBe(400);
     });
 
-    it("follows the learner's choice and keeps earlier work open", async () => {
+    it("lets schools record it for their learners, and independent learners choose their own", async () => {
+      expect((await choose("social", "ESSENTIAL_MATHEMATICS", 0)).status).toBe(403);
+      expect(await db.seniorMathematicsSelection.count({ where: { student_id: users.social.id } })).toBe(0);
+      expect((await choose("solo", "CORE_MATHEMATICS", 0)).body).toMatchObject({ can_choose: true, selection: "CORE_MATHEMATICS", options: ["CORE_MATHEMATICS", "ESSENTIAL_MATHEMATICS"] });
+      expect((await choose("solo", "PENDING_SELECTION", 1)).status).toBe(400);
+      expect((await call("POST", `mathematics/learners/${users.solo.id}`, users.head, { selection: "ESSENTIAL_MATHEMATICS", expectedVersion: 1, reason: "Not our learner" })).status).toBe(404);
+    });
+
+    it("follows the recorded choice and keeps earlier work open", async () => {
       await db.submission.create({ data: { assignmentId: made["Core Mathematics"], studentId: users.social.id, score: 60, status: "GRADED", resultsReleasedAt: new Date(), completedAt: new Date() } });
-      expect((await choose("social", "ESSENTIAL_MATHEMATICS", 0)).body.selection).toBe("ESSENTIAL_MATHEMATICS");
+      expect(await ok("POST", `mathematics/learners/${users.social.id}`, users.head, { selection: "ESSENTIAL_MATHEMATICS", expectedVersion: 0, reason: "Class allocation" })).toMatchObject({ selection: "ESSENTIAL_MATHEMATICS" });
       expect(await visible("social")).toEqual({ listed: ["Essential Mathematics"], assignments: ["Core Mathematics", "Essential Mathematics", "Mathematics"] });
       expect((await call("GET", `assignments/${made["Core Mathematics"]}`, users.social)).status).toBe(200);
       expect((await ok("GET", "submissions", users.social)) as any[]).toHaveLength(1);
@@ -180,25 +188,54 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
       expect(recovery).toHaveLength(1);
       expect(recovery[0].subject).toBe("Essential Mathematics");
       expect((await call("GET", "learning-coach/lessons/topics", users.social)).status).toBe(200);
-      expect((await choose("social", "CORE_MATHEMATICS", 0)).status).toBe(409);
+      expect(await db.submission.count({ where: { studentId: users.social.id, score: 60, status: "GRADED" } })).toBe(1);
     });
 
-    it("refuses Essential for STEM and lets only administrators of the school correct a record", async () => {
-      expect((await choose("stem", "ESSENTIAL_MATHEMATICS", 0)).status).toBe(400);
+    it("lets only administrators of the school correct a record", async () => {
       const path = `mathematics/learners/${users.social.id}`, body = { selection: "CORE_MATHEMATICS", expectedVersion: 1, reason: "Placed by the school" };
       for (const who of ["teacher", "social"]) expect((await call("POST", path, users[who], body)).status).toBe(403);
       expect((await call("POST", path, users.otherHead, body)).status).toBe(404);
       expect((await call("POST", path, users.head, { ...body, reason: "" })).status).toBe(400);
       expect(await ok("POST", path, users.head, body)).toMatchObject({ selection: "CORE_MATHEMATICS", version: 2 });
+      expect((await call("POST", path, users.head, body)).status).toBe(409);
       expect((await choose("social", "ESSENTIAL_MATHEMATICS", 2)).status).toBe(403);
       expect((await ok("GET", `${path}/history`, users.head)).map((e: any) => [e.from_selection, e.to_selection, e.source])).toEqual([
-        ["ESSENTIAL_MATHEMATICS", "CORE_MATHEMATICS", "SCHOOL_ADMIN"], ["PENDING_SELECTION", "ESSENTIAL_MATHEMATICS", "LEARNER"]]);
+        ["ESSENTIAL_MATHEMATICS", "CORE_MATHEMATICS", "SCHOOL_ADMIN"], ["PENDING_SELECTION", "ESSENTIAL_MATHEMATICS", "SCHOOL_ADMIN"]]);
       await expect(db.seniorMathematicsEvent.updateMany({ where: { student_id: users.social.id }, data: { reason: "x" } })).rejects.toThrow(/append-only/);
       await expect(db.seniorMathematicsEvent.deleteMany({ where: { student_id: users.social.id } })).rejects.toThrow(/append-only/);
     });
 
+    it("updates a class at once and reports every learner it could not change", async () => {
+      const a = await learner("bulk1", users.head.schoolId, "STEM"), b = await learner("bulk2", users.head.schoolId, null);
+      const body = { selection: "ESSENTIAL_MATHEMATICS", reason: "Class list", learners: [a, b, users.junior, users.solo, users.otherHead].map((u) => ({ student_id: u.id, expectedVersion: 0 })) };
+      for (const who of ["teacher", "social", "solo"]) expect((await call("POST", "mathematics/bulk", users[who], body)).status).toBe(403);
+      const none = await ok("POST", "mathematics/bulk", users.otherHead, { ...body, learners: body.learners.slice(0, 2) });
+      expect(none.updated).toEqual([]);
+      // Essential for a STEM learner is recorded and flagged, not refused.
+      const done = await ok("POST", "mathematics/bulk", users.head, body);
+      expect(done.updated).toEqual([a.id, b.id]);
+      expect(done.skipped.map((s: any) => s.student_id)).toEqual([users.junior.id, users.solo.id, users.otherHead.id]);
+      expect((await ok("GET", "mathematics/reconciliation?issue=STEM_WITH_ESSENTIAL", users.head)).items.map((r: any) => r.student_id)).toEqual([a.id]);
+      const stale = await ok("POST", "mathematics/bulk", users.head, { ...body, selection: "CORE_MATHEMATICS", learners: [{ student_id: a.id, expectedVersion: 0 }, { student_id: b.id, expectedVersion: 1 }] });
+      expect(stale).toMatchObject({ updated: [b.id], skipped: [{ student_id: a.id }] });
+      expect((await call("POST", "mathematics/bulk", users.head, { ...body, learners: [body.learners[0], body.learners[0]] })).status).toBe(400);
+      expect(await db.seniorMathematicsEvent.count({ where: { student_id: { in: [a.id, b.id] } } })).toBe(3);
+      await db.user.deleteMany({ where: { id: { in: [a.id, b.id] } } });
+    });
+
+    it("lets teachers prepare each form only within the subjects their school gave them", async () => {
+      const stream = await db.stream.create({ data: { school_id: users.teacher.schoolId, grade: "Grade 10", name: `M${tag}` } });
+      await db.teacherAssignment.create({ data: { teacher_id: users.teacher.id, school_id: users.teacher.schoolId, subject: "Core Mathematics", stream_id: stream.id } });
+      const make = (subject: string) => call("POST", "assignments", users.teacher, { title: `Prepared ${subject}`, subject, grade: "Grade 10", targetStream: stream.name });
+      expect((await make("Core Mathematics")).status).toBe(201);
+      expect((await make("Essential Mathematics")).status).toBe(403);
+      await db.teacherAssignment.create({ data: { teacher_id: users.teacher.id, school_id: users.teacher.schoolId, subject: "Essential Mathematics", stream_id: stream.id } });
+      expect((await make("Essential Mathematics")).status).toBe(201);
+      await db.assignment.deleteMany({ where: { title: { startsWith: "Prepared " }, schoolId: users.teacher.schoolId } });
+    });
+
     it("reports unresolved and conflicting learners without changing them", async () => {
-      await db.seniorMathematicsSelection.create({ data: { student_id: users.solo.id, selection: "ESSENTIAL_MATHEMATICS", source: "LEARNER" } });
+      expect((await choose("solo", "ESSENTIAL_MATHEMATICS", 1)).status).toBe(200);
       await db.studentProfile.update({ where: { userId: users.solo.id }, data: { pathway: "STEM" } });
       const snapshot = async () => JSON.stringify([await db.user.findMany({ orderBy: { id: "asc" } }), await db.seniorMathematicsSelection.findMany({ orderBy: { student_id: "asc" } })]);
       const before = await snapshot();
@@ -214,7 +251,7 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
 
     it("lets a learner's account be deleted with its history", async () => {
       const gone = await learner("leaver", users.head.schoolId, "Social Sciences");
-      expect((await choose("leaver", "ESSENTIAL_MATHEMATICS", 0)).status).toBe(200);
+      await ok("POST", `mathematics/learners/${gone.id}`, users.head, { selection: "ESSENTIAL_MATHEMATICS", expectedVersion: 0, reason: "Class allocation" });
       await db.user.delete({ where: { id: gone.id } });
       expect(await db.seniorMathematicsEvent.count({ where: { student_id: gone.id } })).toBe(0);
     });

@@ -1,5 +1,5 @@
 import { useStudentContentScope } from "../../hooks/useStudentContentScope";
-import { subjectKey } from "../../../../backend/src/student/student-scope.policy";
+import { markSubjectKey as subjectKey } from "../../../../backend/src/student/student-scope.policy";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";

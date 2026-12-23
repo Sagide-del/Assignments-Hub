@@ -102,16 +102,19 @@ export function mathematicsForm(v: unknown): "CORE" | "ESSENTIAL" | "UNSPECIFIED
 }
 /**
  * Senior learners take one mathematics subject, recorded per learner and never
- * inferred from pathway. While the choice is pending they keep the Core access
- * they already had and are not given Essential as well. Records that do not say
- * which form they are stay visible to everyone. Primary and junior are unaffected.
+ * inferred from pathway. Until one is recorded they keep everything they could
+ * already open, in both forms. Records that do not say which form they are stay
+ * visible to everyone. Primary and junior are unaffected.
  */
 export function mathematicsAllowed(scope: StudentScope, subject: unknown) {
-  if (scope.grade < 10 || scope.mathematics === "ANY") return true;
+  if (scope.grade < 10 || !scope.mathematics || ["ANY", "PENDING_SELECTION"].includes(scope.mathematics)) return true;
   const form = mathematicsForm(subject);
   if (form === "ESSENTIAL") return scope.mathematics === "ESSENTIAL_MATHEMATICS";
   return form !== "CORE" || scope.mathematics !== "ESSENTIAL_MATHEMATICS";
 }
+/** Matches subjects as this learner sees them: the two forms are separate only once one is recorded. */
+export const scopeSubjectKey = (scope: StudentScope) =>
+  scope.mathematics === "CORE_MATHEMATICS" || scope.mathematics === "ESSENTIAL_MATHEMATICS" ? subjectKey : markSubjectKey;
 /** For work a learner already owns: a later mathematics choice never hides it. */
 export const historyScope = (scope: StudentScope): StudentScope =>
   scope.grade >= 10 ? { ...scope, mathematics: "ANY" } : scope;

@@ -1,4 +1,4 @@
-import { subjectKey } from "../student/student-scope.policy";
+import { scopeSubjectKey } from "../student/student-scope.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import {
@@ -125,7 +125,7 @@ export class LearningCoachService {
       },
     });
     const candidates = candidateRows.filter(
-      (q) => subjectKey(q.subject) === subjectKey(subject),
+      (q) => scopeSubjectKey(scope)(q.subject) === scopeSubjectKey(scope)(subject),
     );
     if (candidates.length < 3) {
       throw new BadRequestException(
