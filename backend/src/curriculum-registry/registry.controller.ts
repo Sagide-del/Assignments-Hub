@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, Get, Header, Query, UseGuards } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
@@ -20,6 +20,7 @@ export class CurriculumRegistryController {
   constructor(private readonly db: PrismaService) {}
 
   @Get("overview")
+  @Header("Cache-Control", "private, no-store")
   async overview() {
     return this.db.$queryRaw`
       SELECT s.fingerprint, s.imported_at, s.verification_status,
@@ -30,6 +31,7 @@ export class CurriculumRegistryController {
   }
 
   @Get("coverage")
+  @Header("Cache-Control", "private, no-store")
   async coverage() {
     return this.db.$queryRaw`
       SELECT c.fingerprint, c.level, count(*)::integer AS courses
@@ -37,6 +39,7 @@ export class CurriculumRegistryController {
   }
 
   @Get("documents")
+  @Header("Cache-Control", "private, no-store")
   async documents(@Query("page") page?: string) {
     const limit = 50;
     const offset = (pageNumber(page) - 1) * limit;
@@ -49,6 +52,7 @@ export class CurriculumRegistryController {
   }
 
   @Get("issues")
+  @Header("Cache-Control", "private, no-store")
   async issues(@Query("page") page?: string) {
     const limit = 50;
     const offset = (pageNumber(page) - 1) * limit;

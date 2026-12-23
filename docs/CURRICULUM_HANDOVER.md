@@ -20,7 +20,7 @@ Set `CURRICULUM_TEST_DATABASE_URL=postgresql://curriculum_test@127.0.0.1:55439/c
 
 ## Phase 3: admin review
 
-Partial and unverified: `backend/src/curriculum-registry` exposes read-only platform-admin overview, coverage, document and issue endpoints. Tests are written but backend dependencies were unavailable. An attempted `npm ci --ignore-scripts` was interrupted; local backend node_modules may require a fresh install. Node on this machine is 20.20.2; the backend requires Node 22. Install dependencies using Node 22, generate Prisma client, run the new Jest tests, test actual role guards with HTTP requests, and run the backend build before relying on the endpoints. No review approval, audit trail, public endpoints, trainee membership or AI retrieval is implemented.
+Partial and unverified: `backend/src/curriculum-registry` exposes read-only platform-admin overview, coverage, document and issue endpoints, with `Cache-Control: private, no-store`. Tests are written but backend dependencies were unavailable. An earlier `npm ci --ignore-scripts` was interrupted; another dependency installation was attempted with Node 24.18.0 (`C:\Program Files\nodejs`), which is newer than the required Node 22 and not a substitute for the production runtime. Local backend node_modules may require a clean install. Install dependencies using Node 22, generate Prisma client, run the new Jest tests, test actual role guards with HTTP requests, and run the backend build before relying on the endpoints. No review approval, audit trail, public endpoints, trainee membership or AI retrieval is implemented.
 
 ## Remaining phases and deployment gates
 

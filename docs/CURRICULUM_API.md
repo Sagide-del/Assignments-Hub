@@ -1,6 +1,6 @@
 # Curriculum staging review API
 
-The following endpoints are read-only and restricted to authenticated `PLATFORM_ADMIN` users. They read staged snapshot metadata, not verified learning outcomes.
+The following endpoints are read-only and restricted to authenticated `PLATFORM_ADMIN` users. They read staged snapshot metadata, not verified learning outcomes, and return `Cache-Control: private, no-store`.
 
 - `GET /platform/curriculum/overview`: snapshot fingerprints and source counts.
 - `GET /platform/curriculum/coverage`: counts by source level and snapshot.
