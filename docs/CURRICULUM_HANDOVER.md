@@ -14,7 +14,8 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 - Prisma models for the 12 staging tables, and migration `20261224020000_curriculum_review`.
 - Review API with audit trail (`CURRICULUM_API.md`) and `CurriculumEligibilityService`.
 - Importer check that stored rows match the source, `--write-sql`, and a synthetic test package.
-- Core and Essential Mathematics separated for senior learners.
+- Recorded Core or Essential Mathematics choice for senior learners.
+- Teacher trainee accounts, resource types, optional content links, import history and the wider registry dashboard.
 - Platform Admin page: Workspace tools → Curriculum registry.
 
 ### Design rules
@@ -25,23 +26,33 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 - Correcting an approved record returns it to "not approved".
 - `curriculum_review_event` rejects update, delete and truncate through database triggers. A database owner can still disable triggers.
 - No other module reads the registry; `isolation.spec.ts` fails if one starts to. The existing question-bank curriculum (`CurriculumScope`, `CurriculumOutcome`) is separate and unchanged.
-- Practice links are suggestions. No registry table is related to schools, users or learner records.
+- Practice links are suggestions. No learner feature reads a registry table.
 
 ### Mathematics
 
-- `Mathematics`, `Math` and `Core Mathematics` remain one subject. `Essential Mathematics` is now separate.
-- STEM learners, and learners with no pathway, no longer see content labelled Essential Mathematics. Learners on other pathways may open either, because their choice is not recorded.
-- No stored record is changed. Report-book mark entry still pairs both labels, so existing teacher assignments and marks keep working.
-- Before deployment, run this read-only query to see what the change affects:
+- A Grade 10–12 learner has one recorded selection: `CORE_MATHEMATICS`, `ESSENTIAL_MATHEMATICS` or `PENDING_SELECTION`. No record means pending. The pathway is never used to guess it.
+- Pending and Core learners receive Core and unlabelled "Mathematics". Essential learners receive Essential and unlabelled "Mathematics".
+- Work already started, bought or saved stays available after a change.
+- A STEM learner cannot be recorded as taking Essential.
+- A learner chooses on My Assignments. Once a school sets it, only the school or a platform administrator can change it. Corrections need a reason and are kept in `senior_mathematics_event`.
+- Primary and junior mathematics is unchanged. No stored label was altered.
 
-```sql
-SELECT grade, subject, count(*) FROM "MasterModule"
-WHERE lower(subject) LIKE '%essential%math%' GROUP BY 1, 2;
-```
+### Accounts
+
+- `TEACHER_TRAINEE` is a new role. `TraineeGuard` refuses every route except its own workspace and session, so new routes are closed to trainees by default.
+- Moving to independent teacher changes the same account. It gives no subscription and no school access.
+- `PersonalResource` holds a teacher's or trainee's private documents. Only the owner can read them.
 
 ### Migrations
 
-Both are additive and alter no existing table's columns or rows. The second creates two enums, two tables, check constraints, triggers and seven staging indexes. Tested on an empty database with the full history, not on a copy of production data.
+All four are additive and alter no existing table's columns or rows:
+
+1. `20261224010000_curriculum_source_staging`: 12 staging tables.
+2. `20261224020000_curriculum_review`: 2 review tables.
+3. `20261224030000_teacher_trainee_role`: one new role value.
+4. `20261224040000_curriculum_completion`: 8 tables for import runs, content links, resource types, trainee profiles, personal documents and mathematics selections.
+
+Rehearsed on synthetic data only; see `CURRICULUM_RELEASE_READINESS.md`.
 
 `prisma migrate diff` also reports older differences between the application schema and its migrations (index names, some defaults and foreign-key rules). They predate this work and were left alone.
 
@@ -51,32 +62,21 @@ Node 22, PostgreSQL 16, Python 3.11 or later and `psql` for the importer. No new
 
 ### Test results
 
-Backend, against disposable local databases: 118 suites, 836 tests. 831 passed, 2 skipped. Three tests in `tuma-flow.database.spec.ts` fail as written because the payment provider now requires `TUMA_ENABLED=true` and the test does not set it. The payment code is identical to `main`, and all three pass with that variable set.
-
-Python importer and inventory: 8 passed, using the synthetic package. Frontend: 16 of 16 test groups passed; type-check and production build passed; the registry and platform-operations browser checks passed. `npm run lint` cannot run because the repository has no ESLint 9 configuration file.
+See `CURRICULUM_RELEASE_READINESS.md`.
 
 Commands, from `backend`:
 
 ```bash
 npx prisma migrate deploy   # DATABASE_URL must be a disposable local database
-CURRICULUM_REVIEW_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/curriculum_review_test npx jest src/curriculum-registry
+CURRICULUM_REVIEW_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/curriculum_review_test npx jest src/curriculum-registry src/workspace
 CURRICULUM_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/curriculum_isolated_test python3 -m unittest discover -s scripts -p 'test_curriculum_*.py'
 ```
 
 Set `CURRICULUM_TEST_ARCHIVE` to the real package path to test real data.
 
-### Deployment (needs separate authorisation)
+### Deployment and rollback
 
-1. Run the importer tests against the real package.
-2. Take a database backup and restore it somewhere else to prove it works.
-3. Run `prisma migrate deploy` on that restored copy, then smoke-test sign-in, assignments, report books and payments.
-4. Merge to `main`. The deployment runs `prisma migrate deploy`.
-5. Import with `--write-sql` as described in `CURRICULUM_IMPORT.md`.
-6. Open the registry and compare coverage with the package.
-
-### Rollback
-
-Redeploy the previous application version. The new tables can stay: older code never reads them. Dropping them would destroy review history, so do that only after exporting it. Use the backup only if existing data is damaged.
+See `CURRICULUM_RELEASE_READINESS.md`.
 
 ### Outstanding academic verification
 

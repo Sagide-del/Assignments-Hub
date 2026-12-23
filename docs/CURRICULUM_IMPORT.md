@@ -27,6 +27,8 @@ python backend/scripts/curriculum-import.py Curriculum.zip --write-sql curriculu
 psql "$TARGET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f curriculum-import.sql
 ```
 
-`--write-sql` refuses to overwrite an existing file. Do not commit the generated SQL. Rerunning it adds nothing. Tested twice in a row against a disposable database with the synthetic package.
+Add `--require-validated` to refuse any file other than the independently validated `Curriculum.zip`. Each run, including a repeat, adds one row to `curriculum_import_run`.
+
+`--write-sql` refuses to overwrite an existing file. Do not commit the generated SQL. Rerunning it adds no curriculum rows. Tested twice in a row against a disposable database with the synthetic package.
 
 Run the inventory's failure-path tests with `python -m unittest discover -s backend/scripts -p test_curriculum_inventory.py`.

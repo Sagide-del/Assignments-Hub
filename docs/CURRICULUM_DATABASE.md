@@ -22,7 +22,7 @@ The snapshot's integrity_check returned ok and foreign_key_check returned no vio
 
 ## Known risks
 
-- student-scope.policy.ts mapped Core and Essential Mathematics to the same key until this branch separated them (see the handover). Historical ambiguous records require review; do not silently remap them.
+- student-scope.policy.ts mapped Core and Essential Mathematics to the same key; senior learners now have a recorded choice (see the handover). Historical ambiguous records require review; do not silently remap them.
 - Grade 9 Arabic is blocked and Grade 9 CRE was not found as a separate listing in the supplied review. Resolve against KICD; do not infer an alternate document.
 - KICD's catalogue supports curriculum implementation, but public availability alone does not establish rights for every form of reproduction, redistribution or commercial use. Track rights status and review intended use before copying or publishing content.
 - The package's source hashes fingerprint preview extraction, not original signed documents. Treat source availability and edition status as snapshot observations.

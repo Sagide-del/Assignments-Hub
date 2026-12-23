@@ -14,9 +14,13 @@ Base path `/platform/curriculum`, under the global API prefix. Every route requi
 | `GET issues` | Issues noted in the source package |
 | `GET history?type=&fingerprint=&id=` | Current decision and its history |
 | `GET eligible?audience=&level=&subject=` | Approved outcomes that generation would be allowed to read |
+| `GET coverage/subjects` | Sources and candidates by grade and subject; `area` is `school` or `teacher-education` |
+| `GET resource-types` | Content types with their profiles and course counts |
+| `GET import-runs` | Import history compared with the validated package |
+| `GET`, `POST feature-links`; `DELETE feature-links/:id` | Optional links from approved outcomes to existing content |
 | `POST review` | Record a decision |
 
-Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `edition`, `status`.
+Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `edition`, `status`, `search`, `area`, `kind`.
 
 ## Decisions
 
@@ -36,4 +40,16 @@ Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `
 
 `expectedVersion` is the version last read. A stale version or an invalid transition returns 409. Each decision, its history entry and its `audit_logs` entry are saved in one transaction.
 
-There is no public or trainee endpoint, and nothing here starts AI generation or publishing.
+No endpoint above is open to other roles, and nothing here starts AI generation or publishing.
+
+## Related routes
+
+| Route | Who | Purpose |
+| --- | --- | --- |
+| `POST /auth/trainee/register` | Public | Create a trainee account; 3 attempts per 15 minutes |
+| `GET /trainee/profile`, `POST /trainee/transition` | Trainee | Own profile; become an independent teacher |
+| `GET /workspace/profile`, `GET /workspace/resource-types` | Signed in | Own profile and its content types |
+| `/workspace/personal-resources` | Teacher, trainee | Own private documents |
+| `GET`, `POST /student/mathematics` | Learner | Read or choose the mathematics subject |
+| `GET /mathematics/reconciliation` | School admin (own school), platform admin | Report; writes nothing |
+| `GET /mathematics/learners/:id/history`, `POST /mathematics/learners/:id` | Same | History; correct a selection with a reason |
