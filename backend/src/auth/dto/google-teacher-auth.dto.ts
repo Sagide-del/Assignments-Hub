@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsOptional,
   IsString,
@@ -22,12 +21,12 @@ export class GoogleTeacherRegistrationDto {
   @MaxLength(150)
   school_name?: string;
 
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(24)
   @ValidateNested({ each: true })
   @Type(() => TeachingSubjectDto)
-  teaching_subjects!: TeachingSubjectDto[];
+  teaching_subjects?: TeachingSubjectDto[];
 }
 
 export class GoogleTeacherAuthDto {

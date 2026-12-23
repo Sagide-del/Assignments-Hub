@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { teacherApi, type TeachingClass } from "../../api/teacher.api";
 import { productivityApi as api } from "../../api/productivity.api";
-import { apiErrorMessage } from "../../api/axios";
+import { api as http, apiErrorMessage } from "../../api/axios";
 import { RichTextEditor } from "../../components/ui/RichTextEditor";
 import "./productivity.css";
 type Period = { term: string; year: number };
@@ -158,6 +158,58 @@ function ErrorText({ text }: { text: string }) {
       {text}
     </p>
   ) : null;
+}
+
+type TeachingSelection = { grade: number; subject: string };
+function TeachingProfileSetup({ onSaved }: { onSaved: () => void }) {
+  const [catalogue, setCatalogue] = useState<TeachingSelection[]>([]);
+  const [selections, setSelections] = useState<TeachingSelection[]>([{ grade: 7, subject: "" }]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    Promise.all([http.get<TeachingSelection[]>("/auth/teacher/subjects"), api.get("productivity/profile")])
+      .then(([subjects, profile]) => {
+        setCatalogue(subjects.data);
+        const saved = profile?.teaching_subjects;
+        if (Array.isArray(saved) && saved.length)
+          setSelections(saved.map((item: TeachingSelection) => ({ grade: item.grade, subject: item.subject })));
+      })
+      .catch(() => setError("We could not load teaching subjects. Refresh and try again."));
+  }, []);
+  const save = async () => {
+    if (selections.some((item) => !item.subject)) {
+      setError("Choose a subject for each grade, or remove the empty row.");
+      return;
+    }
+    setSaving(true); setError("");
+    try {
+      await api.save("productivity/profile", { teaching_subjects: selections }, true);
+      onSaved();
+    } catch (e) { setError(apiErrorMessage(e, "We could not save your teaching profile.")); }
+    finally { setSaving(false); }
+  };
+  return <section className="mb-5 rounded-xl border border-[#c9d8ba] bg-[#f6faef] p-5">
+    <p className="tp-eyebrow">SET UP YOUR DESK</p>
+    <h2 className="mt-1 text-xl font-semibold text-slate-900">What do you teach?</h2>
+    <p className="mt-1 text-sm text-slate-600">Add every grade and subject you teach. This personalises your planning tools and never gives you access to a school.</p>
+    <div className="mt-4 space-y-2">
+      {selections.map((item, index) => <div key={index} className="flex flex-wrap gap-2">
+        <select aria-label={`Teaching grade ${index + 1}`} value={item.grade} onChange={(e) => setSelections(selections.map((current, i) => i === index ? { grade: Number(e.target.value), subject: "" } : current))}>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}
+        </select>
+        <select aria-label={`Teaching subject ${index + 1}`} value={item.subject} onChange={(e) => setSelections(selections.map((current, i) => i === index ? { ...current, subject: e.target.value } : current))}>
+          <option value="">Choose subject</option>
+          {catalogue.filter((entry) => entry.grade === item.grade).map((entry) => <option key={entry.subject} value={entry.subject}>{entry.subject}</option>)}
+        </select>
+        {selections.length > 1 && <button type="button" onClick={() => setSelections(selections.filter((_, i) => i !== index))}>Remove</button>}
+      </div>)}
+    </div>
+    <div className="mt-4 flex flex-wrap gap-3">
+      <button type="button" onClick={() => setSelections([...selections, { grade: 7, subject: "" }])} disabled={selections.length >= 24}>Add another subject</button>
+      <button type="button" className="tp-primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save teaching profile"}</button>
+    </div>
+    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+  </section>;
 }
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="tp-empty">{children}</p>;
@@ -1949,13 +2001,25 @@ export default function TeacherProductivity() {
     }),
     [pairs, setPairs] = useState<TeachingClass[]>([]),
     [error, setError] = useState(""),
+    [needsTeachingProfile, setNeedsTeachingProfile] = useState(false),
     [dirty, setDirty] = useState(false);
   const subscription = useResource("subscription/status");
-  useEffect(() => {
+  const loadPairs = useCallback(() => {
     (independent ? api.get("productivity/classes") : teacherApi.classes())
-      .then(setPairs)
-      .catch((e) => setError(e?.response?.status===403 ? (independent ? "Teaching subjects could not be loaded. You can still save your timetable times." : "No classes are assigned yet. You can still save your timetable times. Ask your School Admin to assign classes.") : apiErrorMessage(e)));
-  }, []);
+      .then((value) => {
+        setPairs(value);
+        setNeedsTeachingProfile(false);
+        setError("");
+      })
+      .catch((e) => {
+        const needsSetup = Boolean(independent && e?.response?.status === 403);
+        setNeedsTeachingProfile(needsSetup);
+        setError(needsSetup ? "Add at least one grade and subject to use your planning tools." : apiErrorMessage(e));
+      });
+  }, [independent]);
+  useEffect(() => {
+    loadPairs();
+  }, [loadPairs]);
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -2056,6 +2120,7 @@ export default function TeacherProductivity() {
         </Link>
       </div>
       <ErrorText text={error} />
+      {independent && needsTeachingProfile && <TeachingProfileSetup onSaved={loadPairs} />}
       <label className="tp-mobile-tool">
         Workspace tool
         <select

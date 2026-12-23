@@ -38,7 +38,7 @@ export class IndependentTeacherRegistrationService {
         email: identity.email,
         phone: dto.phone,
         school_name: dto.school_name,
-        teaching_subjects: dto.teaching_subjects,
+        teaching_subjects: dto.teaching_subjects ?? [],
       },
       null,
       identity.googleSub,

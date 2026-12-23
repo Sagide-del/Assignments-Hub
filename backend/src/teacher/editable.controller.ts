@@ -64,6 +64,14 @@ export class TeacherEditableController {
   classes(@Req() r: any) {
     return this.access.classes(r.user.id);
   }
+  @Get("productivity/profile")
+  profile(@Req() r: any) {
+    return this.access.profile(r.user.id);
+  }
+  @Patch("productivity/profile")
+  updateProfile(@Req() r: any, @Body() body: unknown) {
+    return this.access.updateProfile(r.user.id, body);
+  }
   @Get("timetable")
   @Header("Cache-Control","private, no-store")
   timetable(@Req() r: any, @Query() q: any) {

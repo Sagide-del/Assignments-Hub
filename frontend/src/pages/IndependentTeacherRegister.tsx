@@ -21,6 +21,7 @@ export default function IndependentTeacherRegister() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [created, setCreated] = useState(false),
+    [showPasswordRegistration, setShowPasswordRegistration] = useState(false),
     [loaded, setLoaded] = useState(false),
     [googleCredential, setGoogleCredential] = useState(""),
     [linkPassword, setLinkPassword] = useState("");
@@ -40,6 +41,11 @@ export default function IndependentTeacherRegister() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!showPasswordRegistration) return;
+    if (choices.some((choice) => !choice.subject)) {
+      setError("Choose at least one teaching subject.");
+      return;
+    }
     if (form.password !== form.confirm) {
       setError("Passwords must match.");
       return;
@@ -73,15 +79,19 @@ export default function IndependentTeacherRegister() {
   }
   async function signUpWithGoogle(credential: string, passwordConfirmation?: string) {
     setError("");
-    if (!form.phone.trim() || choices.some((choice) => !choice.subject)) {
-      setError("Add your phone number and at least one teaching subject before continuing with Google.");
+    if (!form.phone.trim()) {
+      setError("Add your phone number before continuing with Google.");
       return;
     }
     setBusy(true);
     try {
       const pair = await authApi.googleTeacher(credential, {
         ...(passwordConfirmation ? { passwordConfirmation } : {}),
-        registration: { phone: form.phone.trim(), school_name: form.school_name.trim() || undefined, teaching_subjects: choices },
+        registration: {
+          phone: form.phone.trim(),
+          school_name: form.school_name.trim() || undefined,
+          teaching_subjects: choices.filter((choice) => choice.subject.trim()),
+        },
       });
       useAuthStore.getState().setSession(pair);
       navigate("/teacher/productivity");
@@ -99,47 +109,45 @@ export default function IndependentTeacherRegister() {
       </p>
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <p className="text-sm font-semibold text-slate-800">Continue with Google</p>
-        <p className="text-xs leading-5 text-slate-500">Google supplies your verified name and email. Add your phone and subjects below so we can create your private teaching workspace.</p>
-        <GoogleSignInButton disabled={busy || !loaded} onCredential={(credential) => signUpWithGoogle(credential)} />
+        <p className="text-xs leading-5 text-slate-500">Google supplies your verified name and email. Add your phone number below to create your private teaching workspace. Teaching grades and subjects can be added later.</p>
+        <GoogleSignInButton disabled={busy} onCredential={(credential) => signUpWithGoogle(credential)} />
       </div>
-      <fieldset
-        disabled={busy || created}
-        className="space-y-4 disabled:opacity-70"
-      >
-        {(["name", "email", "phone"] as const).map((key) => (
+      <fieldset disabled={busy || created} className="space-y-4 disabled:opacity-70">
+        <label className="block text-sm font-medium">
+          Phone number
+          <input className={input} required type="tel" autoComplete="tel" value={form.phone} maxLength={200} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <span className="text-xs text-slate-500">Used only to set up your private teacher account.</span>
+        </label>
+        <label className="block text-sm font-medium">
+          School name <span className="text-slate-400">(optional, for document headings)</span>
+          <input className={input} maxLength={150} value={form.school_name} onChange={(e) => setForm({ ...form, school_name: e.target.value })} />
+        </label>
+      </fieldset>
+      <div className="border-t border-slate-200 pt-4">
+        <button type="button" className="text-sm font-semibold text-[#203e30] underline underline-offset-4" onClick={() => setShowPasswordRegistration(!showPasswordRegistration)}>
+          {showPasswordRegistration ? "Hide email and password registration" : "Or create an account with email and password"}
+        </button>
+      </div>
+      {showPasswordRegistration && <fieldset disabled={busy || created} className="space-y-4 disabled:opacity-70">
+        {(["name", "email"] as const).map((key) => (
           <label className="block text-sm font-medium" key={key}>
             {
               {
                 name: "Full name",
                 email: "Email address",
-                phone: "Phone number",
               }[key]
             }
             <input
               className={input}
               required
-              type={
-                key === "email" ? "email" : key === "phone" ? "tel" : "text"
-              }
-              autoComplete={key === "phone" ? "tel" : key}
+              type={key === "email" ? "email" : "text"}
+              autoComplete={key}
               value={form[key]}
               maxLength={key === "name" ? 120 : 200}
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
             />
           </label>
         ))}
-        <label className="block text-sm font-medium">
-          School name{" "}
-          <span className="text-slate-400">
-            (optional, for document headings)
-          </span>
-          <input
-            className={input}
-            maxLength={150}
-            value={form.school_name}
-            onChange={(e) => setForm({ ...form, school_name: e.target.value })}
-          />
-        </label>
         <div>
           <h2 className="text-sm font-semibold">What do you teach?</h2>
           <p className="mb-2 text-xs text-slate-500">
@@ -237,7 +245,7 @@ export default function IndependentTeacherRegister() {
             onChange={(e) => setForm({ ...form, confirm: e.target.value })}
           />
         </label>
-      </fieldset>
+      </fieldset>}
       {googleCredential && (
         <div className="space-y-3 rounded-lg border border-[#c9d8ba] bg-[#f6faef] p-3">
           <label className="block text-sm font-medium">Confirm existing password
@@ -261,7 +269,7 @@ export default function IndependentTeacherRegister() {
           )}
         </div>
       )}
-      <button
+      {showPasswordRegistration && <button
         disabled={busy || !loaded}
         className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#101820] px-4 font-semibold text-white disabled:opacity-50"
       >
@@ -271,8 +279,8 @@ export default function IndependentTeacherRegister() {
             ? "Continue to workspace"
             : "Create teacher account"}
         <ArrowRight size={17} />
-      </button>
-      {created && (
+      </button>}
+      {created && showPasswordRegistration && (
         <Link className="block text-center text-sm underline" to="/login">
           Account created — sign in
         </Link>
