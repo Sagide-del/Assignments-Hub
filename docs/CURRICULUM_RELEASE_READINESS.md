@@ -2,7 +2,7 @@
 
 Branch `feature/master-curriculum-database`, 2026-12-23. Not merged and not deployed.
 
-**Recommendation: not ready for production yet.** The code is complete and tested on synthetic data. Release is blocked until the first two items below are done.
+**Recommendation: not ready for production yet.** The code is complete and tested on synthetic data. Release is blocked until the three items below are done.
 
 ## Blockers
 
@@ -78,7 +78,12 @@ It accepts only a local server, replaces only databases named `rehearsal_*`, and
 
 ## Rollback
 
-- **Code only:** redeploy the previous version and leave the new tables. Tested. First deactivate any trainee accounts: the previous version does not know that role.
+- **Code only:** redeploy the previous version and leave the new tables. Tested. If any trainee has registered, first run the statement below and keep its output. The previous version does not know the trainee role, and its account lists fail while one exists, even a deactivated one. Afterwards those accounts are inactive teachers; the output says which to change back later.
+
+```sql
+UPDATE users SET role = 'TEACHER', is_active = false WHERE role = 'TEACHER_TRAINEE' RETURNING id;
+```
+
 - **Data damaged:** restore the backup. Anything saved since the backup is lost.
 
 ## Watch
