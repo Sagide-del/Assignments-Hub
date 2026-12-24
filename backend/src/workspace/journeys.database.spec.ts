@@ -485,6 +485,27 @@ suite("Journeys from curriculum to learner", () => {
     expect(saved.entries_json[0].outcomes.map((o: any) => o.text)).toEqual(part.outcomes.map((o: any) => o.text));
   });
 
+  it("H. gives the platform administrator true totals and an AI status without the key", async () => {
+    const t = await ok("GET", "platform/operations/overview", admin);
+    expect(t.users).toBe(await db.user.count());
+    expect(t.trainees).toBe(await db.user.count({ where: { role: "TEACHER_TRAINEE" } }));
+    expect(t.approved_outcomes).toBeGreaterThan(0);
+    expect(t.outcomes).toBeGreaterThanOrEqual(t.approved_outcomes);
+    process.env.DEEPSEEK_API_KEY = "secret-value-for-test";
+    const ai = await ok("GET", "platform/operations/ai-status", admin);
+    delete process.env.DEEPSEEK_API_KEY;
+    expect(ai.key_present).toBe(true);
+    expect(JSON.stringify(ai)).not.toContain("secret-value-for-test");
+    const trainees = await ok("GET", "platform/operations/accounts?type=trainees", admin);
+    expect(trainees.items.every((u: any) => u.role === "TEACHER_TRAINEE")).toBe(true);
+    expect((await call("GET", "platform/operations/accounts?type=other", admin)).status).toBe(400);
+    const s = await ok("GET", "platform/academic/placements/structure", admin);
+    expect(s.levels).toHaveLength(15);
+    expect(s.pathways.length).toBeGreaterThan(0);
+    for (const path of ["platform/operations/overview", "platform/operations/ai-status", "platform/academic/placements/structure"])
+      expect((await call("GET", path, teacher)).status).toBe(403);
+  });
+
   it("E. takes a platform administrator from selection to the learner's workspace and back", async () => {
     const outline = await ok("GET", `academic/outline?${new URLSearchParams({ level: "G8", subject: science })}`, admin);
     expect(outline.sub_strands.flatMap((s: any) => s.outcomes).every((o: any) => o.blocked === null)).toBe(true);

@@ -95,7 +95,9 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await page.getByLabel('My classes').selectOption({ index: 1 });
     await shot(page, 'teacher-assign');
     await page.getByRole('button', { name: 'Continue to questions' }).click();
-    assert.equal(await page.getByRole('region', { name: 'Draft questions' }).count(), 0, 'AI drafting stays hidden while it is off');
+    const drafting = page.getByRole('region', { name: 'Draft questions' });
+    await drafting.getByText(/not switched on yet/).waitFor();
+    assert.ok(await drafting.getByRole('button', { name: 'Draft questions' }).isDisabled(), 'the menus stay, but nothing can be drafted while AI is off');
     await page.getByRole('button', { name: 'Review assignment' }).click();
     await page.getByRole('button', { name: /publish/i }).last().click();
     await page.waitForURL('**/teacher');

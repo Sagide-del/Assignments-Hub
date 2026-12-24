@@ -4,7 +4,7 @@ import { useAuthStore } from "../../store/auth.store";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../../api/axios";
-import { subjectKey } from "../../../../backend/src/student/student-scope.policy";
+import { pathwayKey, subjectKey, trackKey } from "../../../../backend/src/student/student-scope.policy";
 import { MathematicsChoice } from "./MathematicsChoice";
 import { useLevels, useLevelSubjects } from "../academic/CurriculumPicker";
 import { combinationsFor } from "../academic/selection";
@@ -51,15 +51,20 @@ export function SubjectSelectionFields({
         .then((r) => r.data),
     retry: false,
   });
-  const catalogue = useLevelSubjects(grade >= 10 && grade <= 12 ? `G${grade}` : ""), levels = useLevels();
+  const catalogue = useLevelSubjects(grade >= 10 && grade <= 12 ? `G${grade}` : "");
+  const levels = useLevels(), [picked, setPicked] = useState("");
   const options = data.data,
-    tracks = [
+    all = [
       ...(options?.tracks ?? []),
       ...(currentTrack && !options?.tracks.some((t) => t.id === currentTrack.id)
         ? [currentTrack]
         : []),
-    ].filter((t) => !pathway || t.pathway === pathway),
-    selected = tracks.find((t) => t.id === value.track_id);
+    ],
+    selected = all.find((t) => t.id === value.track_id),
+    // The caller's pathway, else the one just chosen here, else the one already recorded.
+    within = pathway ?? (picked || selected?.pathway || ""),
+    tracks = all.filter((t) => pathwayKey(t.pathway) === pathwayKey(within)),
+    pathways = levels.data?.pathways?.map((p) => p.pathway) ?? [...new Set(all.map((t) => t.pathway))];
   const subjects = (options?.subjects ?? []).filter(
     (s) =>
       !CORE_ASSIGNMENT_SUBJECTS.some((c) => subjectKey(c) === subjectKey(s)),
@@ -69,8 +74,9 @@ export function SubjectSelectionFields({
       .filter(
         (r) =>
           selected &&
-          r.track === selected.name &&
-          r.pathway === selected.pathway,
+          // The official source often names only the pathway; then every track of it has the subject.
+          (!r.track || trackKey(r.track) === trackKey(selected.name)) &&
+          pathwayKey(r.pathway) === pathwayKey(selected.pathway),
       )
       .map((r) => subjectKey(r.subject)),
   );
@@ -89,7 +95,8 @@ export function SubjectSelectionFields({
         {apiErrorMessage(
           data.error,
           "Subject choices could not load. Please retry.",
-        )}
+        )}{" "}
+        <button type="button" className="min-h-11 font-semibold underline" onClick={() => void data.refetch()}>Try again</button>
       </p>
     );
   const group = (label: string, items: string[]) => (
@@ -132,7 +139,30 @@ export function SubjectSelectionFields({
   );
   return (
     <div className="space-y-4">
-      <label className="block text-sm font-medium">
+      {pathway === undefined && (
+        <label className="block text-sm font-medium">
+          Pathway
+          <select
+            aria-label="Senior school pathway"
+            value={pathways.find((p) => pathwayKey(p) === pathwayKey(within)) ?? ""}
+            onChange={(e) => {
+              setPicked(e.target.value);
+              onChange({ ...value, track_id: undefined, elective_subjects: [], combination_id: undefined });
+            }}
+            className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+          >
+            <option value="">Choose a pathway</option>
+            {pathways.map((p) => <option key={p}>{p}</option>)}
+          </select>
+        </label>
+      )}
+      {!!within && !tracks.length && (
+        <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          The tracks of {within} are not set up for Grade {grade} yet. Choose another pathway, or tell your school or Assignment Hub support so they can add them.{" "}
+          <button type="button" className="min-h-11 font-semibold underline" onClick={() => { void data.refetch(); void levels.refetch(); }}>Try again</button>
+        </p>
+      )}
+      {!!tracks.length && <label className="block text-sm font-medium">
         Track
         <select
           aria-label="Senior school track"
@@ -155,7 +185,7 @@ export function SubjectSelectionFields({
             </option>
           ))}
         </select>
-      </label>
+      </label>}
       {(!compact || selected) && (
         <>
           {!!combinations.length && (

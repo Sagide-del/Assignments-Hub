@@ -5,6 +5,7 @@ import { authApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
 import { Plus, Trash2, ArrowRight, ShieldCheck } from "lucide-react";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
+import { TEACHING_GRADES, teachingGradeName } from "../../../backend/src/common/utils/teaching-grade";
 type Pair = { grade: number; subject: string };
 export default function IndependentTeacherRegister() {
   const navigate = useNavigate();
@@ -170,9 +171,9 @@ export default function IndependentTeacherRegister() {
                   )
                 }
               >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                {TEACHING_GRADES.map((n) => (
                   <option key={n} value={n}>
-                    Grade {n}
+                    {teachingGradeName(n)}
                   </option>
                 ))}
               </select>
@@ -196,6 +197,12 @@ export default function IndependentTeacherRegister() {
                     <option key={c.subject}>{c.subject}</option>
                   ))}
               </select>
+              {loaded && !catalogue.some((c) => c.grade === p.grade) && (
+                <p role="status" className="self-center text-xs text-amber-900">
+                  The learning areas for {teachingGradeName(p.grade)} are not loaded on this site yet. Choose
+                  another grade for now; you can add this one later from your workspace.
+                </p>
+              )}
               {choices.length > 1 && (
                 <button
                   type="button"

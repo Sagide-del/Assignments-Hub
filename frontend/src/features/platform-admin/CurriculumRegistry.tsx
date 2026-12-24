@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
 import { SubjectBrief } from "./ContentQuality";
 import { SubjectPlacements } from "./SubjectPlacements";
-import { AiSpending, BatchGeneration, CurriculumStatus, DesignImport, GeneratedDocuments, PublishingSchedule } from "./CurriculumContent";
+import { AiSpending, BatchGeneration, CurriculumStatus, DesignImport, GeneratedDocuments, CalendarSettings, PublishingSchedule } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
 import {
   registryApi,
@@ -41,6 +42,7 @@ const tabs = [
   ["generate", "Generate content"],
   ["documents", "Content repository"],
   ["schedule", "Publishing schedule"],
+  ["calendar", "Academic calendar"],
   ["spending", "AI spending"],
   ["status", "Curriculum status"],
 ] as const;
@@ -116,7 +118,9 @@ interface Row {
 }
 
 export function CurriculumRegistry() {
-  const [tab, setTab] = useState<Tab>("coverage");
+  // The section is in the address, so menu entries, links and the back button all reach it.
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.find(([id]) => id === params.get("tab"))?.[0] ?? "coverage", setTab = (id: Tab) => setParams({ tab: id });
   const [level, setLevel] = useState("");
   const [open, setOpen] = useState<{ type: ReviewEntity; row: Row } | null>(null);
   const coverage = useQuery({ queryKey: ["curriculum-registry", "coverage"], queryFn: registryApi.coverage });
@@ -170,13 +174,15 @@ export function CurriculumRegistry() {
       ) : tab === "generate" ? (
         <BatchGeneration />
       ) : tab === "documents" ? (
-        <GeneratedDocuments />
+        <GeneratedDocuments key={params.toString()} start={Object.fromEntries(params)} />
       ) : tab === "placements" ? (
         <SubjectPlacements />
       ) : tab === "status" ? (
         <CurriculumStatus />
       ) : tab === "spending" ? (
         <AiSpending />
+      ) : tab === "calendar" ? (
+        <CalendarSettings />
       ) : tab === "schedule" ? (
         <PublishingSchedule />
       ) : tab === "types" ? (

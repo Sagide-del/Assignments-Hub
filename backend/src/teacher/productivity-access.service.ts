@@ -2,6 +2,7 @@ import { teacherPairs } from "../teacher-scope/scope";
 import { Injectable, ForbiddenException } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { named, teachingCatalogue } from "../academic/catalogue";
+import { teachingGradeName } from "../common/utils/teaching-grade";
 import { PrismaService } from "../prisma/prisma.service";
 @Injectable()
 export class TeacherProductivityAccess {
@@ -35,7 +36,7 @@ export class TeacherProductivityAccess {
         stream: {
           id: p.id,
           school_id: teacher.schoolId,
-          grade: `Grade ${p.grade}`,
+          grade: teachingGradeName(p.grade),
           name: "Personal plan",
         },
       }));
@@ -64,7 +65,7 @@ export class TeacherProductivityAccess {
     const selections = [...new Map(subjects.map((item: any) => {
       const grade = Number(item?.grade);
       const subject = typeof item?.subject === "string" ? item.subject.trim() : "";
-      if (!Number.isInteger(grade) || grade < 1 || grade > 12 || !subject)
+      if (!Number.isInteger(grade) || grade < -1 || grade > 12 || !subject)
         throw new ForbiddenException("Choose a valid grade and subject.");
       return [`${grade}:${subject}`, { grade, subject }];
     })).values()];

@@ -19,3 +19,11 @@
 .tp-table-wrap td details .grid {
   grid-template-columns: 1fr;
 }
+/* Each record becomes a card on a phone, so nothing scrolls sideways. */
+@media (max-width: 767px) {
+  .tp-records thead { display: none; }
+  .tp-records table, .tp-records tbody, .tp-records tr, .tp-records td { display: block; width: 100%; }
+  .tp-records tr { border: 1px solid #dfe7e0; border-radius: 8px; margin-bottom: 12px; padding: 4px; }
+  .tp-workspace .tp-records td { border: 0; padding: 6px 8px; }
+  .tp-records td > input, .tp-records td > select, .tp-records td textarea { width: 100%; min-height: 44px; }
+}

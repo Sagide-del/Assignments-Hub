@@ -16,7 +16,7 @@ export class TeacherPeriodDto {
 }
 export class GenerateSowDto extends TeacherPeriodDto {
   @IsString() @MaxLength(120) @Matches(/\S/) subject!: string;
-  @IsInt() @Min(1) @Max(12) grade_level!: number;
+  @IsInt() @Min(-1) @Max(12) grade_level!: number;
   /** Part of the subject, from the approved curriculum. Nothing chosen means the whole subject. */
   @IsOptional() @IsString() @MaxLength(300) strand?: string;
   @IsOptional() @IsString() @MaxLength(300) sub_strand?: string;

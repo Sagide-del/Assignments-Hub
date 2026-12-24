@@ -80,7 +80,9 @@ Still needed for that rehearsal:
 - PostgreSQL client and server at least as new as production, and twice the database size in free disk.
 - After it passes, the private curriculum package imported into `rehearsal_target`, then the learner checks run again.
 
-## Release steps (need separate approval)
+## Release steps
+
+Merging to `main` starts the deployment, which also migrates the live database. So steps 1 and 2 must be finished before the merge.
 
 1. Pass the rehearsal above and keep its report.
 2. Take a fresh backup immediately before release.

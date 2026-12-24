@@ -98,7 +98,7 @@ export const workspaceApi = {
       ? api.patch(`/workspace/personal-resources/${d.id}`, { title: d.title, body: d.body })
       : api.post("/workspace/personal-resources", d),
   remove: (id: string) => api.delete(`/workspace/personal-resources/${id}`),
-  writing: () => api.get<{ types: ResourceType[]; assignments?: boolean }>("/workspace/writing").then((r) => r.data),
+  writing: () => api.get<{ types: ResourceType[]; assignments?: boolean; context?: boolean; enabled?: boolean; reason?: string | null }>("/workspace/writing").then((r) => r.data),
   write: (d: WriteRequest) =>
     api.post<PersonalDocument & { body: string }>("/workspace/personal-resources/generate", d).then((r) => r.data),
   library: (params?: { component?: string; audience?: "LEARNERS" }) => api.get<PublishedDocument[]>("/workspace/library", { params }).then((r) => r.data),

@@ -20,6 +20,10 @@ export class ListQuestionBankDto {
   @MaxLength(160)
   topic?: string;
 
+  /** Parts of the curriculum, for questions written from it. */
+  @IsOptional() @IsString() @MaxLength(300) strand?: string;
+  @IsOptional() @IsString() @MaxLength(300) subStrand?: string;
+
   // Admin-only filter (ignored on the teacher read-only routes, which are
   // always scoped to APPROVED — see QuestionBankService.browse).
   @IsOptional()

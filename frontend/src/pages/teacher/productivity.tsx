@@ -1,3 +1,4 @@
+import { TEACHING_GRADES, teachingGrade, teachingGradeName } from "../../../../backend/src/common/utils/teaching-grade";
 import { CoverageView, OutcomePicker } from "../../features/teacher/Coverage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceApi } from "../../api/workspace.api";
@@ -201,7 +202,7 @@ function TeachingProfileSetup({ onSaved }: { onSaved: () => void }) {
     <div className="mt-4 space-y-2">
       {selections.map((item, index) => <div key={index} className="flex flex-wrap gap-2">
         <select aria-label={`Teaching grade ${index + 1}`} value={item.grade} onChange={(e) => setSelections(selections.map((current, i) => i === index ? { grade: Number(e.target.value), subject: "" } : current))}>
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}
+          {TEACHING_GRADES.map((grade) => <option key={grade} value={grade}>{teachingGradeName(grade)}</option>)}
         </select>
         <select aria-label={`Teaching subject ${index + 1}`} value={item.subject} onChange={(e) => setSelections(selections.map((current, i) => i === index ? { ...current, subject: e.target.value } : current))}>
           <option value="">Choose subject</option>
@@ -812,7 +813,9 @@ function Schemes({
   const [picked, setPicked] = useState<Selection>(EMPTY),
     [length, setLength] = useState(13),
     outline = useOutline(picked, guided),
-    chosen = chosenOutcomes(outline.data, picked).length;
+    chosen = chosenOutcomes(outline.data, picked).length,
+    narrowed = !!(picked.strand || picked.version),
+    waits = narrowed && writing.data?.context === false;
   const items = (resource.data ?? []).filter(
     (r: Row) => r.term === period.term && r.year === period.year,
   );
@@ -889,17 +892,17 @@ function Schemes({
         </select>
         <button
           className="tp-primary"
-          disabled={!pair || action.busy || edited || (guided && outline.isLoading)}
+          disabled={!pair || action.busy || edited || waits || (guided && outline.isLoading)}
           onClick={() =>
             void action.run(async () => {
               const p = pairs.find((p) => p.id === pair)!;
               const row = await api.save("sow/generate", {
                 ...period,
                 subject: p.subject,
-                grade_level: Number(p.stream.grade.replace(/\D/g, "")),
+                grade_level: teachingGrade(p.stream.grade),
                 weeks: length,
                 // Sent only when there are reviewed outcomes to follow.
-                ...(guided && chosen
+                ...(guided && chosen && writing.data?.context !== false
                   ? {
                       version: picked.version || undefined,
                       strand: picked.strand || undefined,
@@ -925,6 +928,12 @@ function Schemes({
             onChange={setPicked}
             waiting="No outcomes of this subject are approved yet. The draft will use the platform's topic list, so check it against the curriculum design."
           />
+          {waits && (
+            <p role="status" className="mt-2 text-sm text-amber-900">
+              Writing a scheme from chosen outcomes is not switched on yet. Choose "Whole subject" to
+              draft from the topic list.
+            </p>
+          )}
         </div>
       )}
       <ErrorText text={resource.error} />
@@ -939,7 +948,7 @@ function Schemes({
               >
                 <b>{r.subject}</b>
                 <small>
-                  Grade {r.grade_level} · {r.weeks_json.length} weeks · Draft
+                  {teachingGradeName(r.grade_level)} · {r.weeks_json.length} weeks · Draft
                 </small>
               </button>
             ))
@@ -1100,7 +1109,7 @@ function Plans({ period }: { period: Period }) {
           <option value="">Select a scheme</option>
           {matches.map((s: Row) => (
             <option value={s.id} key={s.id}>
-              {s.subject} · Grade {s.grade_level}
+              {s.subject} · {teachingGradeName(s.grade_level)}
             </option>
           ))}
         </select>
@@ -1284,7 +1293,7 @@ function Records({
         </div>
       </div>
       <ErrorText text={resource.error} />
-      <div className="tp-table-wrap">
+      <div className="tp-table-wrap tp-records">
         <table>
           <thead>
             <tr>
@@ -1327,6 +1336,7 @@ function Records({
                 <td>
                   <textarea
                     aria-label={`Entry ${i + 1} topic`}
+                    className="w-full"
                     rows={2}
                     value={e.topic}
                     onChange={(x) =>
@@ -1520,7 +1530,7 @@ function Notes({ pairs }: { pairs: TeachingClass[] }) {
                     pairs.find(
                       (p) =>
                         p.subject === r.subject &&
-                        Number(p.stream.grade.replace(/\D/g, "")) ===
+                        teachingGrade(p.stream.grade) ===
                           r.grade_level,
                     )?.id || "",
                 })
@@ -1528,7 +1538,7 @@ function Notes({ pairs }: { pairs: TeachingClass[] }) {
             >
               <b>{r.topic}</b>
               <small>
-                {r.subject} · Grade {r.grade_level}
+                {r.subject} · {teachingGradeName(r.grade_level)}
               </small>
             </button>
           ))}

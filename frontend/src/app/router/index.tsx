@@ -65,6 +65,9 @@ import { PersonalDocumentsPage } from '../../features/trainee/PersonalDocuments'
 import { TraineeTransition, TraineeWorkspace } from '../../features/trainee/TraineeWorkspace';
 import { AcademicResults } from '../../features/school-admin/AcademicResults';
 
+import { platformAdminNav } from '../../features/platform-admin/navigation';
+import { AcademicStructure } from '../../features/platform-admin/AcademicStructure';
+import { AiStatus } from '../../features/platform-admin/AiStatus';
 import { PlatformOverview } from '../../features/platform-admin/Overview';
 import { PlatformAdminDashboard } from '../../features/platform-admin/Dashboard';
 import { CurriculumRegistry } from '../../features/platform-admin/CurriculumRegistry';
@@ -263,13 +266,6 @@ const schoolAdminNav = [
 ];
 
 
-const platformAdminNav = [
- {to:'/platform',label:'Overview'},
- {to:'/platform/schools',label:'Schools'},
- {to:'/platform/accounts',label:'Users & access'},
- {to:'/platform/billing',label:'Payments'},
- {to:'/platform/tools',label:'Workspace tools'},
-];
 
 
 export const router = createBrowserRouter([
@@ -614,6 +610,8 @@ export const router = createBrowserRouter([
             element: <PlatformOverview />,
           },
           { path: '/platform/accounts', element: <PlatformAccounts /> },
+          { path: '/platform/academic', element: <AcademicStructure /> },
+          { path: '/platform/ai-status', element: <AiStatus /> },
           { path: '/platform/tools', element: <PlatformTools /> },
           { path: '/platform/cms', element: <CmsDashboard /> },
           { path: '/platform/cms/create', element: <CmsCreatePage /> },

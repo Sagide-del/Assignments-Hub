@@ -1,6 +1,7 @@
 import { teacherApi } from "../api/teacher.api";
 import { useLabConfig } from "../hooks/useLabConfig";
 import { useStudentContentScope, studentToolAvailable } from '../hooks/useStudentContentScope';
+import { activeEntry } from "../features/platform-admin/navigation";
 import "../workspace.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -53,6 +54,7 @@ import { gradeTier, isEarlyYearsGrade, isKjseaGrade, isPathwayGuidanceGrade } fr
 interface NavItem {
   to: string;
   label: string;
+  group?: string;
 }
 
 function MenuIcon() {
@@ -231,6 +233,46 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         ]
       : gradeScopedNav;
 
+  const current = activeEntry(visibleNav, location.pathname, location.search);
+  const navEntry = (item: NavItem) => {
+              const Icon = iconForNavigation(item.to);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={
+                    item.to === "/student" ||
+                    item.to === "/student/dashboard" ||
+                    item.to === "/platform"
+                  }
+                  aria-current={item.group && item !== current ? false : "page"}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={({ isActive: here }) =>
+                    [
+                      "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors duration-150",
+                      (item.group ? item === current : here)
+                        ? "text-white"
+                        : "text-white/72 hover:bg-white/7 hover:text-white",
+                    ].join(" ")
+                  }
+                  style={({ isActive: here }) =>
+                    (item.group ? item === current : here)
+                      ? {
+                          backgroundColor: "rgba(255,255,255,0.12)",
+                        }
+                      : undefined
+                  }
+                >
+                  <Icon
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.to === '/student/my-pathway' ? (Number(studentGrade?.match(/\d+/)?.[0]) === 9 ? 'Grade 10 Selection Guide' : gradeTier(studentGrade) === 'senior' ? 'Career Compass' : item.label) : item.label}</span>
+                </NavLink>
+              );
+  };
+
   return (
     <div
       className="platform-workspace min-h-screen md:flex"
@@ -317,43 +359,13 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
             <SidebarSectionLabel>Navigation</SidebarSectionLabel>
           )}
           <nav aria-label="Workspace navigation" className="mt-3 space-y-1">
-            {visibleNav.map((item) => {
-              const Icon = iconForNavigation(item.to);
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={
-                    item.to === "/student" ||
-                    item.to === "/student/dashboard" ||
-                    item.to === "/platform"
-                  }
-                  onClick={() => setMobileNavOpen(false)}
-                  className={({ isActive }) =>
-                    [
-                      "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors duration-150",
-                      isActive
-                        ? "text-white"
-                        : "text-white/72 hover:bg-white/7 hover:text-white",
-                    ].join(" ")
-                  }
-                  style={({ isActive }) =>
-                    isActive
-                      ? {
-                          backgroundColor: "rgba(255,255,255,0.12)",
-                        }
-                      : undefined
-                  }
-                >
-                  <Icon
-                    className="h-[18px] w-[18px] shrink-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{item.to === '/student/my-pathway' ? (Number(studentGrade?.match(/\d+/)?.[0]) === 9 ? 'Grade 10 Selection Guide' : gradeTier(studentGrade) === 'senior' ? 'Career Compass' : item.label) : item.label}</span>
-                </NavLink>
-              );
-            })}
+            {visibleNav.filter((item) => !item.group).map(navEntry)}
+            {[...new Set(visibleNav.flatMap((item) => item.group ?? []))].map((group) => (
+              <details className="group/nav" key={`${group}:${current?.group === group}`} open={current?.group === group}>
+                <summary className="flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold text-white/80 hover:bg-white/7">{group}<ChevronRight className="ml-auto h-4 w-4 transition-transform group-open/nav:rotate-90" aria-hidden="true" /></summary>
+                <div className="ml-2 space-y-1 border-l border-white/10 pl-1">{visibleNav.filter((item) => item.group === group).map(navEntry)}</div>
+              </details>
+            ))}
           </nav>
         </div>
 

@@ -6,6 +6,7 @@ import { productivityApi } from "../../api/productivity.api";
 import { workspaceApi } from "../../api/workspace.api";
 import { useAuthStore } from "../../store/auth.store";
 import { CurriculumPicker, useOutline } from "../academic/CurriculumPicker";
+import { teachingGrade, teachingLevel } from "../../../../backend/src/common/utils/teaching-grade";
 import { chosenOutcomes, EMPTY, type Selection } from "../academic/selection";
 import type { Draft } from "./PersonalDocuments";
 
@@ -19,10 +20,10 @@ const LESSON = /LESSON|SCHEME|RECORD/;
 export function useMyClasses() {
   const me = useAuthStore((s) => s.user);
   const classes = useQuery({ queryKey: ["my-classes", me?.id], queryFn: () => productivityApi.get("productivity/classes") as Promise<{ subject: string; stream: { grade: string } }[]>, enabled: me?.role === "TEACHER", retry: false, staleTime: 60_000 });
-  return (classes.data ?? []).map((c) => ({ level: `G${/\d+/.exec(c.stream.grade)?.[0] ?? ""}`, subject: c.subject }));
+  return (classes.data ?? []).map((c) => ({ level: teachingLevel(teachingGrade(c.stream.grade)), subject: c.subject }));
 }
 
-/** Shown only when the platform has switched guided writing on. The result is a private draft to edit. */
+/** The menus are always here; writing itself waits until the platform switches it on. The result is a private draft to edit. */
 export function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void }) {
   const me = useAuthStore((s) => s.user), trainee = me?.role === "TEACHER_TRAINEE";
   const [params] = useSearchParams();
@@ -48,6 +49,7 @@ export function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void
     },
     onSuccess: ({ id, type_code, title, body }) => onWritten({ id, type_code, title, body }),
   });
+  const off = options.data?.enabled === false ? options.data.reason : null;
   if (!options.data?.types?.length) return null;
   const detail = (key: keyof typeof lesson, label: string, kind = "text", extra = {}) => (
     <label className="block text-sm">{label}<input className={input} type={kind} value={lesson[key]} onChange={(e) => setLesson({ ...lesson, [key]: e.target.value })} {...extra} /></label>
@@ -98,7 +100,8 @@ export function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void
         </select>
       </label>
       {!!picked.subject && !!chosen.length && <p className="text-sm text-slate-600">{ready ? `This will use ${chosen.length} approved outcome(s) from ${[picked.subject, picked.strand, picked.subStrand].filter(Boolean).join(", ")}.` : "Choose a document type and a strand."}</p>}
-      <button className={button} disabled={!ready || write.isPending}>{write.isPending ? "Writing…" : "Write a draft"}</button>
+      {off && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{off}</p>}
+      <button className={button} disabled={!ready || !!off || write.isPending}>{write.isPending ? "Writing…" : "Write a draft"}</button>
       {write.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(write.error, "The draft could not be written.")}</p>}
     </form>
   );

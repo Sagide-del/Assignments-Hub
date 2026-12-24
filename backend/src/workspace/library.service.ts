@@ -433,8 +433,13 @@ export class LibraryDocumentService {
 
   /** Whether this account can write a guided document now, and which types. */
   async writing(actor: AuthenticatedUser) {
-    const enabled = this.curriculum.flag("CURRICULUM_CONTEXT_ENABLED") && this.curriculum.flag("CURRICULUM_GENERATION_ENABLED") && actor.role !== Role.STUDENT;
-    return { types: enabled ? (await this.workspace.resourceTypes(actor)).filter((t) => DOCUMENTS[t.code]).map(({ code, label }) => ({ code, label })) : [], assignments: enabled && actor.role === Role.TEACHER };
+    const context = this.curriculum.flag("CURRICULUM_CONTEXT_ENABLED"), enabled = context && this.curriculum.flag("CURRICULUM_GENERATION_ENABLED");
+    // The menus stay available for browsing; only the writing itself waits for the switches.
+    return {
+      types: (await this.workspace.resourceTypes(actor)).filter((t) => DOCUMENTS[t.code]).map(({ code, label }) => ({ code, label })),
+      assignments: actor.role === Role.TEACHER, context, enabled,
+      reason: enabled ? null : "Writing from the curriculum is not switched on yet. You can still browse the curriculum and use your other tools.",
+    };
   }
 
   private async subscribed(actor: AuthenticatedUser, profile: string) {

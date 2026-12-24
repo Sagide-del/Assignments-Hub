@@ -1,50 +1,48 @@
-import { useQuery } from '@tanstack/react-query';
-import { schoolsApi } from '../../api/schools.api';
-import { EmptyState, MetricCard, PageHeader } from '../../components/ui/Saas';
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { apiErrorMessage } from "../../api/axios";
+import { operationsApi, type PlatformTotals } from "../../api/operations.api";
+import { PageHeader } from "../../components/ui/Saas";
 
+const n = (v: number) => v.toLocaleString("en-KE"), registry = "/platform/curriculum-registry?tab=";
+const groups = (d: PlatformTotals): [string, [string, string, string][]][] => [
+  ["Customers", [
+    ["Registered users", n(d.users), "/platform/accounts"], ["Active learners", n(d.active_learners), "/platform/accounts?type=school-learners"], ["Schools", n(d.schools), "/platform/schools"],
+    ["Independent learners", n(d.independent_learners), "/platform/independent-students"], ["Teachers", n(d.teachers), "/platform/accounts?type=school-teachers"], ["Teacher trainees", n(d.trainees), "/platform/accounts?type=trainees"],
+  ]],
+  ["Business", [
+    ["Schools subscribed", n(d.school_subscriptions), "/platform/billing"], ["Teachers subscribed", n(d.teacher_subscriptions), "/platform/billing"], ["Independent learners subscribed", n(d.learner_subscriptions), "/platform/billing"],
+    ...Object.entries(d.confirmed).map(([kind, v]): [string, string, string] => [`Confirmed ${kind} payments`, `KES ${n(v.amountKES)}`, "/platform/billing"]),
+  ]],
+  ["Curriculum and content", [
+    ["Learning outcomes held", n(d.outcomes), `${registry}coverage`], ["Outcomes approved", n(d.approved_outcomes), `${registry}together`], ["Questions in the bank", n(d.questions), "/platform/question-bank"],
+    ["Documents generated", n(d.documents), `${registry}documents&stage=`], ["Waiting for review", n(d.questions_waiting + d.documents_waiting), `${registry}documents&stage=AWAITING_REVIEW`],
+    ["Documents published", n(d.published), `${registry}documents&stage=PUBLISHED`], ["Publications scheduled", n(d.scheduled), `${registry}schedule`],
+    ["AI cost this month", `$${d.ai_month_usd.toFixed(2)}`, `${registry}spending`], ["AI cost still held", `$${d.ai_held_usd.toFixed(2)}`, `${registry}spending`],
+  ]],
+];
+
+/** Totals read from the database when the page opens. */
 export function PlatformOverview() {
-  const { data: schools = [], isLoading } = useQuery({
-    queryKey: ['schools'],
-    queryFn: schoolsApi.findAll,
-  });
-
-  const daySchools = schools.filter((school) => school.type === 'DAY').length;
-  const boardingSchools = schools.filter((school) => school.type === 'BOARDING').length;
-
+  const query = useQuery({ queryKey: ["platform-overview"], queryFn: operationsApi.overview });
   return (
     <div className="space-y-6">
       <PageHeader title="Platform overview" />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="Schools" value={isLoading ? '-' : schools.length} />
-        <MetricCard label="Day schools" value={isLoading ? '-' : daySchools} />
-        <MetricCard label="Boarding schools" value={isLoading ? '-' : boardingSchools} />
-      </section>
-
-      <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_12px_34px_rgba(16,24,32,0.05)]">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="font-semibold text-[#101820]">Recent schools</h2>
-        </div>
-        {isLoading ? (
-          <div className="p-5"><EmptyState title="Loading schools..." /></div>
-        ) : schools.length === 0 ? (
-          <div className="p-5"><EmptyState title="No schools registered yet." /></div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {[...schools].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5).map((school) => (
-              <div key={school.id} className="flex items-center justify-between gap-4 px-5 py-4">
-                <div>
-                  <p className="font-semibold text-[#101820]">{school.name}</p>
-                  <p className="mt-1 text-sm text-slate-500">{school.code}</p>
-                </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                  {school.type === 'DAY' ? 'Day' : 'Boarding'}
-                </span>
-              </div>
+      {query.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(query.error, "The totals could not be loaded.")}</p>}
+      {query.isLoading && <p role="status" className="text-sm">Loading…</p>}
+      {query.data && groups(query.data).map(([title, cards]) => (
+        <section key={title} aria-label={title}>
+          <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {cards.map(([label, value, to]) => (
+              <Link key={label} to={to} className="rounded-xl border bg-white p-4 hover:bg-slate-50">
+                <span className="block text-sm text-slate-500">{label}</span>
+                <span className="mt-1 block text-2xl font-semibold text-[#101820]">{value}</span>
+              </Link>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      ))}
     </div>
   );
 }

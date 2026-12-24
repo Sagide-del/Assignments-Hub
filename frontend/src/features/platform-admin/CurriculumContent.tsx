@@ -505,9 +505,9 @@ export function BatchGeneration() {
 
 const STAGES: Record<Stage, string> = { AWAITING_REVIEW: "Draft, awaiting review", APPROVED: "Approved", SCHEDULED: "Scheduled", PUBLISHED: "Published", WITHDRAWN: "Withdrawn", REJECTED: "Rejected" };
 /** Every generated document, kept in the database until a person deletes the account that owns it. Questions are kept in the question bank. */
-export function GeneratedDocuments() {
-  const [stage, setStage] = useState("AWAITING_REVIEW"), [where, setWhere] = useState<Selection>(EMPTY);
-  const [f, setF] = useState({ type: "", profile: "", component: "", search: "" });
+export function GeneratedDocuments({ start = {} }: { start?: Record<string, string> }) {
+  const [stage, setStage] = useState(start.stage ?? "AWAITING_REVIEW"), [where, setWhere] = useState<Selection>({ ...EMPTY, level: start.level ?? "" });
+  const [f, setF] = useState({ type: start.type ?? "", profile: "", component: "", search: "" });
   const placeName = usePlaceName(), places = usePlaces().data;
   const filters = { ...f, stage, level: where.level, subject: where.subject, strand: where.strand };
   const [page, setPage] = useState(1);
@@ -839,6 +839,11 @@ function Upcoming() {
       <ul className="mt-2 divide-y text-sm">{soon.data.map((p) => <li key={p.id + p.publish_at + p.profile} className="py-2">{new Date(p.publish_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}: {p.title} <span className="text-xs text-slate-500">{p.level} {p.subject} · {AUDIENCES[p.profile]}</span></li>)}</ul>
     </section>
   );
+}
+
+export function CalendarSettings() {
+  const calendar = useQuery({ queryKey: ["academic-calendar"], queryFn: registryApi.calendar });
+  return calendar.error ? <Problem error={calendar.error} text="The calendar could not be loaded." /> : <Calendar periods={calendar.data ?? []} />;
 }
 
 function Calendar({ periods }: { periods: AcademicPeriod[] }) {

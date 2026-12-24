@@ -1,3 +1,4 @@
+import { teachingGrade, teachingGradeName } from "../common/utils/teaching-grade";
 import {
   EVIDENCE_TEMPLATES,
   validateEvidenceDocument,
@@ -241,14 +242,14 @@ export class TeacherEditableService {
       !pairs.some(
         (p) =>
           p.subject === scheme.subject &&
-          Number(p.stream.grade.replace(/\D/g, "")) === scheme.grade_level,
+          teachingGrade(p.stream.grade) === scheme.grade_level,
       )
     )
       throw new ForbiddenException("Teaching assignment changed.");
     const { teacher, where } = await this.context(id);
     const plain = (v: unknown) => (Array.isArray(v) ? v.join(" ") : String(v));
     const grounding = await this.curriculum?.find({
-      grade: scheme.grade_level, subject: scheme.subject, resourceType: "LESSON_PLANS", profile: teacher.isIndependentTeacher ? "TI" : "TS",
+      grade: teachingGradeName(scheme.grade_level), subject: scheme.subject, resourceType: "LESSON_PLANS", profile: teacher.isIndependentTeacher ? "TI" : "TS",
       topic: plain(weeks[week - 1].sub_strand),
     });
     const result = await this.ai.generateAssignment(
@@ -276,7 +277,7 @@ export class TeacherEditableService {
       !currentPairs.some(
         (p) =>
           p.subject === scheme.subject &&
-          Number(p.stream.grade.replace(/\D/g, "")) === scheme.grade_level,
+          teachingGrade(p.stream.grade) === scheme.grade_level,
       )
     )
       throw new ForbiddenException("Teaching assignment changed.");
@@ -448,7 +449,7 @@ export class TeacherEditableService {
     const { where } = await this.context(id);
     const data = {
       subject: pair.subject,
-      grade_level: Number(pair.stream.grade.replace(/\D/g, "")),
+      grade_level: teachingGrade(pair.stream.grade),
       topic: text(input.topic, 200),
       content_html: safeNotes(input.content_html),
     };
@@ -604,7 +605,7 @@ export class TeacherEditableService {
         metadata: meta(row),
         headers: ["Section", "Teacher-reviewed content"],
         rows: [
-          ["Subject / Grade", row.subject + " / " + row.grade_level],
+          ["Subject / Grade", row.subject + " / " + teachingGradeName(row.grade_level)],
           ["Week", String(row.week)],
           ["Learning outcomes", row.outcomes],
           ["Learning experiences", row.activities],
@@ -619,7 +620,7 @@ export class TeacherEditableService {
         title: "Lesson notes · " + row.topic,
         metadata: meta(row),
         headers: ["Subject", "Grade"],
-        rows: [[row.subject, String(row.grade_level)]],
+        rows: [[row.subject, teachingGradeName(row.grade_level)]],
         content_html: safeNotes(row.content_html),
         note: "External image URLs remain in the editable note; external images are not fetched in PDF exports.",
       };

@@ -1,15 +1,23 @@
 import { useState } from 'react';
+import { teachingGrade, teachingGradeName } from '../../../../backend/src/common/utils/teaching-grade';
+import { subjectKey } from '../../../../backend/src/student/student-scope.policy';
+import { CurriculumPicker } from '../academic/CurriculumPicker';
+import { EMPTY, type Selection } from '../academic/selection';
+import { useMyClasses } from '../trainee/GuidedWriting';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { questionBankApi, type QuestionBankItem } from '../../api/question-bank.api';
 import { apiErrorMessage } from '../../api/axios';
 import { EmptyState, MetricCard, PageHeader } from '../../components/ui/Saas';
 
+const LEVELS = ['PP1', 'PP2', ...Array.from({ length: 12 }, (_, i) => `G${i + 1}`)];
+
 export default function QuestionBankBrowser() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [subject, setSubject] = useState('');
-  const [grade, setGrade] = useState('');
+  const [picked, setPicked] = useState<Selection>(EMPTY);
+  const mine = useMyClasses();
+  const grade = picked.level ? teachingGradeName(teachingGrade(picked.level)) : '';
   const [topic, setTopic] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [title, setTitle] = useState('');
@@ -31,10 +39,15 @@ export default function QuestionBankBrowser() {
     }),
   });
 
+  // Older questions may name the subject differently, and a rotated set needs the bank's own name.
+  const subject = picked.subject && (filtersQuery.data?.subjects.find((s) => subjectKey(s) === subjectKey(picked.subject)) ?? picked.subject);
+
   const browseQuery = useQuery({
-    queryKey: ['question-bank-browse', subject, grade, topic],
+    queryKey: ['question-bank-browse', subject, grade, topic, picked.strand, picked.subStrand],
     queryFn: () =>
       questionBankApi.browse({
+        strand: picked.strand || undefined,
+        subStrand: picked.subStrand || undefined,
         subject: subject || undefined,
         grade: grade || undefined,
         topic: topic || undefined,
@@ -139,28 +152,10 @@ export default function QuestionBankBrowser() {
           </section>
 
           <section className="rounded-[24px] border border-slate-200 bg-white p-6 space-y-3">
+            <CurriculumPicker value={picked} onChange={(v) => { setPicked(v); setTopic(''); }} mine={mine} levels={LEVELS} depth="parts" waiting="This subject's strands are not approved yet. Filter by topic below." />
             <div className="grid gap-3 sm:grid-cols-3">
               <select
-                value={subject}
-                onChange={(event) => setSubject(event.target.value)}
-                className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm"
-              >
-                <option value="">All subjects</option>
-                {(filtersQuery.data?.subjects ?? []).map((entry) => (
-                  <option key={entry} value={entry}>{entry}</option>
-                ))}
-              </select>
-              <select
-                value={grade}
-                onChange={(event) => setGrade(event.target.value)}
-                className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm"
-              >
-                <option value="">All grades</option>
-                {(filtersQuery.data?.grades ?? []).map((entry) => (
-                  <option key={entry} value={entry}>{entry}</option>
-                ))}
-              </select>
-              <select
+                aria-label="Topic"
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
                 className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm"

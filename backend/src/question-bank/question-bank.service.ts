@@ -1,3 +1,4 @@
+import { subjectKey } from "../student/student-scope.policy";
 import { checkQuestion } from "../curriculum-registry/quality";
 import { PublishContentDto } from "./dto/publish-content.dto";
 import {
@@ -1342,9 +1343,11 @@ export class QuestionBankService {
     const where: Prisma.QuestionBankWhereInput = {
       isGlobal: true,
       status: QuestionBankStatus.APPROVED,
+      // The curriculum and older questions can name one subject differently.
       subject: query.subject
-        ? { equals: query.subject, mode: "insensitive" }
+        ? { in: [query.subject, ...(await this.distinctSubjects(actor)).filter((s) => subjectKey(s) === subjectKey(query.subject))] }
         : undefined,
+      ...(query.strand || query.subStrand ? { OR: await this.inCurriculum(query) } : {}),
       grade: query.grade
         ? { equals: query.grade, mode: "insensitive" }
         : undefined,
@@ -1362,6 +1365,15 @@ export class QuestionBankService {
       this.prisma.questionBank.count({ where }),
     ]);
     return { items, total, skip, take };
+  }
+
+  /** Questions written from this part of the curriculum, and older ones filed under its name. */
+  private async inCurriculum(q: ListQuestionBankDto): Promise<Prisma.QuestionBankWhereInput[]> {
+    const part = JSON.stringify([{ ...(q.strand ? { strand: q.strand } : {}), ...(q.subStrand ? { sub_strand: q.subStrand } : {}) }]);
+    const rows = await this.prisma.$queryRaw<{ resource_id: string }[]>`
+      SELECT resource_id FROM curriculum_resource_provenance WHERE kind = 'question' AND provenance->'outcomes' @> ${part}::jsonb`;
+    const name = (q.subStrand ?? q.strand!).replace(/^[\d.]+\s*/, "");
+    return [{ id: { in: rows.map((r) => Number(r.resource_id)) } }, { topic: { contains: name, mode: "insensitive" } }];
   }
 
   async browseOne(id: number, actor: AuthenticatedUser) {

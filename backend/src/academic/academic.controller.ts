@@ -33,6 +33,8 @@ export class AcademicController {
 @Roles(Role.PLATFORM_ADMIN)
 export class AcademicPlacementController {
   constructor(private readonly academic: AcademicService) {}
+  /** Every pathway and track, including those not shown to learners, and how many subjects each senior grade offers. */
+  @Get("structure") structure() { return this.academic.structure(); }
   @Get(":grade") list(@Param("grade", ParseIntPipe) grade: number) { return this.academic.placements(grade); }
   @Post() place(@Body() dto: PlaceSubjectDto, @CurrentUser() actor: AuthenticatedUser) { return this.academic.place(dto, actor); }
   @Delete(":id") unplace(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) { return this.academic.unplace(id, actor); }

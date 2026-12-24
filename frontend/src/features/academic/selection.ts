@@ -1,4 +1,5 @@
 import type { CatalogueSubject, LevelSubjects, Outline } from "../../api/academic.api";
+import { teachingGrade, teachingLevel } from "../../../../backend/src/common/utils/teaching-grade";
 import { pathwayKey, subjectKey, trackKey } from "../../../../backend/src/student/student-scope.policy";
 
 export interface Selection { level: string; pathway: string; track: string; combination: string; subject: string; version: string; strand: string; subStrand: string; outcomes: string[] }
@@ -12,7 +13,7 @@ export function choose<K extends keyof Selection>(value: Selection, field: K, ne
 }
 /** The part of a selection that a teacher's class already decides. */
 export const classSelection = (c?: { subject: string; stream: { grade: string } }): Selection =>
-  c ? { ...EMPTY, level: `G${/\d+/.exec(c.stream.grade)?.[0] ?? ""}`, subject: c.subject } : EMPTY;
+  c ? { ...EMPTY, level: teachingLevel(teachingGrade(c.stream.grade)), subject: c.subject } : EMPTY;
 export const sameSubject = (level: string, a: string, b: string) => (level === "DTE" ? a === b : subjectKey(a) === subjectKey(b));
 
 /** A subject every learner takes always fits. One whose track nobody has recorded fits its whole pathway. */

@@ -16,8 +16,18 @@ export class PlatformOperationsController {
   }
   @Get("accounts")
   @Header("Cache-Control", "private, no-store")
-  accounts(@Query("page") page?: string, @Query("search") search?: string) {
-    return this.service.accounts(page, search);
+  accounts(@Query("page") page?: string, @Query("search") search?: string, @Query("type") type?: string) {
+    return this.service.accounts(page, search, type);
+  }
+  @Get("overview")
+  @Header("Cache-Control", "private, no-store")
+  overview() {
+    return this.service.overview();
+  }
+  @Get("ai-status")
+  @Header("Cache-Control", "private, no-store")
+  aiStatus() {
+    return this.service.aiStatus();
   }
   @Get("payments")
   @Header("Cache-Control", "private, no-store")

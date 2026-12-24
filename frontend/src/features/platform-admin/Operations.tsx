@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, apiErrorMessage } from "../../api/axios";
 
 export type Account = {
@@ -92,15 +92,17 @@ export function Pager({
   );
 }
 export function PlatformAccounts() {
+  const [params, setParams] = useSearchParams(), type = params.get("type") ?? "";
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [type]);
   const query = useQuery({
-    queryKey: ["platform-accounts", page, search],
+    queryKey: ["platform-accounts", page, search, type],
     queryFn: () =>
       api
         .get<{ total: number; items: Account[] }>(
           "/platform/operations/accounts",
-          { params: { page, search } },
+          { params: { page, search, ...(type ? { type } : {}) } },
         )
         .then((r) => r.data),
   });
@@ -113,6 +115,12 @@ export function PlatformAccounts() {
           in Billing.
         </p>
       </header>
+      <label className="block text-sm">
+        Account type
+        <select className="mt-2 block min-h-11 w-full max-w-lg rounded-lg border bg-white px-3" value={type} onChange={(e) => setParams(e.target.value ? { type: e.target.value } : {})}>
+          {[["", "Everyone"], ["school-admins", "School administrators"], ["school-learners", "School learners"], ["independent-learners", "Independent learners"], ["school-teachers", "School teachers"], ["independent-teachers", "Independent teachers"], ["trainees", "Teacher trainees"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
       <label className="block text-sm">
         Find a user
         <input

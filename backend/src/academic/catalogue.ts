@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { DESIGN_SNAPSHOT } from "../curriculum-registry/design-import.service";
+import { TEACHING_GRADES, teachingLevel } from "../common/utils/teaching-grade";
 import { CORE_ASSIGNMENT_SUBJECTS } from "../student/assignment-subjects";
 import { gradeNumber, key, mathematicsForm, pathwayKey, subjectKey, trackKey } from "../student/student-scope.policy";
 
@@ -68,9 +69,9 @@ export function fits(s: CatalogueSubject, pathway?: string | null, track?: strin
 
 /** Every grade and subject a teacher may say they teach. */
 export async function teachingCatalogue(db: Db): Promise<{ grade: number; subject: string }[]> {
-  const grades = await Promise.all(Array.from({ length: 12 }, async (_, i) => {
-    const { listed, registry } = await subjectSources(db, `G${i + 1}`);
-    return mergeSubjects(`G${i + 1}`, listed, registry).map((s) => ({ grade: i + 1, subject: s.subject }));
+  const grades = await Promise.all(TEACHING_GRADES.map(async (grade) => {
+    const level = teachingLevel(grade), { listed, registry } = await subjectSources(db, level);
+    return mergeSubjects(level, listed, registry).map((s) => ({ grade, subject: s.subject }));
   }));
   return grades.flat();
 }

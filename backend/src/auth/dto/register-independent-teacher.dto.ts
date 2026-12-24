@@ -15,7 +15,8 @@ import {
   ValidateNested,
 } from "class-validator";
 export class TeachingSubjectDto {
-  @IsInt() @Min(1) @Max(12) grade!: number;
+  /** -1 is PP1 and 0 is PP2. */
+  @IsInt() @Min(-1) @Max(12) grade!: number;
   @IsString() @MinLength(1) @MaxLength(120) subject!: string;
 }
 export class RegisterIndependentTeacherDto {

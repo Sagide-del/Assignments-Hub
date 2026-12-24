@@ -9,12 +9,20 @@ import { dashboardPathForRole } from "../services/authService";
 import { productReturnPath } from "../utils/product-return";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 
+const ACCOUNTS = [
+  { key: "learner", label: "Learner", identifier: "Email, username or admission number", secret: "Password or learner PIN", code: "Independent learners can leave this blank." },
+  { key: "teacher", label: "Teacher", identifier: "Email address", secret: "Password", code: "Independent teachers can leave this blank." },
+  { key: "trainee", label: "Teacher trainee", identifier: "Email address", secret: "Password", code: "" },
+  { key: "school", label: "School administration", identifier: "Email address", secret: "Password", code: "The code Assignment Hub gave your school." },
+] as const;
+
 export default function Login() {
   const { schoolCode: fixedSchoolCode } = useParams<{ schoolCode?: string }>();
   const navigate = useNavigate(),
     location = useLocation(),
     [params] = useSearchParams();
-  const trainee = !fixedSchoolCode && params.get("account") === "trainee";
+  const asked = params.get("account"), account = fixedSchoolCode ? "learner" : ACCOUNTS.find((a) => a.key === asked)?.key ?? "learner";
+  const trainee = account === "trainee", words = ACCOUNTS.find((a) => a.key === account)!;
   const [identifier, setIdentifier] = useState(""),
     [password, setPassword] = useState(""),
     [schoolCode, setSchoolCode] = useState(fixedSchoolCode ?? "");
@@ -71,16 +79,16 @@ export default function Login() {
       traineeRegistration={trainee}
     >
       {!fixedSchoolCode && (
-        <nav aria-label="Account type" className="mb-6 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
-          {([["/login", "Learner, teacher or school", !trainee], ["/login?account=trainee", "Teacher trainee", trainee]] as const).map(([to, label, on]) => (
-            <Link key={to} to={to} replace onClick={() => { setError(""); setGoogleCredential(""); }} aria-current={on ? "page" : undefined}
+        <nav aria-label="Account type" className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
+          {ACCOUNTS.map(({ key, label }) => { const to = key === "learner" ? "/login" : `/login?account=${key}`, on = key === account; return (
+            <Link key={to} to={to} replace state={location.state} onClick={() => { setError(""); setGoogleCredential(""); }} aria-current={on ? "page" : undefined}
               className={`flex min-h-11 items-center justify-center rounded-md px-2 ${on ? "bg-white shadow-sm" : "text-slate-600"}`}>{label}</Link>
-          ))}
+          ); })}
         </nav>
       )}
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-medium text-slate-700">
-          {trainee ? "Email address" : "Email, username or admission number"}
+          {words.identifier}
           <input
             name="identifier"
             autoComplete="username"
@@ -93,7 +101,7 @@ export default function Login() {
           />
         </label>
         <label className="block text-sm font-medium text-slate-700">
-          {trainee ? "Password" : "Password or learner PIN"}
+          {words.secret}
           <div className="relative">
             <input
               name="password"
@@ -127,7 +135,7 @@ export default function Login() {
             className={input}
           />
           <span className="mt-2 block text-xs font-normal text-slate-500">
-            Independent learners can leave this blank.
+            {words.code}
           </span>
         </label>}
         {error && (
@@ -145,7 +153,7 @@ export default function Login() {
           {loading ? "Signing in…" : "Sign in"}
           <ArrowRight size={16} />
         </button>
-        {!fixedSchoolCode && (
+        {!fixedSchoolCode && (trainee || account === "teacher") && (
           <div className="space-y-3 border-t border-slate-200 pt-5">
             <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{trainee ? "Teacher trainees" : "Independent teachers"}</p>
             <GoogleSignInButton disabled={loading} onCredential={(credential) => signInWithGoogle(credential)} />

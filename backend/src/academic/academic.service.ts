@@ -28,6 +28,23 @@ export class AcademicService {
     return { levels: LEVELS, pathways: pathways.map((p) => ({ pathway: p.name, tracks: p.tracks })) };
   }
 
+  /** How many outcomes are held, and how many a reviewer has approved. */
+  async totals() {
+    const [outcomes, approved_outcomes] = await Promise.all([
+      this.db.curriculumImportCandidate.count({ where: { fingerprint: DESIGN_SNAPSHOT } }),
+      this.db.curriculumReview.count({ where: { fingerprint: DESIGN_SNAPSHOT, entity_type: "CANDIDATE", status: "APPROVED" } }),
+    ]);
+    return { outcomes, approved_outcomes };
+  }
+
+  async structure() {
+    const [pathways, ...grades] = await Promise.all([
+      this.db.pathway.findMany({ orderBy: { order: "asc" }, select: { name: true, tracks: { orderBy: { order: "asc" }, select: { id: true, name: true, isPublished: true } } } }),
+      ...LEVELS.map(async (l) => { const s = await this.subjects(l.code); return { ...l, subjects: s.subjects.map((x) => x.subject), combinations: s.combinations.length }; }),
+    ]);
+    return { pathways, levels: grades };
+  }
+
   async subjects(level: string) {
     const grade = Number(/^G(\d+)$/.exec(level)?.[1] ?? 0), senior = grade >= 10;
     const [{ listed, registry }, approved, pathways, combinations] = await Promise.all([

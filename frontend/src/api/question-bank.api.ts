@@ -293,6 +293,8 @@ export const questionBankAdminApi = {
 
 export const questionBankApi = {
   browse: (params?: {
+    strand?: string;
+    subStrand?: string;
     subject?: string;
     grade?: string;
     topic?: string;

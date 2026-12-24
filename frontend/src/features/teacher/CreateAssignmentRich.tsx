@@ -741,7 +741,7 @@ export function CreateAssignmentRich({
       ) : null}
       {step === 0 && !isEditing && teacher && target === 'school' && !teacherUser?.isIndependentTeacher ? <ChosenLearners grade={grade} stream={targetStream} subject={subject} value={learnerIds} onChange={setLearnerIds} /> : null}
       {step === 1 && writing.data?.assignments ? (
-        <DraftWithAi grade={grade} subject={subject} onClass={(g, s) => { setGrade(g); setSubject(s); }} onDraft={(drafts) => {
+        <DraftWithAi off={writing.data.enabled === false ? writing.data.reason ?? 'Not switched on yet.' : ''} grade={grade} subject={subject} onClass={(g, s) => { setGrade(g); setSubject(s); }} onDraft={(drafts) => {
           const kept = questions.filter(questionHasContent);
           setQuestions([...kept, ...drafts]);
           setSelectedQuestionId(drafts[0].tempId);
@@ -934,10 +934,10 @@ function StepIndicator({
   );
 }
 
-/** Shown only when the platform has switched curriculum-guided writing on. The teacher checks every question before it is saved. */
-function DraftWithAi({ grade, subject, onClass, onDraft }: { grade: string; subject: string; onClass: (grade: string, subject: string) => void; onDraft: (drafts: DraftQuestion[]) => void }) {
+/** The menus are always here; drafting waits until the platform switches it on. The teacher checks every question before it is saved. */
+function DraftWithAi({ off, grade, subject, onClass, onDraft }: { off: string; grade: string; subject: string; onClass: (grade: string, subject: string) => void; onDraft: (drafts: DraftQuestion[]) => void }) {
   const [picked, setPicked] = useState<Selection>({ ...EMPTY, level: grade ? `G${grade}` : '', subject });
-  const mine = useMyClasses(), outline = useOutline(picked), chosen = chosenOutcomes(outline.data, picked);
+  const mine = useMyClasses().filter((c) => /^G\d/.test(c.level)), outline = useOutline(picked), chosen = chosenOutcomes(outline.data, picked);
   const [count, setCount] = useState(5);
   const [type, setType] = useState<AiQuestionType>('MULTIPLE_CHOICE');
   // The grade and subject of the assignment lead; choosing here fills them in.
@@ -953,8 +953,8 @@ function DraftWithAi({ grade, subject, onClass, onDraft }: { grade: string; subj
       <label className="block text-sm font-medium">Question type<select className={field} value={type} onChange={(e) => setType(e.target.value as AiQuestionType)}><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="TRUE_FALSE">True or false</option><option value="FILL_BLANK">Fill in the blank</option><option value="ESSAY">Long response</option></select></label>
       <label className="block text-sm font-medium">Questions<input className={field} type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>
       <div className="sm:col-span-4">
-        <button type="button" className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50" disabled={!picked.strand || !chosen.length || draft.isPending} onClick={() => draft.mutate()}>{draft.isPending ? 'Drafting…' : 'Draft questions'}</button>
-        <span className="ml-3 text-xs text-slate-500">Check every question and answer before you publish.</span>
+        <button type="button" className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50" disabled={!!off || !picked.strand || !chosen.length || draft.isPending} onClick={() => draft.mutate()}>{draft.isPending ? 'Drafting…' : 'Draft questions'}</button>
+        <span className="ml-3 text-xs text-slate-500">{off || 'Check every question and answer before you publish.'}</span>
         {draft.error ? <p role="alert" className="mt-2 text-sm text-red-700">{apiErrorMessage(draft.error, 'The questions could not be drafted.')}</p> : null}
       </div>
     </section>

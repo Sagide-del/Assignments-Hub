@@ -1,3 +1,4 @@
+import { teachingGrade } from "../common/utils/teaching-grade";
 import { Controller, Get, Header, Injectable, NotFoundException, Query } from "@nestjs/common";
 import { Role } from "@prisma/client";
 import { Type } from "class-transformer";
@@ -38,7 +39,7 @@ export class CoverageService {
     const found = await this.curriculum.browse(level, pair.subject);
     const base = { subject: pair.subject, grade, stream: actor.isIndependentTeacher ? null : stream, year: q.year, version: found.version };
     if (!found.sub_strands.length) return { ...base, summary: null, sub_strands: [] };
-    const taughtHere = { subject: pair.subject, grade_level: Number(grade.replace(/\D/g, "")) };
+    const taughtHere = { subject: pair.subject, grade_level: teachingGrade(grade) };
     const [records, plans, schemes, documents, questions, mastery] = await Promise.all([
       this.db.records_Of_Work.findMany({ where: own, select: { entries_json: true }, orderBy: [{ week: "asc" }, { id: "asc" }] }),
       this.db.lesson_Plan.findMany({ where: { ...own, ...taughtHere }, select: { id: true } }),

@@ -1,8 +1,18 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { aiPrices } from "../ai/ai-cost";
+import { AcademicService } from "../academic/academic.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 const size = 25;
+const ACCOUNT_TYPES: Record<string, Prisma.UserWhereInput> = {
+  "school-admins": { role: "SCHOOL_ADMIN" },
+  "school-learners": { role: "STUDENT", school: { code: { not: "INDEPENDENT" } } },
+  "independent-learners": { role: "STUDENT", school: { code: "INDEPENDENT" } },
+  "school-teachers": { role: "TEACHER", isIndependentTeacher: false },
+  "independent-teachers": { role: "TEACHER", isIndependentTeacher: true },
+  trainees: { role: "TEACHER_TRAINEE" },
+};
 export function verifiedReceipt(
   payload: Prisma.JsonValue | null,
 ): string | null {
@@ -44,7 +54,7 @@ export function effectiveSubscription(
 
 @Injectable()
 export class PlatformOperationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly academic?: AcademicService) {}
 
   async capabilities() {
     await this.prisma.teacher_Payment.findFirst({
@@ -53,7 +63,47 @@ export class PlatformOperationsService {
     return { platformOperationsVersion: 1, ready: true };
   }
 
-  async accounts(page?: string, search?: string) {
+  async overview() {
+    const [n] = await this.prisma.$queryRaw<Record<string, number>[]>`
+      SELECT
+        (SELECT count(*) FROM users)::int AS users,
+        (SELECT count(*) FROM users WHERE role = 'STUDENT' AND is_active)::int AS active_learners,
+        (SELECT count(*) FROM schools s WHERE s.code <> 'INDEPENDENT' AND s.code NOT LIKE 'TCHR-%')::int AS schools,
+        (SELECT count(*) FROM users u JOIN schools s ON s.id = u.school_id WHERE u.role = 'STUDENT' AND s.code = 'INDEPENDENT')::int AS independent_learners,
+        (SELECT count(*) FROM users WHERE role = 'TEACHER')::int AS teachers,
+        (SELECT count(*) FROM users WHERE role = 'TEACHER_TRAINEE')::int AS trainees,
+        (SELECT count(DISTINCT school_id) FROM subscriptions WHERE status = 'ACTIVE' AND (current_period_end IS NULL OR current_period_end > now()))::int AS school_subscriptions,
+        (SELECT count(*) FROM "Teacher_Subscription" WHERE status = 'ACTIVE' AND end_date > now())::int AS teacher_subscriptions,
+        (SELECT count(*) FROM users u JOIN schools s ON s.id = u.school_id WHERE u.role = 'STUDENT' AND s.code = 'INDEPENDENT' AND u.subscription_expires_at > now())::int AS learner_subscriptions,
+        (SELECT count(*) FROM question_bank WHERE is_global)::int AS questions,
+        (SELECT count(*) FROM question_bank WHERE is_global AND status = 'GENERATED')::int AS questions_waiting,
+        (SELECT count(*) FROM personal_resource WHERE review_status IS NOT NULL)::int AS documents,
+        (SELECT count(*) FROM personal_resource WHERE review_status = 'DRAFT')::int AS documents_waiting,
+        (SELECT count(DISTINCT resource_id) FROM personal_resource_publication WHERE publish_at <= now() AND (expires_at IS NULL OR expires_at > now()))::int AS published,
+        (SELECT count(*) FROM personal_resource_publication WHERE publish_at > now())::int AS scheduled,
+        (SELECT coalesce(sum(actual_usd), 0) FROM ai_generation_cost WHERE created_at >= date_trunc('month', now()))::float8 AS ai_month_usd,
+        (SELECT coalesce(sum(estimated_usd), 0) FROM ai_generation_cost WHERE actual_usd IS NULL)::float8 AS ai_held_usd`;
+    const [{ confirmed }, curriculum] = await Promise.all([this.payments(), this.academic!.totals()]);
+    return { ...n, ...curriculum, confirmed };
+  }
+
+  /** What the AI provider is set to. It never says what the key is, only whether there is one. */
+  aiStatus() {
+    const on = (name: string) => process.env[name] === "true", key = !!process.env.DEEPSEEK_API_KEY?.trim();
+    const switches = [
+      ["AI_FEATURES_ENABLED", "AI features"], ["CURRICULUM_CONTEXT_ENABLED", "Use approved curriculum"], ["CURRICULUM_GENERATION_ENABLED", "Administrator and teacher generation"],
+      ["CURRICULUM_PUBLISHING_ENABLED", "Publish curriculum content"], ["AI_PRICES_CONFIRMED", "Prices checked with the provider"],
+    ].map(([name, label]) => ({ name, label, on: on(name) }));
+    const needed = switches.filter((s) => s.name !== "CURRICULUM_PUBLISHING_ENABLED" && !s.on).map((s) => s.name);
+    return {
+      provider: process.env.AI_SIMULATED_PROVIDER_URL ? "Simulated (testing only)" : "DeepSeek",
+      model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-v4-pro",
+      key_present: key, prices: aiPrices(), switches,
+      ready: key && !needed.length, missing: [...(key ? [] : ["DEEPSEEK_API_KEY"]), ...needed],
+    };
+  }
+
+  async accounts(page?: string, search?: string, type?: string) {
     const current = pageNumber(page);
     if ((search?.length ?? 0) > 120)
       throw new BadRequestException("Search is too long");
@@ -68,6 +118,8 @@ export class PlatformOperationsService {
           ],
         }
       : {};
+    if (type && !ACCOUNT_TYPES[type]) throw new BadRequestException("Unknown account type");
+    if (type) where.AND = [ACCOUNT_TYPES[type]];
     return this.prisma.$transaction(
       async (tx) => {
         const total = await tx.user.count({ where });
