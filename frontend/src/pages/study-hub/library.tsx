@@ -312,7 +312,7 @@ export default function StudentLibrary() {
               </section>
             ))
           )}
-          <PublishedDocuments />
+          <PublishedDocuments component={["learner.study-hub", "documents"]} />
         </>
       )}
     </div>

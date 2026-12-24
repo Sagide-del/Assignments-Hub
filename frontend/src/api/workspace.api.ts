@@ -18,7 +18,17 @@ export interface PublishedDocument {
   level: string;
   subject: string;
   strand: string | null;
+  type_code: string;
   type: { label: string };
+  places: { component: string | null; lab: string | null; tool: string | null; open?: { label: string; route?: string } | null }[];
+  progress: ResourceProgress | null;
+  /** For a teacher: it belongs to a class and subject they teach. */
+  mine?: boolean;
+}
+export interface ResourceProgress { status: "STARTED" | "COMPLETED"; evidence: string | null; completed_at: string | null }
+export interface PublishedDetail extends PublishedDocument {
+  body: string;
+  curriculum: null | { level: string; subject: string; version: string; sub_strands: { strand: string; sub_strand: string }[]; outcomes: string[] };
 }
 export const workspaceApi = {
   types: () => api.get<ResourceType[]>("/workspace/resource-types").then((r) => r.data),
@@ -33,8 +43,10 @@ export const workspaceApi = {
   writing: () => api.get<{ types: ResourceType[] }>("/workspace/writing").then((r) => r.data),
   write: (d: { type_code: string; grade: string; subject: string; topic: string; difficulty: string }) =>
     api.post<PersonalDocument & { body: string }>("/workspace/personal-resources/generate", d).then((r) => r.data),
-  library: () => api.get<PublishedDocument[]>("/workspace/library").then((r) => r.data),
-  published: (id: string) => api.get<PublishedDocument & { body: string }>(`/workspace/library/${id}`).then((r) => r.data),
+  library: (params?: { component?: string; audience?: "LEARNERS" }) => api.get<PublishedDocument[]>("/workspace/library", { params }).then((r) => r.data),
+  published: (id: string) => api.get<PublishedDetail>(`/workspace/library/${id}`).then((r) => r.data),
+  progress: (id: string, d: { status: "STARTED" | "COMPLETED"; evidence?: string }) =>
+    api.put<ResourceProgress>(`/workspace/library/${id}/progress`, d).then((r) => r.data),
   trainee: () =>
     api
       .get<{ name: string; institution: string | null; year_of_study: number | null }>("/trainee/profile")

@@ -7,6 +7,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { CurriculumProvenance, guidanceGaps, unsuitable } from "./alignment.policy";
 import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
+import { Destination } from "./destinations";
 import { bySubStrand, curriculumBlock, selectOutcomes } from "./grounding.policy";
 
 export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document" | "form_question" | "assignment_question";
@@ -106,11 +107,12 @@ export class CurriculumGroundingService {
    * `outcome` names the one outcome a question assesses; without it the question keeps every outcome it was written from.
    * Call it only after the resource is stored.
    */
-  async record(kind: GeneratedKind, ids: (string | number)[], grounding: Pick<Grounding, "provenance"> | null | undefined, actorId?: number, tx: Prisma.TransactionClient = this.db, made?: { result?: AiGenerationResult; outcome?: (index: number) => string | undefined }) {
+  async record(kind: GeneratedKind, ids: (string | number)[], grounding: Pick<Grounding, "provenance"> | null | undefined, actorId?: number, tx: Prisma.TransactionClient = this.db, made?: { result?: AiGenerationResult; destination?: Destination; outcome?: (index: number) => string | undefined }) {
     if (!grounding || !ids.length) return;
     const spend = made?.result && spendOf(made.result);
     const provenance: CurriculumProvenance = {
       ...grounding.provenance,
+      ...(made?.destination ? { destination: made.destination } : {}),
       ...(spend ? { generation: { model: made!.result!.model, input_tokens: spend.input_tokens, output_tokens: spend.output_tokens, cost_usd: spend.cost_usd, resources: ids.length } } : {}),
     };
     const only = (i: number) => {
@@ -129,6 +131,25 @@ export class CurriculumGroundingService {
   async provenanceOf(kind: GeneratedKind, id: string | number) {
     const row = await this.db.curriculumResourceProvenance.findUnique({ where: { kind_resource_id: { kind, resource_id: String(id) } } });
     return row ? (row.provenance as unknown as CurriculumProvenance) : null;
+  }
+
+  /** Where each document was meant to appear, for those that say so. */
+  async destinations(ids: string[]) {
+    const rows = await this.db.curriculumResourceProvenance.findMany({ where: { kind: "document", resource_id: { in: ids } }, select: { resource_id: true, provenance: true } });
+    return new Map(rows.flatMap((r) => { const d = (r.provenance as unknown as CurriculumProvenance).destination; return d ? [[r.resource_id, d] as const] : []; }));
+  }
+
+  /** The curriculum behind a resource, in words a reader can use. Outcome texts come from the approved records only. */
+  async describe(kind: GeneratedKind, id: string | number) {
+    const p = await this.provenanceOf(kind, id);
+    if (!p) return null;
+    const all = await this.alignment.context({ audience: p.audience, level: p.level, subject: p.subject, version: p.curriculum_version }).then((c) => c.outcomes, () => []);
+    const text = new Map(all.map((o) => [`${o.fingerprint}:${o.id}:${o.version}`, o.outcome]));
+    return {
+      level: p.level, subject: p.subject, version: p.curriculum_version,
+      sub_strands: [...new Map(p.outcomes.map((o) => [`${o.strand}|${o.sub_strand}`, { strand: o.strand, sub_strand: o.sub_strand }])).values()],
+      outcomes: p.outcomes.flatMap((o) => text.get(`${o.fingerprint}:${o.id}:${o.version}`) ?? []),
+    };
   }
 
   /** A generated resource may be published only while the outcomes it was written from are still approved and unchanged. */

@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -614,6 +615,7 @@ export default function StudentCsl() {
           onSaved={() => void report.refetch()}
         />
       )}
+      <PublishedDocuments component="learner.csl" title="Project ideas" />
     </div>
   );
 }

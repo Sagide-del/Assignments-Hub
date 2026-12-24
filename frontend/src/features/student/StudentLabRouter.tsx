@@ -30,6 +30,7 @@ import { useLabConfig } from "../../hooks/useLabConfig";
 import { useAuthStore } from "../../store/auth.store";
 import { StemLabsPage } from "./StemLabs";
 import { PageHeader } from "../../components/ui/Saas";
+import { PublishedDocuments, usePublished } from "../trainee/PublishedDocuments";
 interface LabModule {
   id: string;
   subject: string;
@@ -40,6 +41,7 @@ export default function StudentLabRouter() {
   const config = useLabConfig(),
     location = useLocation(),
     user = useAuthStore((s) => s.user);
+  const activities = usePublished("learner.labs");
   const modules = useQuery({
     queryKey: [
       "student-lab-modules",
@@ -87,10 +89,13 @@ export default function StudentLabRouter() {
         </Link>
       </div>
     );
+  // Reviewed activities belong to the lab's own front page.
+  const activity = location.pathname === lab.route && <PublishedDocuments component="learner.labs" title="Lab activities" />;
   if (lab.category === "ARTS_SPORTS")
     return (
       <Suspense fallback={<p role="status">Loading Sports Lab…</p>}>
         <SportsLab />
+        {activity}
       </Suspense>
     );
   if (lab.category === "ARTS_MUSIC")
@@ -123,6 +128,7 @@ export default function StudentLabRouter() {
         ) : (
           <MusicProduction />
         )}
+        {activity}
       </Suspense>
     );
   const grade10Pure =
@@ -169,7 +175,7 @@ export default function StudentLabRouter() {
             </Link>
           ))}
         </section>
-      ) : !legacy ? (
+      ) : !legacy && !activities.length ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
           <FlaskConical className="mx-auto mb-4 h-8 w-8 text-slate-400" />
           <h2 className="font-semibold">No activities published yet</h2>
@@ -178,6 +184,7 @@ export default function StudentLabRouter() {
           </p>
         </div>
       ) : null}
+      {activity}
       {legacy && <StemLabsPage embedded grade10Pure={grade10Pure} />}
     </div>
   );

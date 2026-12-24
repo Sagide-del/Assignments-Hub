@@ -1,16 +1,20 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { PersonalResourcePublication, Prisma, Role } from "@prisma/client";
+import { randomUUID } from "crypto";
 import { AuditService } from "../audit/audit.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { checkDocument, documentHash, DocumentWriterService, DOCUMENTS } from "../curriculum-registry/document-writer.service";
+import { choosePlace, Destination, labOfRoute, toolsOf } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService, levelCode } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import { allowedSubject, subjectKey } from "../student/student-scope.policy";
+import { labConfigFor } from "../student/lab-config.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherSubscriptionService } from "../teacher/subscription.service";
-import { GenerateOwnDto, ListLibraryDto, PublishLibraryDto, ReviewLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { clashes, periodWindow, planReleases } from "./publication-schedule";
 import { WorkspaceService } from "./workspace.service";
 
 const WEEK = 7 * 86_400_000;
@@ -25,6 +29,10 @@ export function isLive(p: Pick<PersonalResourcePublication, "publish_at" | "expi
   if (!p.cycle_weeks) return true;
   return (Math.floor((now.getTime() - p.publish_at.getTime()) / WEEK) % p.cycle_weeks) + 1 === p.cycle_week;
 }
+
+type Target = Destination & { resource_id: string; profile: string; school_id: number | null };
+const sameTarget = (a: Omit<Target, "component"> & { component: string | null }, b: Target) =>
+  a.resource_id === b.resource_id && a.profile === b.profile && a.school_id === b.school_id && a.component === b.component && a.lab === b.lab;
 
 /** Platform documents: written by a batch, reviewed by a person, then published to chosen accounts. */
 @Injectable()
@@ -53,7 +61,7 @@ export class LibraryDocumentService {
   }
 
   async adminGet(id: string) {
-    const row = await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, include: { type: { select: { label: true, profiles: { select: { profile: true } } } }, publications: { orderBy: { id: "asc" } } } });
+    const row = await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, include: { type: { select: { label: true, profiles: { select: { profile: true } } } }, publications: { orderBy: { id: "asc" }, include: { period: { select: { name: true } } } } } });
     if (!row) throw new NotFoundException("Document not found.");
     return { ...row, provenance: await this.curriculum.provenanceOf("document", id) };
   }
@@ -94,23 +102,116 @@ export class LibraryDocumentService {
     const row = await this.adminGet(id);
     if (row.review_status !== "APPROVED") throw new BadRequestException("Approve this document before publishing it.");
     if (!row.type.profiles.some((p) => p.profile === dto.profile)) throw new BadRequestException("This content type is not for that audience.");
-    if (dto.school_id && !["LS", "TS"].includes(dto.profile)) throw new BadRequestException("Only school accounts can be limited to a school.");
-    if (dto.requires_subscription && dto.profile === "DT") throw new BadRequestException("Trainee accounts have no subscription.");
     if (!dto.cycle_weeks !== !dto.cycle_week || (dto.cycle_week ?? 0) > (dto.cycle_weeks ?? 0)) throw new BadRequestException("Choose a week within the publishing cycle.");
-    const publish_at = dto.publish_at ? new Date(dto.publish_at) : new Date(), expires_at = dto.expires_at ? new Date(dto.expires_at) : null;
-    if (expires_at && expires_at <= publish_at) throw new BadRequestException("The end date must be after the start date.");
-    if (dto.school_id && !(await this.db.school.findUnique({ where: { id: dto.school_id }, select: { id: true } }))) throw new NotFoundException("School not found.");
+    await this.checkAudience([dto.profile], dto);
+    const place = choosePlace(dto, row.provenance?.destination, row.type_code, dto.profile, row.level!, row.subject!);
+    const window = { ...(await this.window(dto)), cycle_weeks: dto.cycle_weeks ?? null, cycle_week: dto.cycle_week ?? null };
     await this.curriculum.assertCurrent("document", id);
     const made = await this.db.$transaction(async (tx) => {
       // Holds the row, so an edit cannot slip an unreviewed text under this publication.
       const [locked] = await tx.$queryRaw<{ review_status: string }[]>`SELECT review_status FROM personal_resource WHERE id = ${id} FOR UPDATE`;
       if (locked?.review_status !== "APPROVED") throw new ConflictException("This document changed. Reload it and try again.");
-      return tx.personalResourcePublication.create({
-        data: { resource_id: id, profile: dto.profile, school_id: dto.school_id, requires_subscription: dto.requires_subscription ?? false, publish_at, expires_at, cycle_weeks: dto.cycle_weeks, cycle_week: dto.cycle_week, created_by: actor.id },
-      });
+      const target = { resource_id: id, profile: dto.profile, school_id: dto.school_id ?? null, ...place };
+      if ((await this.sameTarget(tx, [id])).some((p) => sameTarget(p, target) && clashes(p, window))) throw new ConflictException("It is already published there for some of this time.");
+      return tx.personalResourcePublication.create({ data: { ...target, ...window, requires_subscription: dto.requires_subscription ?? false, created_by: actor.id } });
     });
-    this.log("published", id, actor, { publication: made.id, profile: dto.profile });
+    this.log("published", id, actor, { publication: made.id, profile: dto.profile, component: place.component, lab: place.lab });
     return made;
+  }
+
+  /** Previews a rotation of approved documents, or starts it when an administrator is given. What is already published there is left out. */
+  async schedule(dto: ScheduleLibraryDto, actor?: AuthenticatedUser) {
+    if (actor) this.need("CURRICULUM_PUBLISHING_ENABLED", "Publishing curriculum documents is switched off.");
+    if (!dto.ids && !dto.level && !dto.subject && !dto.type) throw new BadRequestException("Choose documents, or a level, subject or content type.");
+    await this.checkAudience(dto.profiles, dto);
+    const window = await this.window(dto);
+    const rows = await this.db.personalResource.findMany({
+      where: { review_status: "APPROVED", ...(dto.ids ? { id: { in: dto.ids } } : {}), ...(dto.level ? { level: dto.level } : {}), ...(dto.subject ? { subject: dto.subject } : {}), ...(dto.type ? { type_code: dto.type } : {}) },
+      select: { id: true, title: true, level: true, subject: true, type_code: true, type: { select: { profiles: { select: { profile: true } } } } }, orderBy: [{ level: "asc" }, { subject: "asc" }, { strand: "asc" }, { title: "asc" }, { id: "asc" }], take: 201,
+    });
+    if (rows.length > 200) throw new BadRequestException("One schedule may hold at most 200 documents. Choose fewer.");
+    const skipped: { id: string; title: string; reason: string }[] = [];
+    const outdated = await this.curriculum.outdated("document", rows.map((r) => r.id));
+    const intended = await this.curriculum.destinations(rows.map((r) => r.id));
+    const targets = new Map<string, { profile: (typeof dto.profiles)[number]; place: Destination }[]>();
+    const ready = rows.flatMap((r) => {
+      const skip = (reason: string) => { skipped.push({ id: r.id, title: r.title, reason }); return []; };
+      if (outdated.has(r.id)) return skip("A learning outcome behind it was withdrawn or changed.");
+      const profiles = dto.profiles.filter((p) => r.type.profiles.some((t) => t.profile === p));
+      if (!profiles.length) return skip("Its content type is not for that audience.");
+      try {
+        targets.set(r.id, profiles.map((profile) => ({ profile, place: choosePlace(dto, intended.get(r.id), r.type_code, profile, r.level!, r.subject!) })));
+      } catch (e) {
+        if (!(e instanceof BadRequestException)) throw e;
+        return skip(e.message);
+      }
+      return [{ id: r.id, title: r.title, level: r.level!, subject: r.subject!, component: targets.get(r.id)![0].place.component }];
+    });
+    const plan = (items: typeof ready) => planReleases(items, { start: window.publish_at, until: window.expires_at, every: dto.every, per_release: dto.per_release, rotate_by: dto.rotate_by, keep: dto.keep ?? false });
+    const build = async (tx: Prisma.TransactionClient) => {
+      const existing = await this.sameTarget(tx, ready.map((r) => r.id));
+      const span = { publish_at: window.publish_at, expires_at: window.expires_at };
+      const free = ready.filter((r) => {
+        const taken = targets.get(r.id)!.some((t) => existing.some((p) => sameTarget(p, { resource_id: r.id, profile: t.profile, school_id: dto.school_id ?? null, ...t.place }) && clashes(p, span)));
+        if (taken) skipped.push({ id: r.id, title: r.title, reason: "It is already published there in this time." });
+        return !taken;
+      });
+      return plan(free);
+    };
+    const present = ({ releases, left }: ReturnType<typeof plan>) => ({
+      enabled: this.curriculum.flag("CURRICULUM_PUBLISHING_ENABLED"),
+      releases: releases.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i, places: targets.get(i.id)!.map((t) => ({ profile: t.profile, ...t.place })) })) })),
+      publications: releases.flatMap((r) => r.items).reduce((n, i) => n + targets.get(i.id)!.length, 0),
+      left: left.map(({ id, title }) => ({ id, title })), skipped,
+    });
+    if (!actor) return present(await build(this.db));
+    const series_id = randomUUID();
+    const planned = await this.db.$transaction(async (tx) => {
+      const ids = ready.map((r) => r.id).sort();
+      const locked = ids.length ? await tx.$queryRaw<{ review_status: string }[]>`SELECT review_status FROM personal_resource WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE` : [];
+      if (locked.length !== ids.length || locked.some((l) => l.review_status !== "APPROVED")) throw new ConflictException("A document changed. Check the schedule again.");
+      const result = await build(tx);
+      await tx.personalResourcePublication.createMany({ data: result.releases.flatMap((r) => r.items.flatMap((i) => targets.get(i.id)!.map((t) => ({
+        resource_id: i.id, profile: t.profile, school_id: dto.school_id ?? null, ...t.place, requires_subscription: dto.requires_subscription ?? false,
+        publish_at: r.publish_at, expires_at: r.expires_at, period_id: dto.period_id ?? null, series_id, created_by: actor.id,
+      })))) });
+      return result;
+    }, { timeout: 30_000 });
+    const shown = present(planned);
+    if (!shown.publications) throw new BadRequestException("Nothing can be published with this schedule.");
+    this.log("scheduled", series_id, actor, { publications: shown.publications });
+    return { ...shown, series_id };
+  }
+
+  /** Ends a rotation. Readers keep their own records. */
+  async cancelSeries(series_id: string, actor: AuthenticatedUser) {
+    const { count } = await this.db.personalResourcePublication.deleteMany({ where: { series_id } });
+    if (!count) throw new NotFoundException("Schedule not found.");
+    this.log("schedule_cancelled", series_id, actor, { publications: count });
+    return { removed: count };
+  }
+
+  private async checkAudience(profiles: string[], dto: { school_id?: number; requires_subscription?: boolean }) {
+    if (dto.school_id && profiles.some((p) => !["LS", "TS"].includes(p))) throw new BadRequestException("Only school accounts can be limited to a school.");
+    if (dto.requires_subscription && profiles.includes("DT")) throw new BadRequestException("Trainee accounts have no subscription.");
+    if (dto.school_id && !(await this.db.school.findUnique({ where: { id: dto.school_id }, select: { id: true } }))) throw new NotFoundException("School not found.");
+  }
+
+  private async window(dto: { period_id?: number; publish_at?: string; expires_at?: string }) {
+    if (dto.period_id) {
+      if (dto.publish_at || dto.expires_at) throw new BadRequestException("Choose a term or holiday, or your own dates, not both.");
+      const period = await this.db.academicPeriod.findUnique({ where: { id: dto.period_id } });
+      if (!period) throw new NotFoundException("Period not found.");
+      const { start, end } = periodWindow(period);
+      if (end <= new Date()) throw new BadRequestException(`${period.name} has ended.`);
+      return { publish_at: start, expires_at: end, period_id: period.id };
+    }
+    const publish_at = dto.publish_at ? new Date(dto.publish_at) : new Date(), expires_at = dto.expires_at ? new Date(dto.expires_at) : null;
+    if (expires_at && expires_at <= publish_at) throw new BadRequestException("The end date must be after the start date.");
+    return { publish_at, expires_at, period_id: null };
+  }
+  private sameTarget(tx: Prisma.TransactionClient, ids: string[]) {
+    return tx.personalResourcePublication.findMany({ where: { resource_id: { in: ids }, OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }] } });
   }
 
   async unpublish(id: string, publication: number, actor: AuthenticatedUser) {
@@ -120,34 +221,49 @@ export class LibraryDocumentService {
     return { removed: true };
   }
 
-  /** Published documents this account may open: its profile, school, grade, subjects and subscription all count. */
-  async list(actor: AuthenticatedUser, id?: string) {
-    const profile = await this.workspace.profile(actor);
-    if (!profile || !this.curriculum.flag("CURRICULUM_PUBLISHING_ENABLED")) return [];
+  /**
+   * Published documents this account may open: its profile, school, grade, subjects and subscription all count.
+   * Each one says where it belongs. A learner is shown lab activities only for the lab they have.
+   */
+  async list(actor: AuthenticatedUser, q: BrowseLibraryDto = {}, id?: string) {
+    const own = await this.workspace.profile(actor);
+    if (!own || !this.curriculum.flag("CURRICULUM_PUBLISHING_ENABLED")) return [];
+    if (q.audience && actor.role !== Role.TEACHER) throw new ForbiddenException("Teacher access required.");
+    // A teacher may read what the same kind of learner account receives, in order to assign it.
+    const profile = q.audience ? (own === "TI" ? "LI" : "LS") : own;
     const now = new Date();
     const live: Prisma.PersonalResourcePublicationWhereInput = {
-      profile, publish_at: { lte: now },
+      profile, publish_at: { lte: now }, ...(q.component ? { component: q.component } : {}),
       AND: [{ OR: [{ expires_at: null }, { expires_at: { gt: now } }] }, { OR: [{ school_id: null }, { school_id: actor.schoolId }] }],
     };
     const scope = actor.role === Role.STUDENT ? await this.students.getStudentScope(actor.id, actor.schoolId) : null;
+    const lab = scope && labOfRoute(labConfigFor(scope).route);
     const rows = await this.db.personalResource.findMany({
       where: { ...(id ? { id } : {}), review_status: "APPROVED", ...(scope ? { level: `G${scope.grade}` } : {}), publications: { some: live } },
-      select: { ...SUMMARY, publications: { where: live } }, orderBy: [{ subject: "asc" }, { title: "asc" }, { id: "asc" }], take: 1000,
+      select: { ...SUMMARY, publications: { where: live }, progress: { where: { user_id: actor.id }, select: { status: true, evidence: true, completed_at: true } } },
+      orderBy: [{ subject: "asc" }, { title: "asc" }, { id: "asc" }], take: 1000,
     });
+    const taught = actor.role === Role.TEACHER && rows.length ? await this.teachers.classes(actor.id).catch(() => []) : [];
     let subscribed: boolean | undefined;
     const visible = [];
-    for (const { publications, review_status: _, ...row } of rows) {
+    for (const { publications, progress, review_status: _, ...row } of rows) {
       if (scope && !allowedSubject(scope, row.subject!) && !allowedAssignmentSubject(scope, row.subject!)) continue;
-      const open = publications.filter((p) => isLive(p, now));
+      let open = publications.filter((p) => isLive(p, now) && (!scope || !p.lab || p.lab === lab));
       if (!open.length) continue;
-      if (open.every((p) => p.requires_subscription) && !(subscribed ??= await this.subscribed(actor, profile))) continue;
-      visible.push(row);
+      if (open.some((p) => p.requires_subscription) && !(subscribed ??= await this.subscribed(actor, own))) open = open.filter((p) => !p.requires_subscription);
+      if (!open.length) continue;
+      const places = [...new Map(open.map((p) => [`${p.component}|${p.lab}|${p.tool}`, { component: p.component, lab: p.lab, tool: p.tool }])).values()];
+      visible.push({
+        ...row, places, progress: progress[0] ?? null,
+        ...(actor.role === Role.TEACHER ? { mine: taught.some((c) => levelCode(c.stream.grade) === row.level && subjectKey(c.subject) === subjectKey(row.subject!)) } : {}),
+      });
     }
     return visible;
   }
 
   async get(id: string, actor: AuthenticatedUser) {
-    const [row] = await this.list(actor, id);
+    let [row] = await this.list(actor, {}, id);
+    if (!row && actor.role === Role.TEACHER) [row] = await this.list(actor, { audience: "LEARNERS" }, id);
     if (!row) throw new NotFoundException("Document not found.");
     try {
       await this.curriculum.assertCurrent("document", id);
@@ -155,7 +271,21 @@ export class LibraryDocumentService {
       if (!(e instanceof HttpException)) throw e;
       throw new NotFoundException("This document is being reviewed.");
     }
-    return { ...row, body: (await this.db.personalResource.findUniqueOrThrow({ where: { id }, select: { body: true } })).body };
+    const { body } = await this.db.personalResource.findUniqueOrThrow({ where: { id }, select: { body: true } });
+    return { ...row, places: row.places.map((p) => ({ ...p, open: p.lab ? toolsOf(p.lab).find((t) => t.key === p.tool) ?? null : null })), body, curriculum: await this.curriculum.describe("document", id) };
+  }
+
+  /** What a reader did with a document. Finished work is not reopened by reading it again. */
+  async progress(id: string, dto: ProgressDto, actor: AuthenticatedUser) {
+    const [row] = await this.list(actor, {}, id);
+    if (!row) throw new NotFoundException("Document not found.");
+    const key = { resource_id: id, user_id: actor.id }, done = dto.status === "COMPLETED";
+    await this.db.$executeRaw`INSERT INTO personal_resource_progress (resource_id, user_id, status, evidence, completed_at, updated_at)
+      VALUES (${id}, ${actor.id}, ${dto.status}, ${dto.evidence ?? null}, ${done ? new Date() : null}, now())
+      ON CONFLICT (resource_id, user_id) DO UPDATE SET evidence = coalesce(EXCLUDED.evidence, personal_resource_progress.evidence), updated_at = now(),
+        status = CASE WHEN personal_resource_progress.status = 'COMPLETED' THEN 'COMPLETED' ELSE EXCLUDED.status END,
+        completed_at = coalesce(personal_resource_progress.completed_at, EXCLUDED.completed_at)`;
+    return this.db.personalResourceProgress.findUniqueOrThrow({ where: { resource_id_user_id: key }, select: { status: true, evidence: true, completed_at: true } });
   }
 
   /** On-demand: a teacher or trainee writes a document for a subject they teach or study. It stays private to them. */

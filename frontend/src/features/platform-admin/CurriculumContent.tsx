@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
-import { registryApi, type BatchRequest, type LibraryDocumentDetail } from "../../api/curriculum-registry.api";
+import { registryApi, type AcademicPeriod, type BatchRequest, type LibraryDocumentDetail } from "../../api/curriculum-registry.api";
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
@@ -38,6 +38,55 @@ const TYPES: Record<string, string> = {
   MICROTEACHING: "Microteaching task (diploma)",
   PEDAGOGY_CASE_STUDIES: "Case study (diploma)",
 };
+const WORKSPACE_OF: Record<string, string> = { LS: "LEARNER", LI: "LEARNER", TS: "TEACHER", TI: "TEACHER", DT: "TRAINEE" };
+const usePlaces = () => useQuery({ queryKey: ["library-places"], queryFn: registryApi.places, staleTime: Infinity });
+type Place = { component?: string; lab?: string; tool?: string };
+
+/** Where a resource appears. Labs and tools the application does not have cannot be chosen. */
+function PlaceFields({ profile, type, level, value, onChange }: { profile: string; type: string; level: string; value: Place; onChange: (p: Place) => void }) {
+  const places = usePlaces().data;
+  const components = places?.components.filter((c) => c.workspace === WORKSPACE_OF[profile] && c.types.includes(type)) ?? [];
+  const usual = components.find((c) => c.types[0] === type) ?? components[0], component = value.component || usual?.key;
+  const grade = Number(/^G(\d+)$/.exec(level)?.[1]);
+  const labs = component === "learner.labs" || component === "teacher.practicals" ? places?.labs.filter((l) => grade >= l.grades[0] && grade <= l.grades[1]) ?? [] : [];
+  const lab = labs.find((l) => l.key === value.lab) ?? (labs.length === 1 ? labs[0] : undefined);
+  if (!components.length) return null;
+  return (
+    <>
+      <Field label="Shown in">
+        <select className={input} value={value.component ?? ""} onChange={(e) => onChange({ component: e.target.value || undefined })}>
+          <option value="">{usual?.label} (usual place)</option>
+          {components.filter((c) => c !== usual).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
+      </Field>
+      {labs.length > 1 && (
+        <Field label="Lab">
+          <select className={input} required value={value.lab ?? ""} onChange={(e) => onChange({ ...value, lab: e.target.value || undefined, tool: undefined })}>
+            <option value="">Choose a lab</option>
+            {labs.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+          </select>
+        </Field>
+      )}
+      {!!lab?.tools.length && (
+        <Field label="Lab tool (optional)">
+          <select className={input} value={value.tool ?? ""} onChange={(e) => onChange({ ...value, lab: lab.key, tool: e.target.value || undefined })}>
+            <option value="">None</option>
+            {lab.tools.map((t) => <option key={t.key} value={t.key} disabled={!t.available}>{t.label}{!t.available && " (not built yet)"}</option>)}
+          </select>
+        </Field>
+      )}
+    </>
+  );
+}
+function usePlaceName() {
+  const places = usePlaces().data;
+  return (p: { component: string | null; lab: string | null }) => {
+    const component = places?.components.find((c) => c.key === p.component)?.label ?? "Document list";
+    const lab = places?.labs.find((l) => l.key === p.lab)?.label;
+    return lab ? `${component}, ${lab}` : component;
+  };
+}
+
 const publicationText: Record<string, string> = {
   PUBLISHED: "Published",
   DRAFT: "Draft",
@@ -46,6 +95,7 @@ const publicationText: Record<string, string> = {
 };
 const statusText = { DRAFT: "Needs review", APPROVED: "Approved", REJECTED: "Rejected" };
 
+const pick = ({ component, lab, tool }: Place) => ({ component, lab, tool });
 function Problem({ error, text }: { error: unknown; text: string }) {
   return error ? (
     <p role="alert" className="text-sm text-red-700">
@@ -229,7 +279,7 @@ export function BatchGeneration() {
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Level">
-            <select className={input} value={form.level} onChange={(e) => set({ level: e.target.value })}>
+            <select className={input} value={form.level} onChange={(e) => set({ level: e.target.value, lab: undefined, tool: undefined })}>
               {LEVELS.map((l) => (
                 <option key={l}>{l}</option>
               ))}
@@ -245,15 +295,16 @@ export function BatchGeneration() {
             <input className={input} maxLength={300} value={form.subStrand} onChange={(e) => set({ subStrand: e.target.value })} />
           </Field>
           <Field label="Content">
-            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value })}>
+            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, component: undefined, lab: undefined, tool: undefined })}>
               <Options of={TYPES} />
             </select>
           </Field>
           <Field label="Audience">
-            <select className={input} value={form.profile} onChange={(e) => set({ profile: e.target.value })}>
+            <select className={input} value={form.profile} onChange={(e) => set({ profile: e.target.value, component: undefined, lab: undefined, tool: undefined })}>
               <Options of={AUDIENCES} />
             </select>
           </Field>
+          <PlaceFields profile={form.profile} type={form.resourceType} level={form.level} value={form} onChange={(p) => set(pick(p))} />
           <Field label="Difficulty">
             <select className={input} value={form.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
               <Options of={{ MIXED: "Mixed", EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" }} />
@@ -387,6 +438,12 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
   });
   const publish = useMutation({ mutationFn: (settings: object) => registryApi.publishDocument(doc.id, settings), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: number) => registryApi.unpublishDocument(doc.id, id), onSuccess: refresh });
+  const placeName = usePlaceName();
+  const calendar = useQuery({ queryKey: ["academic-calendar"], queryFn: registryApi.calendar });
+  const [profile, setProfile] = useState(doc.type.profiles[0]?.profile ?? "");
+  const meant = doc.provenance?.destination;
+  const [place, setPlace] = useState<Place>(meant && WORKSPACE_OF[profile] === meant.component.split(".")[0].toUpperCase() ? { component: meant.component, lab: meant.lab ?? undefined, tool: meant.tool ?? undefined } : {});
+  const [period, setPeriod] = useState("");
   const dirty = title !== doc.title || body !== doc.body;
   const busy = save.isPending || review.isPending || publish.isPending || remove.isPending;
   return (
@@ -428,10 +485,12 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
             {doc.publications.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <span>
-                  {AUDIENCES[p.profile]}
+                  {AUDIENCES[p.profile]} · {placeName(p)}
                   {p.school_id && ` · school ${p.school_id}`}
                   {p.requires_subscription && " · subscribers"} · from {new Date(p.publish_at).toLocaleString("en-KE")}
                   {p.expires_at && ` until ${new Date(p.expires_at).toLocaleString("en-KE")}`}
+                  {p.period && ` · ${p.period.name}`}
+                  {p.series_id && " · part of a schedule"}
                   {p.cycle_weeks && ` · week ${p.cycle_week} of every ${p.cycle_weeks}`}
                 </span>
                 <button className={button} disabled={busy} onClick={() => remove.mutate(p.id)}>Remove</button>
@@ -449,19 +508,32 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
                 const number = (k: string) => (f[k] ? { [k]: Number(f[k]) } : {});
                 const date = (k: string) => (f[k] ? { [k]: new Date(f[k]).toISOString() } : {});
                 publish.mutate({
-                  profile: f.profile, requires_subscription: f.requires_subscription === "on",
+                  profile, ...pick(place), ...(period ? { period_id: Number(period) } : {}), requires_subscription: f.requires_subscription === "on",
                   ...number("school_id"), ...number("cycle_weeks"), ...number("cycle_week"), ...date("publish_at"), ...date("expires_at"),
                 });
               }}
             >
               <Field label="Audience">
-                <select className={input} name="profile">
+                <select className={input} value={profile} onChange={(e) => { setProfile(e.target.value); setPlace({}); }}>
                   {doc.type.profiles.map(({ profile }) => <option key={profile} value={profile}>{AUDIENCES[profile]}</option>)}
                 </select>
               </Field>
               <Field label="School ID (optional)"><input className={input} name="school_id" type="number" min={1} /></Field>
-              <Field label="From (optional)"><input className={input} name="publish_at" type="datetime-local" /></Field>
-              <Field label="Until (optional)"><input className={input} name="expires_at" type="datetime-local" /></Field>
+              <PlaceFields profile={profile} type={doc.type_code} level={doc.level} value={place} onChange={setPlace} />
+              {!!calendar.data?.length && (
+                <Field label="Term or holiday (optional)">
+                  <select className={input} value={period} onChange={(e) => setPeriod(e.target.value)}>
+                    <option value="">Own dates</option>
+                    {calendar.data.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+              )}
+              {!period && (
+                <>
+                  <Field label="From (optional)"><input className={input} name="publish_at" type="datetime-local" /></Field>
+                  <Field label="Until (optional)"><input className={input} name="expires_at" type="datetime-local" /></Field>
+                </>
+              )}
               <Field label="Repeat every (weeks, optional)"><input className={input} name="cycle_weeks" type="number" min={2} max={52} /></Field>
               <Field label="Show in week (optional)"><input className={input} name="cycle_week" type="number" min={1} max={52} /></Field>
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="requires_subscription" /> Subscribers only</label>
@@ -472,6 +544,122 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
           )}
         </>
       )}
+    </section>
+  );
+}
+
+/** Approved documents released over time, checked before anything is published. */
+export function PublishingSchedule() {
+  const client = useQueryClient(), placeName = usePlaceName();
+  const calendar = useQuery({ queryKey: ["academic-calendar"], queryFn: registryApi.calendar });
+  const [f, setF] = useState({ level: "G10", subject: "", type: "", profiles: ["LS"], school_id: "", every: "WEEK", rotate_by: "SUBJECT", per_release: 1, keep: true, requires_subscription: false, period_id: "", publish_at: "", expires_at: "" });
+  const [place, setPlace] = useState<Place>({});
+  const body = () => ({
+    ...(f.level ? { level: f.level } : {}), ...(f.subject.trim() ? { subject: f.subject.trim() } : {}), ...(f.type ? { type: f.type } : {}), ...(f.school_id ? { school_id: Number(f.school_id) } : {}),
+    profiles: f.profiles, every: f.every, rotate_by: f.rotate_by, per_release: f.per_release, keep: f.keep, requires_subscription: f.requires_subscription, ...pick(place),
+    ...(f.period_id ? { period_id: Number(f.period_id) } : { ...(f.publish_at ? { publish_at: new Date(f.publish_at).toISOString() } : {}), ...(f.expires_at ? { expires_at: new Date(f.expires_at).toISOString() } : {}) }),
+  });
+  const plan = useMutation({ mutationFn: () => registryApi.previewSchedule(body()) });
+  const start = useMutation({ mutationFn: () => registryApi.startSchedule(body()), onSuccess: () => void client.invalidateQueries({ queryKey: ["library-documents"] }) });
+  const cancel = useMutation({ mutationFn: (series: string) => registryApi.cancelSchedule(series), onSuccess: () => { start.reset(); plan.reset(); } });
+  const reset = () => { plan.reset(); start.reset(); };
+  const set = (change: Partial<typeof f>) => { setF({ ...f, ...change }); reset(); };
+  const p = plan.data, date = (d: string) => new Date(d).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
+  return (
+    <>
+      <form className="space-y-3 rounded-xl border bg-white p-4" aria-label="Publishing schedule" onSubmit={(e) => { e.preventDefault(); plan.mutate(); }}>
+        <p className="text-sm text-slate-600">Uses approved documents only.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Level"><select className={input} value={f.level} onChange={(e) => { set({ level: e.target.value }); setPlace({}); }}><option value="">All levels</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></Field>
+          <Field label="Subject (optional)"><input className={input} maxLength={120} value={f.subject} onChange={(e) => set({ subject: e.target.value })} /></Field>
+          <Field label="Content"><select className={input} value={f.type} onChange={(e) => { set({ type: e.target.value }); setPlace({}); }}><option value="">All content</option><Options of={TYPES} /></select></Field>
+          <Field label="School ID (optional)"><input className={input} type="number" min={1} value={f.school_id} onChange={(e) => set({ school_id: e.target.value })} /></Field>
+          <fieldset className="flex flex-wrap gap-x-4 text-sm sm:col-span-2">
+            <legend className="text-xs font-medium">Audience</legend>
+            {Object.entries(AUDIENCES).map(([k, label]) => (
+              <label key={k} className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" checked={f.profiles.includes(k)} onChange={(e) => { set({ profiles: e.target.checked ? [...f.profiles, k] : f.profiles.filter((x) => x !== k) }); setPlace({}); }} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          {f.type && f.level && new Set(f.profiles.map((x) => WORKSPACE_OF[x])).size === 1 && <PlaceFields profile={f.profiles[0]} type={f.type} level={f.level} value={place} onChange={(v) => { setPlace(v); reset(); }} />}
+          <Field label="Release"><select className={input} value={f.every} onChange={(e) => set({ every: e.target.value })}><Options of={{ ONCE: "Once", WEEK: "Every week", FORTNIGHT: "Every two weeks", MONTH: "Every month" }} /></select></Field>
+          {f.every !== "ONCE" && (
+            <>
+              <Field label="Take turns by"><select className={input} value={f.rotate_by} onChange={(e) => set({ rotate_by: e.target.value })}><Options of={{ NONE: "No turns", SUBJECT: "Subject", GRADE: "Grade", COMPONENT: "Part of the workspace" }} /></select></Field>
+              <Field label="Documents in each release"><input className={input} type="number" min={1} max={50} required value={f.per_release || ""} onChange={(e) => set({ per_release: Number(e.target.value) })} /></Field>
+            </>
+          )}
+          <Field label="Term or holiday"><select className={input} value={f.period_id} onChange={(e) => set({ period_id: e.target.value })}><option value="">Own dates</option>{calendar.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          {!f.period_id && (
+            <>
+              <Field label="From (optional)"><input className={input} type="datetime-local" value={f.publish_at} onChange={(e) => set({ publish_at: e.target.value })} /></Field>
+              <Field label="Until (optional)"><input className={input} type="datetime-local" value={f.expires_at} onChange={(e) => set({ expires_at: e.target.value })} /></Field>
+            </>
+          )}
+          {f.every !== "ONCE" && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.keep} onChange={(e) => set({ keep: e.target.checked })} /> Keep earlier releases visible</label>}
+          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.requires_subscription} onChange={(e) => set({ requires_subscription: e.target.checked })} /> Subscribers only</label>
+        </div>
+        <button className={button} disabled={plan.isPending || !f.profiles.length}>Preview schedule</button>
+        <Problem error={plan.error ?? start.error ?? cancel.error} text="This schedule could not be made." />
+        {p && (
+          <div role="status" className="space-y-2 text-sm">
+            <ol className="divide-y rounded-lg border">
+              {p.releases.map((r) => (
+                <li key={r.release} className="p-3">
+                  <p className="font-medium">{date(r.publish_at)}</p>
+                  {r.items.map((i) => <p key={i.id} className="text-slate-600">{i.title} · {i.level} {i.subject} · {[...new Set(i.places.map(placeName))].join("; ")}</p>)}
+                </li>
+              ))}
+              {!p.releases.length && <li className="p-3 text-slate-500">Nothing to release.</li>}
+            </ol>
+            {!!p.left.length && <p>{p.left.length} document(s) do not fit before the end date.</p>}
+            {p.skipped.map((s) => <p key={s.id} className="text-xs text-slate-500">Left out {s.title}: {s.reason}</p>)}
+            {!p.enabled && <p>Publishing is switched off on this server.</p>}
+            {start.data?.series_id ? (
+              <p>Scheduled. <button type="button" className={button} disabled={cancel.isPending} onClick={() => cancel.mutate(start.data.series_id!)}>Cancel this schedule</button></p>
+            ) : (
+              <button type="button" className={button} disabled={!p.enabled || !p.publications || start.isPending} onClick={() => start.mutate()}>Publish this schedule</button>
+            )}
+          </div>
+        )}
+      </form>
+      <Calendar periods={calendar.data ?? []} />
+    </>
+  );
+}
+
+function Calendar({ periods }: { periods: AcademicPeriod[] }) {
+  const client = useQueryClient(), empty = { name: "", kind: "TERM" as AcademicPeriod["kind"], starts_on: "", ends_on: "" };
+  const [form, setForm] = useState<Omit<AcademicPeriod, "id"> & { id?: number }>(empty);
+  const refresh = () => { setForm(empty); void client.invalidateQueries({ queryKey: ["academic-calendar"] }); };
+  const save = useMutation({ mutationFn: () => registryApi.savePeriod(form), onSuccess: refresh });
+  const remove = useMutation({ mutationFn: registryApi.removePeriod, onSuccess: refresh });
+  return (
+    <section className="space-y-3 rounded-xl border bg-white p-4">
+      <h2 className="font-semibold">Academic calendar</h2>
+      <p className="text-sm text-slate-600">Enter the official dates. Publications for a period move when its dates change.</p>
+      <ul className="divide-y rounded-lg border text-sm">
+        {periods.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <span>{p.name} · {p.starts_on} to {p.ends_on}</span>
+            <span className="flex gap-2">
+              <button className={button} aria-label={`Edit ${p.name}`} onClick={() => setForm(p)}>Edit</button>
+              <button className={button} aria-label={`Remove ${p.name}`} disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>Remove</button>
+            </span>
+          </li>
+        ))}
+        {!periods.length && <li className="p-3 text-slate-500">No dates entered.</li>}
+      </ul>
+      <form className="grid gap-3 sm:grid-cols-2" aria-label="Academic period" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <Field label="Name"><input className={input} required minLength={3} maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+        <Field label="Kind"><select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as AcademicPeriod["kind"] })}><Options of={{ TERM: "School term", HOLIDAY: "Holiday" }} /></select></Field>
+        <Field label="First day"><input className={input} type="date" required value={form.starts_on} onChange={(e) => setForm({ ...form, starts_on: e.target.value })} /></Field>
+        <Field label="Last day"><input className={input} type="date" required value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} /></Field>
+        <button className={button} disabled={save.isPending}>{form.id ? "Save dates" : "Add dates"}</button>
+      </form>
+      <Problem error={save.error ?? remove.error} text="The calendar could not be changed." />
     </section>
   );
 }

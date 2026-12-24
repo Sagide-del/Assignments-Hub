@@ -1,7 +1,9 @@
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { contentConflict, effectiveAlignment, guidanceGaps, isAmbiguousMathematics, isOfficiallyVerified, overallAlignment, resolveVersion } from "./alignment.policy";
 import { CAPABILITIES, linkableCapability } from "./capabilities";
+import { COMPONENTS, destination, LABS, labOfRoute } from "./destinations";
+import { labConfigFor } from "../student/lab-config.policy";
 
 describe("Curriculum alignment rules", () => {
   it("treat a judgement as current only for the approved outcome it was made about", () => {
@@ -50,5 +52,30 @@ describe("Curriculum alignment rules", () => {
       for (const path of c.evidence) expect([path, existsSync(join(root, path))]).toEqual([path, true]);
       expect(!!linkableCapability(c.key)).toBe(c.status !== "PLANNED");
     }
+  });
+});
+
+describe("Destinations", () => {
+  it("name all 13 labs, real pages and real tools", () => {
+    expect(LABS).toHaveLength(13);
+    const pages = readFileSync(join(__dirname, "../../../frontend/src/app/router/index.tsx"), "utf8");
+    for (const c of COMPONENTS) {
+      const [, first, ...rest] = c.route.split("/");
+      expect([c.route, pages.includes(first) && rest.every((part) => pages.includes(part))]).toEqual([c.route, true]);
+    }
+    for (const t of CAPABILITIES.filter((c) => c.lab)) expect(LABS.map((l) => l.key)).toContain(t.lab);
+  });
+  it("give every learner lab page its own lab", () => {
+    const lab = (grade: number, pathway: string | null, track: string | null) => labOfRoute(labConfigFor({ grade, pathway, track, subjects: [] } as any).route);
+    expect([lab(2, null, null), lab(5, null, null), lab(8, null, null), lab(10, "STEM", "Pure Sciences")]).toEqual(["play", "explorer", "junior-science", "pure"]);
+  });
+  it("pick the usual place and refuse what does not exist", () => {
+    expect(destination({}, "LABORATORY_ACTIVITY", "LS", "G8", "Integrated Science")).toEqual({ component: "learner.labs", lab: "junior-science", tool: null });
+    expect(destination({}, "LEARNER_NOTES", "LI", "G8", "English")).toEqual({ component: "learner.study-hub", lab: null, tool: null });
+    expect(destination({}, "SCHEMES_OF_WORK", "TI", "G8", "English").component).toBe("teacher.planner");
+    expect(destination({}, "MICROTEACHING", "DT", "DTE", "English").component).toBe("trainee.microteaching");
+    expect(() => destination({ component: "learner.labs" }, "LEARNER_NOTES", "LS", "G8", "English")).toThrow(/not shown/);
+    expect(() => destination({ lab: "music" }, "LEARNER_NOTES", "LS", "G10", "Music and Dance")).toThrow(/Only practical/);
+    expect(() => destination({ lab: "pure", tool: "pure.titration" }, "LABORATORY_ACTIVITY", "LS", "G10", "Physics")).toThrow(/not for Physics/);
   });
 });

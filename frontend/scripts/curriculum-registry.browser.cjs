@@ -39,7 +39,10 @@ const fp = 'a'.repeat(64);
         if (name === 'designs/import') { state.imported = route.request().postDataJSON(); value = { imported: [{}], failed: [], remaining: 0 }; }
         if (path === '/platform/curriculum-batches') { if (route.request().method() === 'POST') { state.batch = route.request().postDataJSON(); value = { queued: ['j1'], reused: 0, skipped: [] }; } else value = state.batch ? [{ id: 'j1', status: 'COMPLETED', input: state.batch, result: { count: 10 }, error: null, createdAt: '2026-12-24T00:00:00Z' }] : []; }
         if (path === '/platform/curriculum-batches/preview') value = { enabled: true, jobs: [{ strand: 'S', subStrand: 'Cells', outcomes: ['a'] }], skipped: [{ strand: 'S', subStrand: 'Tissues', missing: ['learningExperiences'] }], resources: 10, already_saved: 5, ai_requests: 1, estimate: { input_tokens: 2000, output_tokens: 3500, cost_usd: 0.02, prices: { input: 1.32, output: 3.96 } }, within_budget: route.request().postDataJSON().budget_usd >= 0.02 };
-        const doc = { id: 'd1', title: 'Cells lesson plan', body: 'Body text', level: 'G10', subject: 'Biology', strand: 'S', difficulty: 'MIXED', review_status: state.docStatus ?? 'DRAFT', updated_at: state.docStatus ? '2026-12-24T00:00:02.000Z' : '2026-12-24T00:00:01.000Z', type: { label: 'Lesson plans', profiles: [{ profile: 'TS' }] }, _count: { publications: 0 }, publications: state.published ? [{ id: 3, profile: 'TS', school_id: null, requires_subscription: true, publish_at: '2027-01-04T00:00:00Z', expires_at: null, cycle_weeks: 4, cycle_week: 2 }] : [], provenance: { curriculum_version: 'July 2025', outcomes: [{ id: 'a', strand: 'S', sub_strand: 'Cells' }], sources: [{ title: 'Biology design', url: 'https://example.test/b', pages: '6' }] } };
+        const doc = { id: 'd1', title: 'Cells lesson plan', body: 'Body text', type_code: 'LESSON_PLANS', level: 'G10', subject: 'Biology', strand: 'S', difficulty: 'MIXED', review_status: state.docStatus ?? 'DRAFT', updated_at: state.docStatus ? '2026-12-24T00:00:02.000Z' : '2026-12-24T00:00:01.000Z', type: { label: 'Lesson plans', profiles: [{ profile: 'TS' }] }, _count: { publications: 0 }, publications: state.published ? [{ id: 3, profile: 'TS', school_id: null, requires_subscription: true, publish_at: '2027-01-04T00:00:00Z', expires_at: null, cycle_weeks: 4, cycle_week: 2, component: 'teacher.planner', lab: null }] : [], provenance: { curriculum_version: 'July 2025', outcomes: [{ id: 'a', strand: 'S', sub_strand: 'Cells' }], sources: [{ title: 'Biology design', url: 'https://example.test/b', pages: '6' }] } };
+        if (path === '/platform/library-documents/places') value = { components: [{ key: 'teacher.planner', workspace: 'TEACHER', label: 'Teaching planner', types: ['LESSON_PLANS'] }, { key: 'learner.labs', workspace: 'LEARNER', label: 'STEM Labs', types: ['LABORATORY_ACTIVITY'] }], labs: [{ key: 'music', label: 'Music Studio', grades: [10, 12], subjects: [], tools: [{ key: 'music.beat-maker', label: 'Master Beat', available: true }, { key: 'music.dance', label: 'Dance activities', available: false }] }, { key: 'pure', label: 'Pure Sciences Lab', grades: [10, 12], subjects: [], tools: [] }] };
+        if (path === '/platform/academic-calendar') { if (route.request().method() === 'POST') state.period = { id: 3, ...route.request().postDataJSON() }; value = state.period ? [state.period] : []; }
+        if (path.startsWith('/platform/library-documents/schedule')) { state.schedule = [path.endsWith('preview'), route.request().postDataJSON()]; value = { enabled: true, publications: 1, left: [], skipped: [{ id: 'x', title: 'Old notes', reason: 'It is already published there in this time.' }], releases: [{ release: 1, publish_at: '2027-04-04T21:00:00Z', expires_at: null, items: [{ id: 'd1', title: 'Beat practical', subject: 'Music and Dance', level: 'G10', places: [{ profile: 'LS', component: 'learner.labs', lab: 'music' }] }] }], ...(path.endsWith('preview') ? {} : { series_id: 's1' }) }; }
         if (path === '/platform/library-documents') value = { ...list([doc]), pageSize: 25, publishing_enabled: true };
         if (path === '/platform/library-documents/d1') value = doc;
         if (path === '/platform/library-documents/d1/review') { state.docStatus = route.request().postDataJSON().decision; value = doc; }
@@ -141,6 +144,28 @@ const fp = 'a'.repeat(64);
       await button('Publish').click();
       await page.getByText(/week 2 of every 4/).waitFor();
       assert.deepEqual(state.published, { profile: 'TS', requires_subscription: true, cycle_weeks: 4, cycle_week: 2 });
+      await page.getByText('School teachers · Teaching planner').waitFor();
+      // A rotation is previewed first. A lab must be named, and a tool that is not built cannot be chosen.
+      await button('Publishing schedule').click();
+      await page.getByLabel('Name', { exact: true }).fill('April holiday');
+      await page.getByLabel('Kind').selectOption('HOLIDAY');
+      await page.getByLabel('First day').fill('2027-04-05');
+      await page.getByLabel('Last day').fill('2027-04-25');
+      await button('Add dates').click();
+      await page.getByText('April holiday · 2027-04-05 to 2027-04-25').waitFor();
+      await page.getByLabel('Content').selectOption('LABORATORY_ACTIVITY');
+      await page.getByLabel('Lab', { exact: true }).selectOption('music');
+      assert.equal(await page.getByRole('option', { name: 'Dance activities (not built yet)' }).isDisabled(), true);
+      await page.getByLabel('Lab tool (optional)').selectOption('music.beat-maker');
+      await page.getByLabel('Term or holiday').selectOption({ label: 'April holiday' });
+      await button('Preview schedule').click();
+      await page.getByText('Beat practical · G10 Music and Dance · STEM Labs, Music Studio').waitFor();
+      await page.getByText('Left out Old notes: It is already published there in this time.').waitFor();
+      assert.equal(state.schedule[0], true);
+      await button('Publish this schedule').click();
+      await button('Cancel this schedule').waitFor();
+      assert.deepEqual(state.schedule, [false, { level: 'G10', type: 'LABORATORY_ACTIVITY', profiles: ['LS'], every: 'WEEK', rotate_by: 'SUBJECT', per_release: 1, keep: true, requires_subscription: false, component: 'learner.labs', lab: 'music', tool: 'music.beat-maker', period_id: 3 }]);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByText('Curriculum used (version July 2025)').click();
       await page.getByText('Biology design, pages 6').waitFor();
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-document-${viewport.width}.png`, fullPage: true });

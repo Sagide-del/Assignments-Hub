@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../../trainee/PublishedDocuments";
 import { Grade10SelectionGuide } from './Grade10SelectionGuide';
 import { useState } from 'react';
 import { PageHeader } from '../../../components/ui/Saas';
@@ -60,6 +61,7 @@ export function MyPathwayPage() {
       {tab === 'talents' ? <TalentsTab /> : null}
       {tab === 'mentorship' ? <MentorshipTab /> : null}
       {tab === 'parent-corner' ? <ParentCornerTab tier={tier} /> : null}
+      <PublishedDocuments component="learner.pathway" />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
-import { BatchGeneration, DesignImport, GeneratedDocuments } from "./CurriculumContent";
+import { BatchGeneration, DesignImport, GeneratedDocuments, PublishingSchedule } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
 import {
   registryApi,
@@ -36,6 +36,7 @@ const tabs = [
   ["imports", "Import history"],
   ["generate", "Generate content"],
   ["documents", "Generated documents"],
+  ["schedule", "Publishing schedule"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 const statusText: Record<ReviewStatus, string> = {
@@ -164,6 +165,8 @@ export function CurriculumRegistry() {
         <BatchGeneration />
       ) : tab === "documents" ? (
         <GeneratedDocuments />
+      ) : tab === "schedule" ? (
+        <PublishingSchedule />
       ) : tab === "types" ? (
         <ResourceTypes />
       ) : tab === "mathematics" ? (

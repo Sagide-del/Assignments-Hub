@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../../trainee/PublishedDocuments";
 import { useStudentContentScope } from '../../../hooks/useStudentContentScope';
 import { PageHeader } from "../../../components/ui/Saas";
 import { useState } from "react";
@@ -486,6 +487,7 @@ export function KjseaMockTestPage() {
           </p>
         )}
       </section>
+      <PublishedDocuments component="learner.mock-test" title="Revision for your mock tests" />
     </div>
   );
 }

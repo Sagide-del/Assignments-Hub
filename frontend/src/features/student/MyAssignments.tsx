@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../trainee/PublishedDocuments";
 import { AssignmentSubjectSetup } from "./SubjectSelection";
 import { markSubjectKey as enrolledSubjectKey } from "../../../../backend/src/student/student-scope.policy";
 import { useStudentContentScope } from "../../hooks/useStudentContentScope";
@@ -897,6 +898,7 @@ export function MyAssignmentsPage() {
           ))}
         </section>
       )}
+      <PublishedDocuments component="learner.assignments" title="Practice and revision" />
     </div>
   );
 }

@@ -184,6 +184,22 @@ export interface BatchRequest {
   profile: string;
   budget_usd?: number;
   again?: boolean;
+  component?: string;
+  lab?: string;
+  tool?: string;
+}
+export interface Places {
+  components: { key: string; workspace: "LEARNER" | "TEACHER" | "TRAINEE"; label: string; types: string[] }[];
+  labs: { key: string; label: string; grades: [number, number]; subjects: string[]; tools: { key: string; label: string; available: boolean; subjects?: string[] }[] }[];
+}
+export interface AcademicPeriod { id: number; name: string; kind: "TERM" | "HOLIDAY"; starts_on: string; ends_on: string }
+export interface SchedulePlan {
+  enabled: boolean;
+  releases: { release: number; publish_at: string; expires_at: string | null; items: { id: string; title: string; subject: string; level: string; places: { profile: string; component: string; lab: string | null }[] }[] }[];
+  publications: number;
+  left: { id: string; title: string }[];
+  skipped: { id: string; title: string; reason: string }[];
+  series_id?: string;
 }
 export interface BatchPlan {
   enabled: boolean;
@@ -233,12 +249,18 @@ export interface Publication {
   expires_at: string | null;
   cycle_weeks: number | null;
   cycle_week: number | null;
+  component: string | null;
+  lab: string | null;
+  tool: string | null;
+  series_id: string | null;
+  period: { name: string } | null;
 }
 export interface LibraryDocumentDetail extends Omit<LibraryDocument, "type"> {
   body: string;
+  type_code: string;
   type: { label: string; profiles: { profile: string }[] };
   publications: Publication[];
-  provenance: null | { curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
+  provenance: null | { destination?: { component: string; lab: string | null; tool: string | null }; curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
 }
 const send = <T>(method: "post" | "patch" | "delete", path: string, data?: unknown) =>
   api.request<T>({ method, url: `/platform/${path}`, data }).then((r) => r.data);
@@ -298,5 +320,12 @@ export const registryApi = {
   reviewDocument: (id: string, body: { decision: "APPROVED" | "REJECTED"; updated_at: string; note?: string }) =>
     send<LibraryDocumentDetail>("post", `library-documents/${id}/review`, body),
   publishDocument: (id: string, body: object) => send("post", `library-documents/${id}/publications`, body),
+  places: () => api.get<Places>("/platform/library-documents/places").then((r) => r.data),
+  previewSchedule: (body: object) => send<SchedulePlan>("post", "library-documents/schedule/preview", body),
+  startSchedule: (body: object) => send<SchedulePlan>("post", "library-documents/schedule", body),
+  cancelSchedule: (series: string) => send<{ removed: number }>("delete", `library-documents/schedule/${series}`),
+  calendar: () => api.get<AcademicPeriod[]>("/platform/academic-calendar").then((r) => r.data),
+  savePeriod: ({ id, ...body }: Omit<AcademicPeriod, "id"> & { id?: number }) => send<AcademicPeriod[]>(id ? "patch" : "post", `academic-calendar${id ? `/${id}` : ""}`, body),
+  removePeriod: (id: number) => send<AcademicPeriod[]>("delete", `academic-calendar/${id}`),
   unpublishDocument: (id: string, publication: number) => send("delete", `library-documents/${id}/publications/${publication}`),
 };

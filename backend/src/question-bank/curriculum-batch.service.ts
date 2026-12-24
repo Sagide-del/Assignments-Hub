@@ -9,6 +9,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { DIFFICULTIES, Difficulty, DocumentWriterService, DOCUMENTS } from "../curriculum-registry/document-writer.service";
+import { Destination, destination } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { QuestionBankService } from "./question-bank.service";
@@ -38,10 +39,14 @@ export class CurriculumBatchDto {
   @IsEnum(WorkspaceProfile) profile!: WorkspaceProfile;
   /** The most this request may cost, in US dollars. Needed to start; a job stops once the request has spent it. */
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(1000) budget_usd?: number;
+  /** Where the finished resource is meant to appear. Without it, the usual place for its type and audience. */
+  @IsOptional() @IsString() @MaxLength(60) component?: string;
+  @IsOptional() @IsString() @MaxLength(60) lab?: string;
+  @IsOptional() @IsString() @MaxLength(60) tool?: string;
   /** Generate again even if the repository already holds enough. */
   @IsOptional() @IsBoolean() again?: boolean;
 }
-type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd"> & { strand: string; subStrand: string; outcomes: string[] };
+type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd" | "component" | "lab" | "tool"> & { strand: string; subStrand: string; outcomes: string[]; destination: Destination };
 type Input = Job & { key: string; request: string; budget_usd: number };
 
 @Injectable()
@@ -59,7 +64,8 @@ export class CurriculumBatchService {
     if (!questions && dto.quantity > 10) throw new BadRequestException("Choose at most 10 documents for each sub-strand.");
     const plan = await this.curriculum.plan({ ...dto, grade: dto.level });
     const ready = plan.subStrands.filter((s) => !s.missing.length), skipped = plan.subStrands.filter((s) => s.missing.length);
-    const base = { level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile };
+    const place = destination(dto, dto.resourceType, dto.profile, dto.level, plan.subject);
+    const base = { destination: place, level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile };
     const wanted = dto.resourceType === WHOLE_SELECTION
       ? ready.length ? [{ strand: dto.strand ?? "", subStrand: dto.subStrand ?? "", outcomes: ready.flatMap((s) => s.outcomes), versions: ready.flatMap((s) => s.versions), characters: plan.outline }] : []
       : ready;
@@ -83,7 +89,7 @@ export class CurriculumBatchService {
     const cost_usd = aiCost(input_tokens, output_tokens);
     return {
       enabled: this.curriculum.flag("CURRICULUM_GENERATION_ENABLED"),
-      jobs, skipped: skipped.map(({ strand, subStrand, missing }) => ({ strand, subStrand, missing })),
+      destination: place, jobs, skipped: skipped.map(({ strand, subStrand, missing }) => ({ strand, subStrand, missing })),
       resources: jobs.reduce((n, j) => n + j.quantity, 0), already_saved, ai_requests,
       estimate: { input_tokens, output_tokens, cost_usd, prices: aiPrices() },
       within_budget: dto.budget_usd === undefined ? null : cost_usd <= dto.budget_usd,
@@ -161,7 +167,7 @@ export class CurriculumBatchService {
           questionCount: Math.min(PER_REQUEST, input.quantity - offset), difficulty: input.difficulty, autoTagTopic: false,
           questionTypes: input.resourceType === "ASSIGNMENTS"
             ? [QuestionType.MULTIPLE_CHOICE, QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY] : [QuestionType.MULTIPLE_CHOICE],
-        }, actor, `${job.id}:${offset}`, undefined, grounding, paid);
+        }, actor, `${job.id}:${offset}`, undefined, grounding, paid, input.destination);
         ids.push(...rows.map((r) => r.id));
       }
       return { ...spend, count: ids.length, questionIds: ids };
@@ -180,7 +186,7 @@ export class CurriculumBatchService {
             subject: grounding.provenance.subject, strand: input.strand || null, difficulty: input.difficulty, content_hash: doc.hash, generation_job_id: job.id,
           },
         });
-        await this.curriculum.record("document", [row.id], grounding, actor.id, tx, { result: doc.result });
+        await this.curriculum.record("document", [row.id], grounding, actor.id, tx, { result: doc.result, destination: input.destination });
         return row.id;
       }));
     }

@@ -557,6 +557,7 @@ model User {
   landing_source                   String?                      @db.VarChar(120)
   traineeProfile                   TeacherTraineeProfile?
   personalResources                PersonalResource[]
+  resourceProgress                 PersonalResourceProgress[]
   mathematicsSelection             SeniorMathematicsSelection?
   mathematicsEvents                SeniorMathematicsEvent[]
 
@@ -4190,6 +4191,7 @@ model PersonalResource {
   owner             User                          @relation(fields: [owner_id], references: [id], onDelete: Cascade)
   type              CurriculumResourceType        @relation(fields: [type_code], references: [code])
   publications      PersonalResourcePublication[]
+  progress          PersonalResourceProgress[]
 
   @@index([owner_id, updated_at])
   @@index([review_status, level, subject])
@@ -4207,14 +4209,55 @@ model PersonalResourcePublication {
   expires_at            DateTime?
   cycle_weeks           Int?
   cycle_week            Int?
+  /// Where it appears; keys live in curriculum-registry/destinations.ts. NULL: the document list only.
+  component             String?
+  lab                   String?
+  tool                  String?
+  period_id             Int?
+  /// Publications made by one scheduled rotation.
+  series_id             String?
   created_by            Int
   created_at            DateTime         @default(now())
+  period                AcademicPeriod?  @relation(fields: [period_id], references: [id], onDelete: SetNull)
   resource              PersonalResource @relation(fields: [resource_id], references: [id], onDelete: Cascade)
   school                School?          @relation(fields: [school_id], references: [id], onDelete: Cascade)
 
   @@index([resource_id])
   @@index([profile, publish_at])
+  @@index([series_id])
   @@map("personal_resource_publication")
+}
+
+/// A school term or holiday, entered by an administrator. No dates are built in.
+model AcademicPeriod {
+  id           Int                           @id @default(autoincrement())
+  name         String
+  kind         String
+  starts_on    DateTime                      @db.Date
+  ends_on      DateTime                      @db.Date
+  created_by   Int
+  created_at   DateTime                      @default(now())
+  publications PersonalResourcePublication[]
+
+  @@index([starts_on])
+  @@map("academic_period")
+}
+
+/// What a reader did with a published resource, such as a laboratory activity.
+model PersonalResourceProgress {
+  resource_id  String
+  user_id      Int
+  status       String
+  evidence     String?
+  completed_at DateTime?
+  created_at   DateTime         @default(now())
+  updated_at   DateTime         @updatedAt
+  resource     PersonalResource @relation(fields: [resource_id], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([resource_id, user_id])
+  @@index([user_id])
+  @@map("personal_resource_progress")
 }
 
 /// The approved curriculum records a generated resource was written from. It decides no access.

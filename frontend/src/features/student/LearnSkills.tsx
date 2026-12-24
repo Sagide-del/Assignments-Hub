@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../trainee/PublishedDocuments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
@@ -380,6 +381,7 @@ export function LearnSkillsPage() {
           )}
         </section>
       )}
+      <PublishedDocuments component="learner.skills" />
     </div>
   );
 }

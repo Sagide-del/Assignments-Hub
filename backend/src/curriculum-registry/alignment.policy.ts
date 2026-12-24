@@ -106,6 +106,8 @@ export interface CurriculumProvenance {
   generation_version: string;
   academic_review_status: "DRAFT" | "APPROVED" | "REJECTED";
   publication_status: "UNPUBLISHED" | "PUBLISHED";
+  /** Where it was meant to appear when it was written. */
+  destination?: { component: string; lab: string | null; tool: string | null };
   /** The AI request that wrote it. `resources` shared that request and its cost. */
   generation?: { model: string; input_tokens: number; output_tokens: number; cost_usd: number; resources: number };
 }

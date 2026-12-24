@@ -9,10 +9,12 @@ import { QuestionBankService } from "../question-bank/question-bank.service";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherEditableService } from "../teacher/editable.service";
 import { SchemeOfWorkService, WEEK_FIELDS } from "../teacher/sow.service";
+import { AcademicCalendarService } from "../workspace/calendar.service";
 import { isLive, LibraryDocumentService } from "../workspace/library.service";
 import { WorkspaceService } from "../workspace/workspace.service";
 import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
 import { DESIGN_SNAPSHOT, DesignImportService } from "./design-import.service";
+import { placesFor } from "./destinations";
 import { designFixture } from "./design.fixture";
 import { DocumentWriterService, DOCUMENTS } from "./document-writer.service";
 import { CurriculumEligibilityService } from "./eligibility.service";
@@ -30,6 +32,7 @@ suite("From curriculum design to published resource", () => {
   const file = { buffer: Buffer.from(designFixture() + `\n\nTEST FIXTURE ${tag}\n`), originalname: "fixture.md" };
   const upload = { level: "G10", subject, version: `fixture ${tag}`, publication: "UNCONFIRMED" as const, usageNote: "Invented fixture for a test database." };
   const prompts: string[] = [];
+  let students: StudentScopeService;
   let n = 0, db: PrismaClient, designs: DesignImportService, reviews: CurriculumReviewService, grounding: CurriculumGroundingService, batches: CurriculumBatchService, library: LibraryDocumentService, bank: QuestionBankService;
   let admin: any, learner: any, otherGrade: any, teacher: any, schoolId: number, otherSchool: number, edition: string;
   let reply: (prompt: string) => unknown;
@@ -51,8 +54,9 @@ suite("From curriculum design to published resource", () => {
     grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)), config);
     bank = new QuestionBankService(db as any, ai, {} as any, audit, {} as any, {} as any, grounding);
     const writer = new DocumentWriterService(ai);
+    students = new StudentScopeService(db as any);
     batches = new CurriculumBatchService(db as any, grounding, bank, writer);
-    library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), new StudentScopeService(db as any),
+    library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), students,
       { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit);
     schoolId = (await db.school.create({ data: { name: "Generation", code: `GN${tag}` } })).id;
     otherSchool = (await db.school.create({ data: { name: "Other", code: `GO${tag}` } })).id;
@@ -241,8 +245,10 @@ suite("From curriculum design to published resource", () => {
     expect(await library.list(teacher)).toEqual([]);
     await expect(library.publish(documentId, { profile: "LS" }, admin)).rejects.toThrow(/not for that audience/);
     await expect(library.publish(documentId, { ...pub, cycle_weeks: 4 }, admin)).rejects.toThrow(/cycle/);
-    await library.publish(documentId, { ...pub, publish_at: new Date(Date.now() + 86_400_000).toISOString() }, admin);
+    const later = await library.publish(documentId, { ...pub, publish_at: new Date(Date.now() + 86_400_000).toISOString() }, admin);
     expect(await library.list(teacher)).toEqual([]);
+    await expect(library.publish(documentId, pub, admin)).rejects.toThrow(/already published/);
+    await library.unpublish(documentId, later.id, admin);
     const live = await library.publish(documentId, pub, admin);
     expect((await library.list(teacher)).map((d) => d.id)).toEqual([documentId]);
     expect((await library.get(documentId, teacher)).body).toContain(tag);
@@ -277,6 +283,62 @@ suite("From curriculum design to published resource", () => {
     flags.CURRICULUM_PUBLISHING_ENABLED = "true";
   });
 
+  it("sends one reviewed activity to the right lab, lets a learner finish it, and never twice", async () => {
+    reply = () => written("LABORATORY_ACTIVITY");
+    const ask = { ...request, resourceType: "LABORATORY_ACTIVITY", profile: "LS" as const, subStrand: "Fixture Rhythm", again: true };
+    await expect(batches.preview({ ...ask, lab: "pure", tool: "pure.none" })).rejects.toThrow(/no such tool/);
+    await expect(batches.preview({ ...ask, lab: "play" })).rejects.toThrow(/not for this grade/);
+    await expect(batches.preview(ask)).rejects.toThrow(/Choose the lab/);
+    await expect(batches.preview({ ...ask, lab: "music", tool: "music.dance" })).rejects.toThrow(/not built yet/);
+    const { queued } = await batches.start({ ...ask, lab: "music", tool: "music.beat-maker" }, admin);
+    const id = ((await run(queued[0])) as any).documentIds[0], row = await library.adminGet(id);
+    const place = { component: "learner.labs", lab: "music", tool: "music.beat-maker" };
+    expect(row.provenance).toMatchObject({ destination: place });
+    await library.review(id, { decision: "APPROVED", updated_at: row.updated_at.toISOString() }, admin);
+    const made = await library.publish(id, { profile: "LS" }, admin);
+    expect(made).toMatchObject(place);
+    await expect(library.publish(id, { profile: "LS" }, admin)).rejects.toThrow(/already published/);
+    // The learner's own lab for this grade decides, not the subject of the activity.
+    expect((await library.list(learner, { component: "learner.labs" })).map((d) => d.id)).toEqual([]);
+    const real = students.getStudentScope.bind(students);
+    const music = jest.spyOn(students, "getStudentScope").mockImplementation(async (...a: Parameters<typeof real>) => ({ ...(await real(...a)), pathway: "Arts & Sports Science", track: "Music" }));
+    expect(await library.list(learner, { component: "learner.labs" })).toMatchObject([{ id, places: [place], progress: null }]);
+    expect(await library.list(learner, { component: "learner.study-hub" })).not.toContainEqual(expect.objectContaining({ id }));
+    expect(await library.get(id, learner)).toMatchObject({ places: [{ open: { route: "/student/labs/music/beat-maker" } }], curriculum: { subject, sub_strands: [{ sub_strand: "1.1 Fixture Rhythm" }], outcomes: expect.arrayContaining([expect.any(String)]) } });
+    await expect(library.progress(id, { status: "COMPLETED" }, otherGrade)).rejects.toThrow(/not found/i);
+    await library.progress(id, { status: "COMPLETED", evidence: "My beat" }, learner);
+    expect(await library.progress(id, { status: "STARTED" }, learner)).toMatchObject({ status: "COMPLETED", evidence: "My beat" });
+    // A teacher sees it to assign it, but another kind of account does not.
+    expect(await library.list(teacher, { audience: "LEARNERS" })).toContainEqual(expect.objectContaining({ id, mine: true }));
+    await expect(library.list(learner, { audience: "LEARNERS" })).rejects.toThrow(/Teacher access/);
+    music.mockRestore();
+    await library.unpublish(id, made.id, admin);
+    expect(await db.personalResourceProgress.count({ where: { resource_id: id, user_id: learner.id } })).toBe(1);
+
+    // A holiday from the calendar gives both dates; moving the holiday moves its publications.
+    const calendar = new AcademicCalendarService(db as any);
+    await db.personalResourcePublication.deleteMany({ where: { period: { name: { startsWith: "Fixture" } } } });
+    await db.academicPeriod.deleteMany({ where: { name: { startsWith: "Fixture" } } });
+    const holiday = { name: `Fixture holiday ${tag}`, kind: "HOLIDAY" as const, starts_on: "2091-04-05", ends_on: "2091-04-25" };
+    const period = (await calendar.save(holiday, admin)).find((p) => p.name === holiday.name)!;
+    await expect(calendar.save({ ...holiday, name: "Fixture clash" }, admin)).rejects.toThrow(/overlap/);
+    await expect(calendar.save({ ...holiday, starts_on: "2092-02-30", ends_on: "2092-03-30" }, admin)).rejects.toThrow(/real calendar/);
+    const plan = { ids: [id], profiles: ["LS", "LI"] as any, every: "ONCE" as const, rotate_by: "NONE" as const, per_release: 5, period_id: period.id };
+    const before = await db.personalResourcePublication.count({ where: { resource_id: id } });
+    expect(await library.schedule(plan)).toMatchObject({ publications: 2, left: [], skipped: [], releases: [{ release: 1, publish_at: new Date("2091-04-04T21:00:00Z"), expires_at: new Date("2091-04-25T21:00:00Z") }] });
+    expect(await db.personalResourcePublication.count({ where: { resource_id: id } })).toBe(before);
+    const both = await Promise.allSettled([library.schedule(plan, admin), library.schedule(plan, admin)]);
+    expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await db.personalResourcePublication.count({ where: { resource_id: id } })).toBe(before + 2);
+    expect(await library.schedule(plan)).toMatchObject({ publications: 0, skipped: [{ id, reason: expect.stringMatching(/already published/) }] });
+    await calendar.save({ ...holiday, starts_on: "2091-04-06" }, admin, period.id);
+    expect((await db.personalResourcePublication.findFirstOrThrow({ where: { period_id: period.id } })).publish_at).toEqual(new Date("2091-04-05T21:00:00Z"));
+    await expect(calendar.remove(period.id)).rejects.toThrow(/use this period/);
+    const series = (await db.personalResourcePublication.findFirstOrThrow({ where: { period_id: period.id } })).series_id!;
+    expect(await library.cancelSeries(series, admin)).toEqual({ removed: 2 });
+    await calendar.remove(period.id);
+  });
+
   it("lets a teacher write a private document only for what they teach", async () => {
     reply = () => written("LESSON_PLANS");
     const dto = { type_code: "LESSON_PLANS", grade: "Grade 10", subject, topic: "Fixture Rhythm" };
@@ -302,6 +364,11 @@ suite("From curriculum design to published resource", () => {
     await db.questionBank.update({ where: { id: questionId }, data: { status: "APPROVED" } });
     await expect(bank.publishToIndependentStudents({ questionIds: [questionId], title: "Fixture" } as any, admin)).rejects.toThrow(/withdrawn or changed/);
     expect(await grounding.provenanceOf("question", questionId)).not.toBeNull();
+  });
+
+  it("gives every active content type a place for each of its audiences", async () => {
+    const rows = await db.curriculumResourceTypeProfile.findMany({ where: { type: { status: "ACTIVE" } } });
+    expect(rows.filter((r) => !placesFor(r.type_code, r.profile).length)).toEqual([]);
   });
 
   it("repeats a publishing cycle by week", () => {
