@@ -9,6 +9,7 @@ import {
   type MathematicsSelection,
 } from "../../api/mathematics.api";
 import { useAuthStore } from "../../store/auth.store";
+import { SchoolLearnerSubjects } from "../student/SubjectSelection";
 import { PageHeader } from "../../components/ui/Saas";
 
 const button =
@@ -25,7 +26,7 @@ const issueText: Record<MathematicsIssue, string> = {
 export function MathematicsPage() {
   return (
     <div className="space-y-5">
-      <PageHeader title="Senior mathematics" meta="Which mathematics subject each Grade 10–12 learner takes." />
+      <PageHeader title="Senior subjects" meta="The mathematics subject, track and electives each Grade 10–12 learner takes." />
       <MathematicsReconciliation />
     </div>
   );
@@ -43,6 +44,7 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
   const [picked, setPicked] = useState<Map<number, MathematicsRow>>(new Map());
   const [selection, setSelection] = useState<MathematicsSelection>("CORE_MATHEMATICS");
   const [reason, setReason] = useState("");
+  const [subjectsOf, setSubjectsOf] = useState<MathematicsRow | null>(null);
   const params = { page, ...(issue ? { issue } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
   const report = useQuery({ queryKey: ["mathematics-report", me, params], queryFn: () => mathematicsApi.report(params) });
   const save = useMutation({
@@ -220,6 +222,9 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
                     >
                       Set
                     </button>
+                    {!showSchool && (
+                      <button className={`${button} ml-2`} aria-label={`Set electives for ${row.name}`} onClick={() => setSubjectsOf(row)}>Electives</button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -242,6 +247,7 @@ export function MathematicsReconciliation({ showSchool = false }: { showSchool?:
           </button>
         </div>
       )}
+      {subjectsOf && <SchoolLearnerSubjects key={subjectsOf.student_id} learner={{ id: subjectsOf.student_id, name: subjectsOf.name, grade: Number(/\d+/.exec(subjectsOf.grade ?? "")?.[0]) }} onDone={() => { setSubjectsOf(null); void client.invalidateQueries({ queryKey: ["mathematics-report"] }); }} />}
       {editing && (
         <form
           aria-label={`Set mathematics for ${heading}`}

@@ -15,6 +15,22 @@ export class RegisterTraineeDto {
   @IsOptional() @Transform(trim) @IsString() @MaxLength(150) institution?: string;
   @IsOptional() @IsInt() @Min(1) @Max(6) year_of_study?: number;
 }
+/** Google supplies the verified name and email, so only the rest is asked for. */
+class GoogleTraineeDetailsDto {
+  @IsString() @Matches(/^(?:\+?254|0)[17]\d{8}$/) phone!: string;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(150) institution?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(6) year_of_study?: number;
+}
+export class GoogleTraineeDto {
+  @IsString() @MinLength(20) @MaxLength(5000) credential!: string;
+  @IsOptional() @IsString() @MaxLength(72) passwordConfirmation?: string;
+  @IsOptional() @ValidateNested() @Type(() => GoogleTraineeDetailsDto) registration?: GoogleTraineeDetailsDto;
+}
+export class TraineeProfileDto {
+  @Transform(trim) @IsString() @MinLength(2) @MaxLength(120) name!: string;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(150) institution?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(6) year_of_study?: number;
+}
 export class TransitionDto {
   @IsOptional() @Transform(trim) @IsString() @MaxLength(150) school_name?: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(24) @ValidateNested({ each: true }) @Type(() => TeachingSubjectDto)

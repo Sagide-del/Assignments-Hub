@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsNumber,
   IsOptional,
@@ -23,6 +24,16 @@ export class GenerateAssignmentDto {
   @IsOptional()
   @IsString()
   subStrand?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(60)
+  @IsString({ each: true })
+  outcomes?: string[];
+
+  @IsOptional()
+  @IsString()
+  version?: string;
 
   @IsNumber()
   @Min(1)

@@ -147,6 +147,11 @@ export class UsersService {
       if (dto.isActive !== undefined) {
         throw new ForbiddenException('You cannot change your own active status');
       }
+      // A school decides its learners' grade, class and pathway.
+      if (actor.role === Role.STUDENT && [dto.grade, dto.pathway, dto.studentClass, dto.stream].some((v) => v !== undefined)) {
+        const school = await this.prisma.school.findUnique({ where: { id: user.schoolId }, select: { code: true } });
+        if (school?.code !== 'INDEPENDENT') throw new ForbiddenException('Your school sets your grade, class and pathway.');
+      }
     }
 
     // Normalized once so every place that persists a grade this request

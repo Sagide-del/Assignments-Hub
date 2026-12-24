@@ -163,6 +163,8 @@ export interface GenerateAssignmentInput {
   topic: string;
   strand?: string;
   subStrand?: string;
+  outcomes?: string[];
+  version?: string;
   numberOfQuestions: number;
   questionTypes: AiQuestionType[];
 }

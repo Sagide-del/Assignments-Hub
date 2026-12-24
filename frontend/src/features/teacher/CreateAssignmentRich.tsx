@@ -13,6 +13,9 @@ import { RichContent, sanitizeRichHtml } from '../../components/ui/RichContent';
 import type { AiQuestionType, Assignment, GeneratedAssignmentJson, Question, QuestionType } from '../../types';
 import { AssignmentLearningBriefBuilder } from './AssignmentLearningBriefBuilder';
 import { DiagramLabeler } from './rich-editor/DiagramLabeler';
+import { CurriculumPicker, useOutline } from '../academic/CurriculumPicker';
+import { chosenOutcomes, EMPTY, type Selection } from '../academic/selection';
+import { useMyClasses } from '../trainee/GuidedWriting';
 import { RichTextEditor } from './rich-editor/RichTextEditor';
 import { buildDiagramHtml, type DiagramValue } from './rich-editor/diagramHtml';
 
@@ -29,7 +32,7 @@ const QUESTION_TYPES: { value: QuestionType; label: string; description: string 
 ];
 
 const STEPS = ['Setup', 'Questions', 'Review'];
-const GRADES = [6, 7, 8, 9, 10, 11, 12];
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 let nextTempId = 1;
 
@@ -287,7 +290,13 @@ function importQuestionsFromCsv(text: string): CsvImportResult {
 }
 
 /** A published activity becomes one question: its instructions, then the learner's evidence. */
-function activityQuestion(doc: PublishedDetail): DraftQuestion {
+/** A published activity, or a document this teacher wrote. */
+async function assignable(id: string): Promise<Pick<PublishedDetail, 'id' | 'title' | 'body' | 'subject' | 'level' | 'type_code'>> {
+  const own = await workspaceApi.document(id).catch((e) => { if (e?.response?.status === 404) return null; throw e; });
+  return own ? { ...own, subject: own.curriculum?.subject ?? '', level: own.curriculum?.level ?? '' } : workspaceApi.published(id);
+}
+
+function activityQuestion(doc: Pick<PublishedDetail, 'body'>): DraftQuestion {
   let hidden = false;
   const bodyHtml = doc.body.split('\n').map((line) => {
     const heading = /^#{1,4}\s+(.*)$/.exec(line)?.[1];
@@ -309,7 +318,7 @@ function draftsFromAi(json: GeneratedAssignmentJson): DraftQuestion[] {
   }));
 }
 
-const PURPOSES = [['HOMEWORK', 'Homework'], ['TOPICAL', 'Topic work'], ['PRACTICAL', 'Practical'], ['HOLIDAY', 'Holiday work'], ['REVISION', 'Revision'], ['REMEDIAL', 'Extra support']] as const;
+const PURPOSES = [['HOMEWORK', 'Homework'], ['TOPICAL', 'Topic work'], ['PRACTICAL', 'Practical'], ['HOLIDAY', 'Holiday work'], ['REVISION', 'Revision'], ['REMEDIAL', 'Extra support'], ['EXTENSION', 'Extension']] as const;
 
 export function EditAssignmentRich({
   target = 'school',
@@ -406,7 +415,7 @@ export function CreateAssignmentRich({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const from = !isEditing && target === 'school' ? params.get('from') : null;
-  const activity = useQuery({ queryKey: ['workspace-document', teacherUser?.id, from], queryFn: () => workspaceApi.published(from!), enabled: Boolean(from), retry: false, staleTime: Infinity });
+  const activity = useQuery({ queryKey: ['workspace-document', teacherUser?.id, from], queryFn: () => assignable(from!), enabled: Boolean(from), retry: false, staleTime: Infinity });
   const writing = useQuery({ queryKey: ['workspace-writing', teacherUser?.id], queryFn: workspaceApi.writing, enabled: teacher && !isEditing, retry: false });
   const periods = useQuery({ queryKey: ['academic-calendar'], queryFn: workspaceApi.calendar, enabled: purpose === 'HOLIDAY', retry: false });
   useEffect(() => {
@@ -414,9 +423,9 @@ export function CreateAssignmentRich({
     if (!doc) return;
     const question = activityQuestion(doc);
     setTitle(doc.title);
-    setSubject(doc.subject);
-    setGrade(doc.level.replace(/^G/, ''));
-    setPurpose(doc.type_code === 'WORKSHEETS' ? 'HOMEWORK' : 'PRACTICAL');
+    if (doc.subject) setSubject(doc.subject);
+    if (doc.level) setGrade(doc.level.replace(/^G/, ''));
+    setPurpose(/PRACTICAL|LABORATORY/.test(doc.type_code) ? 'PRACTICAL' : 'HOMEWORK');
     setQuestions([question]);
     setSelectedQuestionId(question.tempId);
   }, [activity.data]);
@@ -732,7 +741,7 @@ export function CreateAssignmentRich({
       ) : null}
       {step === 0 && !isEditing && teacher && target === 'school' && !teacherUser?.isIndependentTeacher ? <ChosenLearners grade={grade} stream={targetStream} subject={subject} value={learnerIds} onChange={setLearnerIds} /> : null}
       {step === 1 && writing.data?.assignments ? (
-        <DraftWithAi grade={grade} subject={subject} onDraft={(drafts) => {
+        <DraftWithAi grade={grade} subject={subject} onClass={(g, s) => { setGrade(g); setSubject(s); }} onDraft={(drafts) => {
           const kept = questions.filter(questionHasContent);
           setQuestions([...kept, ...drafts]);
           setSelectedQuestionId(drafts[0].tempId);
@@ -926,22 +935,25 @@ function StepIndicator({
 }
 
 /** Shown only when the platform has switched curriculum-guided writing on. The teacher checks every question before it is saved. */
-function DraftWithAi({ grade, subject, onDraft }: { grade: string; subject: string; onDraft: (drafts: DraftQuestion[]) => void }) {
-  const [topic, setTopic] = useState('');
+function DraftWithAi({ grade, subject, onClass, onDraft }: { grade: string; subject: string; onClass: (grade: string, subject: string) => void; onDraft: (drafts: DraftQuestion[]) => void }) {
+  const [picked, setPicked] = useState<Selection>({ ...EMPTY, level: grade ? `G${grade}` : '', subject });
+  const mine = useMyClasses(), outline = useOutline(picked), chosen = chosenOutcomes(outline.data, picked);
   const [count, setCount] = useState(5);
   const [type, setType] = useState<AiQuestionType>('MULTIPLE_CHOICE');
+  // The grade and subject of the assignment lead; choosing here fills them in.
+  useEffect(() => { setPicked((v) => (grade && subject && (v.level !== `G${grade}` || v.subject !== subject) ? { ...EMPTY, level: `G${grade}`, subject } : v)); }, [grade, subject]);
   const draft = useMutation({
-    mutationFn: () => aiApi.generateAssignment({ grade: `Grade ${grade}`, subject, topic: topic.trim(), numberOfQuestions: count, questionTypes: [type] }),
+    mutationFn: () => aiApi.generateAssignment({ grade: `Grade ${picked.level.slice(1)}`, subject: picked.subject, topic: picked.subStrand || picked.strand, strand: picked.strand, subStrand: picked.subStrand || undefined, outcomes: picked.outcomes.length ? picked.outcomes : undefined, version: picked.version || undefined, numberOfQuestions: count, questionTypes: [type] }),
     onSuccess: (json) => { const drafts = draftsFromAi(json); if (drafts.length) onDraft(drafts); },
   });
   const field = 'mt-2 w-full rounded-lg border border-slate-300 p-2.5 text-sm';
   return (
     <section aria-label="Draft questions" className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
-      <label className="block text-sm font-medium sm:col-span-2">Topic<input className={field} maxLength={200} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
+      <div className="sm:col-span-4"><CurriculumPicker value={picked} mine={mine} only onChange={(v) => { setPicked(v); if (v.level && v.subject) onClass(v.level.slice(1), v.subject); }} /></div>
       <label className="block text-sm font-medium">Question type<select className={field} value={type} onChange={(e) => setType(e.target.value as AiQuestionType)}><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="TRUE_FALSE">True or false</option><option value="FILL_BLANK">Fill in the blank</option><option value="ESSAY">Long response</option></select></label>
       <label className="block text-sm font-medium">Questions<input className={field} type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>
       <div className="sm:col-span-4">
-        <button type="button" className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50" disabled={!topic.trim() || draft.isPending} onClick={() => draft.mutate()}>{draft.isPending ? 'Drafting…' : 'Draft questions'}</button>
+        <button type="button" className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50" disabled={!picked.strand || !chosen.length || draft.isPending} onClick={() => draft.mutate()}>{draft.isPending ? 'Drafting…' : 'Draft questions'}</button>
         <span className="ml-3 text-xs text-slate-500">Check every question and answer before you publish.</span>
         {draft.error ? <p role="alert" className="mt-2 text-sm text-red-700">{apiErrorMessage(draft.error, 'The questions could not be drafted.')}</p> : null}
       </div>

@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { PersonalResourcePublication, Prisma, Role } from "@prisma/client";
 import { randomUUID } from "crypto";
+import { AcademicService } from "../academic/academic.service";
 import { AuditService } from "../audit/audit.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { checkDocument, documentHash, DocumentWriterService, DOCUMENTS } from "../curriculum-registry/document-writer.service";
 import { choosePlace, Destination, labOfRoute, toolsOf } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService, levelCode } from "../curriculum-registry/grounding.service";
+import { PdfService } from "../pdf/pdf.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import { allowedSubject, subjectKey } from "../student/student-scope.policy";
@@ -13,10 +15,11 @@ import { labConfigFor } from "../student/lab-config.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherSubscriptionService } from "../teacher/subscription.service";
-import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, SUPPORT, UpdateLibraryDto } from "./library.dto";
 import { PRACTICE_LEVELS } from "./explorer.service";
 import { schoolPeriod } from "./school-periods";
 import { checkWritten } from "../curriculum-registry/quality";
+import { documentHtml, lessonHeading } from "./document-html";
 import { clashes, periodWindow, planReleases } from "./publication-schedule";
 import { WorkspaceService } from "./workspace.service";
 
@@ -52,6 +55,8 @@ export class LibraryDocumentService {
     private readonly subscriptions: TeacherSubscriptionService,
     private readonly writer: DocumentWriterService,
     private readonly audit: AuditService,
+    private readonly academic: AcademicService,
+    private readonly pdf: PdfService,
   ) {}
 
   async adminList(q: ListLibraryDto) {
@@ -339,17 +344,40 @@ export class LibraryDocumentService {
       if (!(await this.teachers.classes(actor.id)).some((c) => levelCode(c.stream.grade) === level && subjectKey(c.subject) === subjectKey(dto.subject)))
         throw new ForbiddenException("Choose a grade and subject you teach.");
     }
-    const course = levelCode(dto.grade) === "DTE";
-    if (profile === "DT" && !course && !(PRACTICE_LEVELS as readonly string[]).includes(levelCode(dto.grade)!)) throw new ForbiddenException("Choose a pre-primary or primary class, or your diploma course.");
+    const level = levelCode(dto.grade)!, course = level === "DTE";
+    if (profile === "DT" && !course && !(PRACTICE_LEVELS as readonly string[]).includes(level)) throw new ForbiddenException("Choose a pre-primary or primary class, or your diploma course.");
     if (dto.method_area && (profile !== "DT" || course)) throw new BadRequestException("Teaching methods are added when a trainee writes for a class.");
-    const grounding = await this.curriculum.require({ grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: dto.type_code, profile, detail: dto.type_code === "SCHEMES_OF_WORK" ? "OUTLINE" : "FULL" });
+    if (!dto.topic && !dto.strand && !dto.sub_strand && !dto.outcomes?.length && dto.type_code !== "SCHEMES_OF_WORK") throw new BadRequestException("Choose a strand, sub-strand or outcomes for this document.");
+    await this.academic.check({ level, subject: dto.subject, pathway: dto.pathway, track: dto.track });
+    const grounding = await this.curriculum.require({
+      grade: dto.grade, subject: dto.subject, topic: dto.topic, strand: dto.strand, subStrand: dto.sub_strand, outcomes: dto.outcomes, version: dto.version,
+      resourceType: dto.type_code, profile, detail: dto.type_code === "SCHEMES_OF_WORK" ? "OUTLINE" : "FULL",
+    });
     // The class curriculum says what is taught; the diploma area says how the trainee is learning to teach it.
-    const method = dto.method_area ? await this.curriculum.require({ grade: "DTE", subject: dto.method_area, resourceType: METHOD_TYPE, profile, detail: "OUTLINE" }) : null;
+    const method = dto.method_area
+      ? await this.curriculum.require({ grade: "DTE", subject: dto.method_area, strand: dto.method_strand, subStrand: dto.method_sub_strand, outcomes: dto.method_outcomes, resourceType: METHOD_TYPE, profile, detail: "OUTLINE" }) : null;
     const text = method ? `${grounding.text}\nTeach the class outcomes above. Use the diploma course below only for teaching methods, and do not teach its content to the class.${method.text}` : grounding.text;
-    const doc = await this.writer.write(dto.type_code, { ...grounding, text }, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId });
-    const row = await this.workspace.createPersonal({ type_code: dto.type_code, title: doc.title, body: doc.body }, actor);
+    const usual = DOCUMENTS[dto.type_code], minutes = dto.lesson?.minutes;
+    const spec = { ...usual, purpose: minutes && usual.purpose.includes("40-minute") ? usual.purpose.replace("40-minute", `${minutes}-minute`) : usual.purpose, extra: `${minutes && !usual.purpose.includes("40-minute") ? ` It must fit a lesson of ${minutes} minutes.` : ""}${dto.support ? ` ${SUPPORT[dto.support]}` : ""}` };
+    const doc = await this.writer.write(dto.type_code, { ...grounding, text }, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId }, undefined, spec);
+    const row = await this.workspace.createPersonal({ type_code: dto.type_code, title: doc.title, body: lessonHeading(dto.lesson) + doc.body }, actor);
     await this.curriculum.record("document", [row.id], grounding, actor.id, undefined, { result: doc.result });
     return row;
+  }
+
+  /** A person's own document with the curriculum it was written from, so it can be written again. */
+  async getOwn(id: string, actor: AuthenticatedUser) {
+    const row = await this.workspace.getPersonal(id, actor), p = await this.curriculum.provenanceOf("document", id);
+    return { ...row, curriculum: p && { level: p.level, subject: p.subject, version: p.curriculum_version, outcomes: p.outcomes.map((o) => o.id), sub_strands: [...new Map(p.outcomes.map((o) => [`${o.strand}|${o.sub_strand}`, { strand: o.strand, sub_strand: o.sub_strand }])).values()] } };
+  }
+
+  /** For printing and offline use. Teachers download with their existing subscription, as for schemes and lesson plans. */
+  async exportOwn(id: string, format: "pdf" | "word", actor: AuthenticatedUser) {
+    const row = await this.workspace.getPersonal(id, actor);
+    if (actor.role === Role.TEACHER && !(await this.subscriptions.getStatus(actor.id)).isActive) throw new ForbiddenException({ message: "Subscription required.", upgradeUrl: "/teacher/subscribe" });
+    const type = await this.db.curriculumResourceType.findUnique({ where: { code: row.type_code }, select: { label: true } });
+    const data = { title: row.title, metadata: [type?.label, actor.name].filter(Boolean).join(" · "), headers: [], rows: [], entry_headers: null, entry_rows: [], note: "", content_html: documentHtml(row.body) };
+    return format === "pdf" ? this.pdf.generateTeacherDocument(data) : Buffer.from(await this.pdf.teacherDocumentHtml(data));
   }
 
   /** Whether this account can write a guided document now, and which types. */

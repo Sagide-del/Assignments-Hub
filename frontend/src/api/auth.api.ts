@@ -26,6 +26,11 @@ export const authApi = {
     registration?: { phone: string; school_name?: string; teaching_subjects: { grade: number; subject: string }[] };
   }) => api.post<TokenPair>('/auth/teacher/google', { credential, ...options }).then((r) => r.data),
 
+  googleTrainee: (credential: string, options?: {
+    passwordConfirmation?: string;
+    registration?: { phone: string; institution?: string; year_of_study?: number };
+  }) => api.post<TokenPair>('/auth/trainee/google', { credential, ...options }).then((r) => r.data),
+
   registerIndependent: (dto: {
     name: string;
     username: string;

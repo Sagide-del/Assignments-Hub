@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import { AuthFrame } from "../components/auth/AuthFrame";
 import { authApi } from "../api/auth.api";
@@ -12,7 +12,9 @@ import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 export default function Login() {
   const { schoolCode: fixedSchoolCode } = useParams<{ schoolCode?: string }>();
   const navigate = useNavigate(),
-    location = useLocation();
+    location = useLocation(),
+    [params] = useSearchParams();
+  const trainee = !fixedSchoolCode && params.get("account") === "trainee";
   const [identifier, setIdentifier] = useState(""),
     [password, setPassword] = useState(""),
     [schoolCode, setSchoolCode] = useState(fixedSchoolCode ?? "");
@@ -34,7 +36,7 @@ export default function Login() {
       const pair = await authApi.login(
         identifier.trim(),
         password,
-        schoolCode.trim().toUpperCase() || undefined,
+        (!trainee && schoolCode.trim().toUpperCase()) || undefined,
       );
       useAuthStore.getState().setSession(pair);
       navigate(
@@ -50,9 +52,10 @@ export default function Login() {
   async function signInWithGoogle(credential: string, passwordConfirmation?: string) {
     setError(""); setLoading(true);
     try {
-      const pair = await authApi.googleTeacher(credential, passwordConfirmation ? { passwordConfirmation } : undefined);
+      const pair = await (trainee ? authApi.googleTrainee : authApi.googleTeacher)(credential, passwordConfirmation ? { passwordConfirmation } : undefined);
       useAuthStore.getState().setSession(pair);
-      navigate("/teacher/productivity", { replace: true });
+      // The account decides the workspace, whichever tab was open.
+      navigate(pair.user.isIndependentTeacher ? "/teacher/productivity" : dashboardPathForRole(pair.user.role), { replace: true });
     } catch (e: any) {
       if (e?.response?.status === 409 && /password/i.test(apiErrorMessage(e))) {
         setGoogleCredential(credential);
@@ -65,10 +68,19 @@ export default function Login() {
       account="independent"
       mode="login"
       fixedSchoolCode={fixedSchoolCode}
+      traineeRegistration={trainee}
     >
+      {!fixedSchoolCode && (
+        <nav aria-label="Account type" className="mb-6 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
+          {([["/login", "Learner, teacher or school", !trainee], ["/login?account=trainee", "Teacher trainee", trainee]] as const).map(([to, label, on]) => (
+            <Link key={to} to={to} replace onClick={() => { setError(""); setGoogleCredential(""); }} aria-current={on ? "page" : undefined}
+              className={`flex min-h-11 items-center justify-center rounded-md px-2 ${on ? "bg-white shadow-sm" : "text-slate-600"}`}>{label}</Link>
+          ))}
+        </nav>
+      )}
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-medium text-slate-700">
-          Email, username or admission number
+          {trainee ? "Email address" : "Email, username or admission number"}
           <input
             name="identifier"
             autoComplete="username"
@@ -81,7 +93,7 @@ export default function Login() {
           />
         </label>
         <label className="block text-sm font-medium text-slate-700">
-          Password or learner PIN
+          {trainee ? "Password" : "Password or learner PIN"}
           <div className="relative">
             <input
               name="password"
@@ -102,7 +114,7 @@ export default function Login() {
             </button>
           </div>
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        {!trainee && <label className="block text-sm font-medium text-slate-700">
           School code{" "}
           <span className="font-normal text-slate-400">(school accounts)</span>
           <input
@@ -117,7 +129,7 @@ export default function Login() {
           <span className="mt-2 block text-xs font-normal text-slate-500">
             Independent learners can leave this blank.
           </span>
-        </label>
+        </label>}
         {error && (
           <p
             role="alert"
@@ -135,7 +147,7 @@ export default function Login() {
         </button>
         {!fixedSchoolCode && (
           <div className="space-y-3 border-t border-slate-200 pt-5">
-            <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Independent teachers</p>
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{trainee ? "Teacher trainees" : "Independent teachers"}</p>
             <GoogleSignInButton disabled={loading} onCredential={(credential) => signInWithGoogle(credential)} />
           </div>
         )}
@@ -148,7 +160,7 @@ export default function Login() {
           </div>
         )}
         <p className="text-center text-xs text-slate-500">
-          Independent learner or teacher? <a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>. School learner? Contact your school administrator.
+          {trainee ? "Forgot your password? " : "Independent learner or teacher? "}<a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>.{!trainee && " School learner? Contact your school administrator."}
         </p>
       </form>
     </AuthFrame>

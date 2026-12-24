@@ -46,18 +46,18 @@ export function AuthFrame({
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {registration
                 ? traineeRegistration ? "Your documents. Your own workspace." : teacherRegistration ? "Your teaching tools. Your own workspace." : "Independent learner registration."
-                : "One account. Your learning workspace."}
+                : traineeRegistration ? "Your diploma studies and teaching practice." : "One account. Your learning workspace."}
             </p>
           </header>
           {children}
           <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm">
             {registration ? (
-              <Link to="/login" className="font-medium text-[#496d35]">
+              <Link to={traineeRegistration ? "/login?account=trainee" : "/login"} className="font-medium text-[#496d35]">
                 Already have an account? Sign in
               </Link>
             ) : (
               <Link
-                to="/register?account=independent"
+                to={`/register?account=${traineeRegistration ? "trainee" : "independent"}`}
                 className="font-medium text-[#496d35]"
               >
                 Create an account

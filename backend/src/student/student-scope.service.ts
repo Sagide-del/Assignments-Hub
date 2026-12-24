@@ -9,6 +9,7 @@ import {
   allowedAssignmentSubject,
 } from "./assignment-subjects";
 import { ForbiddenException, Injectable } from "@nestjs/common";
+import { subjectSources } from "../academic/catalogue";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   StudentScope,
@@ -77,6 +78,9 @@ export class StudentScopeService {
         select: { subject: true },
       });
       rows.push(...official.map((r) => ({ ...r, pathway: null, track: null })));
+      const { registry } = await subjectSources(this.db, `G${grade}`);
+      const known = new Set([...SHARED_SUBJECTS, ...rows.map((r) => r.subject)].map(subjectKey));
+      rows.push(...registry.filter((r) => !known.has(subjectKey(r.subject))).map((r) => ({ subject: r.subject, pathway: null, track: null })));
     }
     const shared = SHARED_SUBJECTS.filter(
       (s) =>
@@ -113,6 +117,10 @@ export class StudentScopeService {
           : []),
       ]),
     ];
+    // A learner studies the electives they are enrolled in, whichever track those usually belong to.
+    if (grade >= 10)
+      for (const elective of user.elective_subjects ?? [])
+        if (!subjects.some((s) => subjectKey(s) === subjectKey(elective))) subjects.push(elective);
     const mathematics =
       grade >= 10
         ? (user.mathematicsSelection?.selection ?? "PENDING_SELECTION")

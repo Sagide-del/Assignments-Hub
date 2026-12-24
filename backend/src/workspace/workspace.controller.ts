@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Req } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { Request } from "express";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
@@ -7,7 +7,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Public } from "../common/decorators/public.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
-import { PersonalResourceDto, RegisterTraineeDto, TransitionDto, UpdatePersonalResourceDto } from "./workspace.dto";
+import { GoogleTraineeDto, PersonalResourceDto, RegisterTraineeDto, TraineeProfileDto, TransitionDto, UpdatePersonalResourceDto } from "./workspace.dto";
 import { WorkspaceService } from "./workspace.service";
 
 @Controller("workspace")
@@ -23,9 +23,6 @@ export class WorkspaceController {
 
   @Get("personal-resources") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
   list(@CurrentUser() actor: AuthenticatedUser) { return this.workspace.listPersonal(actor); }
-
-  @Get("personal-resources/:id") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
-  get(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser) { return this.workspace.getPersonal(id, actor); }
 
   @Post("personal-resources") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE)
   create(@Body() dto: PersonalResourceDto, @CurrentUser() actor: AuthenticatedUser) { return this.workspace.createPersonal(dto, actor); }
@@ -45,6 +42,12 @@ export class TraineeController {
 
   @Public() @Throttle({ default: { limit: 3, ttl: 900000 } }) @Post("auth/trainee/register")
   register(@Body() dto: RegisterTraineeDto) { return this.workspace.registerTrainee(dto); }
+
+  @Public() @Throttle({ default: { limit: 10, ttl: 60000 } }) @Post("auth/trainee/google")
+  google(@Body() dto: GoogleTraineeDto, @Req() req: Request) { return this.workspace.googleTrainee(dto, req.ip); }
+
+  @Put("trainee/profile") @Roles(Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
+  updateProfile(@Body() dto: TraineeProfileDto, @CurrentUser() actor: AuthenticatedUser) { return this.workspace.updateTrainee(dto, actor); }
 
   @Get("trainee/profile") @Roles(Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
   profile(@CurrentUser() actor: AuthenticatedUser) { return this.workspace.trainee(actor); }

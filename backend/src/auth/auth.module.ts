@@ -32,6 +32,6 @@ import { SmsModule } from '../sms/sms.module';
   // from the DB, rejects deactivated accounts) — it must be a provider here
   // for Passport's 'jwt' strategy, used by JwtAuthGuard, to exist at all.
   providers: [AuthService, JwtStrategy, IndependentTeacherRegistrationService, GoogleTeacherAuthService],
-  exports: [AuthService, JwtModule],
+  exports: [GoogleTeacherAuthService, AuthService, JwtModule],
 })
 export class AuthModule {}

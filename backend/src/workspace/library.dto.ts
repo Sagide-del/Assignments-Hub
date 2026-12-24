@@ -74,12 +74,38 @@ export class ProgressDto {
   @IsIn(["STARTED", "COMPLETED"]) status!: "STARTED" | "COMPLETED";
   @IsOptional() @Transform(trim) @IsString() @MaxLength(5000) evidence?: string;
 }
+/** Printed at the top of the document. Only the length of the lesson is given to the writer. */
+export class LessonDto {
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(80) class_name?: string;
+  @IsOptional() @IsIn(["Term 1", "Term 2", "Term 3"]) term?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(53) week?: number;
+  @IsOptional() @IsInt() @Min(10) @Max(240) minutes?: number;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) date?: string;
+}
+export const SUPPORT = {
+  REMEDIAL: "It is for learners who have not yet met these outcomes: start from what they need first, use small steps and more worked examples.",
+  EXTENSION: "It is for learners who have already met these outcomes: deepen and apply them with harder unfamiliar tasks, without teaching later outcomes.",
+  HOMEWORK: "Learners do it at home without the teacher, using only what a home is likely to have.",
+  HOLIDAY: "Learners do it over a school holiday without the teacher, a little at a time, using only what a home is likely to have.",
+} as const;
 export class GenerateOwnDto {
   @IsString() @IsNotEmpty() @MaxLength(60) type_code!: string;
   @IsString() @Matches(/^(PP[12]|(Grade )?([1-9]|1[0-2])|DTE)$/) grade!: string;
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(120) subject!: string;
-  @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(200) topic!: string;
+  /** Words to find a sub-strand by. Not needed when a strand, sub-strand or outcomes are chosen. */
+  @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(200) topic?: string;
+  @IsOptional() @IsString() @MaxLength(120) pathway?: string;
+  @IsOptional() @IsString() @MaxLength(120) track?: string;
+  @IsOptional() @IsString() @MaxLength(60) version?: string;
+  @IsOptional() @IsString() @MaxLength(300) strand?: string;
+  @IsOptional() @IsString() @MaxLength(300) sub_strand?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(60) @ArrayUnique() @IsString({ each: true }) @MaxLength(200, { each: true }) outcomes?: string[];
+  @IsOptional() @ValidateNested() @Type(() => LessonDto) lesson?: LessonDto;
+  @IsOptional() @IsIn(Object.keys(SUPPORT)) support?: keyof typeof SUPPORT;
   @IsOptional() @IsIn(DIFFICULTIES) difficulty?: Difficulty;
   /** A trainee writing for a class: the diploma learning area whose methods they are practising. */
   @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(300) method_area?: string;
+  @IsOptional() @IsString() @MaxLength(300) method_strand?: string;
+  @IsOptional() @IsString() @MaxLength(300) method_sub_strand?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(60) @ArrayUnique() @IsString({ each: true }) @MaxLength(200, { each: true }) method_outcomes?: string[];
 }

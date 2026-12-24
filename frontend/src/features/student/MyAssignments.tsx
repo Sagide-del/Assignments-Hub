@@ -595,7 +595,7 @@ export function MyAssignmentsPage() {
           </div>
         }
       />
-      {contentScope.data && contentScope.data.grade >= 10 && (
+      {contentScope.data && (
         <AssignmentSubjectSetup grade={contentScope.data.grade} />
       )}
       <nav

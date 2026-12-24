@@ -65,6 +65,9 @@ let browser;
     if (req.method() === "POST")
       requests.push({ path: p, data: req.postDataJSON() });
     if (p.endsWith("/student/subject-options")) json = options;
+    else if (p.endsWith("/academic/levels"))
+      json = { levels: [], pathways: ["STEM", "Social Sciences", "Arts and Sports Science"].map((pathway) => ({ pathway, tracks: [] })) };
+    else if (p.endsWith("/academic/subjects")) json = { level: "G10", senior: true, subjects: [], combinations: [] };
     else if (p.endsWith("/auth/independent/register")) {
       registrations++;
       json = {

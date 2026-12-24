@@ -385,6 +385,8 @@ integration("Authenticated subject-enrolled assignments", () => {
     expect(defaults).toEqual([]);
   });
   it("stores validated subject choices on the authenticated learner only and changes the next assignment response", async () => {
+    // Nothing recorded yet, so the learner may complete it.
+    await db.user.update({ where: { id: pure.id }, data: { elective_subjects: [] } });
     expect(
       (
         await call("/student/subjects", pure, "POST", {
@@ -416,6 +418,11 @@ integration("Authenticated subject-enrolled assignments", () => {
         })
       ).status,
     ).toBe(400);
+    // From here only the school changes them.
+    const other = { elective_subjects: ["Biology", "Chemistry", "Physics"], track_id: track.id };
+    expect((await call("/student/subjects", pure, "POST", other)).status).toBe(403);
+    expect((await call("/student/subjects", pure, "POST", { ...other, grade: 11 })).status).toBe(403);
+    expect((await call(`/student/school-learners/${pure.id}/subjects`, pure, "POST", other)).status).toBe(403);
   });
   it("reports the learner's own progress and due date without mixing another learner's submission",async()=>{
     const due=new Date("2030-02-01T10:00:00.000Z");

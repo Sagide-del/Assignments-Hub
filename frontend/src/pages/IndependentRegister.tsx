@@ -10,6 +10,8 @@ import {
   SubjectSelectionFields,
   type SubjectChoice,
 } from "../features/student/SubjectSelection";
+import { mathematicsApi } from "../api/mathematics.api";
+import { useLevels } from "../features/academic/CurriculumPicker";
 import { AuthFrame } from "../components/auth/AuthFrame";
 import { api, apiErrorMessage } from "../api/axios";
 import { authApi } from "../api/auth.api";
@@ -57,6 +59,8 @@ export function IndependentRegistrationForm() {
       null,
     ),
     [error, setError] = useState<string | null>(null);
+  const levels = useLevels();
+  const [mathematics, setMathematics] = useState<"" | "CORE_MATHEMATICS" | "ESSENTIAL_MATHEMATICS">("");
   const senior = /^Grade (10|11|12)$/.test(form.grade);
   const phone = form.parentPhone.replace(/[\s()-]/g, "");
   const seniorSetupComplete = Boolean(
@@ -68,6 +72,8 @@ export function IndependentRegistrationForm() {
       form.password,
     );
     if (senior) await api.post("/student/subjects", subjects);
+    // Optional here: a choice that cannot be saved now stays available on My Assignments.
+    if (senior && mathematics) await mathematicsApi.choose(mathematics, 0).catch(() => undefined);
     // Navigation state avoids placing a payer's phone in the URL or localStorage.
     // The existing activation page requires confirmation before sending any STK.
     navigate("/student/activate", { state: { payerPhone: phone } });
@@ -273,7 +279,7 @@ export function IndependentRegistrationForm() {
               className={inputClass}
             >
               <option value="">Choose a pathway</option>
-              {["STEM", "Social Sciences", "Arts and Sports Science"].map((p) => (
+              {levels.data?.pathways?.map(({ pathway: p }) => (
                 <option key={p}>{p}</option>
               ))}
             </select>
@@ -287,6 +293,15 @@ export function IndependentRegistrationForm() {
                 value={subjects}
                 onChange={setSubjects}
               />
+              <fieldset className="mt-4 border-t border-slate-200 pt-4">
+                <legend className="text-sm font-semibold">Mathematics</legend>
+                {([["CORE_MATHEMATICS", "Core Mathematics"], ["ESSENTIAL_MATHEMATICS", "Essential Mathematics"], ["", "I am not sure yet"]] as const).map(([v, label]) => (
+                  <label key={v} className="flex min-h-11 items-center gap-2 text-sm">
+                    <input type="radio" name="mathematics" checked={mathematics === v} onChange={() => setMathematics(v)} />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
             </div>
           )}
         </section>

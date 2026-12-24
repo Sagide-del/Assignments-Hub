@@ -160,8 +160,10 @@ export class AssignmentsService {
         },
         select: { id: true },
       });
-      if (!found || !this.curriculum?.flag('CURRICULUM_PUBLISHING_ENABLED')) throw new BadRequestException('This activity is no longer published.');
-      await this.curriculum?.assertNoneOutdated('document', [found.id]);
+      // A teacher may also give a class a document they wrote themselves.
+      const own = found ? null : await this.prisma.personalResource.findFirst({ where: { id: dto.libraryResourceId, owner_id: actor.id, review_status: null }, select: { id: true } });
+      if (!own && (!found || !this.curriculum?.flag('CURRICULUM_PUBLISHING_ENABLED'))) throw new BadRequestException('This activity is no longer published.');
+      await this.curriculum?.assertNoneOutdated('document', [dto.libraryResourceId]);
     }
     if (dto.periodId && dto.purpose !== 'HOLIDAY') throw new BadRequestException('Only holiday work belongs to a holiday.');
     const purpose = dto.purpose ?? (dto.libraryResourceId ? 'PRACTICAL' : undefined);

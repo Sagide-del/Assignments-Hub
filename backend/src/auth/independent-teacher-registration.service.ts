@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import * as bcrypt from "bcrypt";
+import { named, teachingCatalogue } from "../academic/catalogue";
 import { PrismaService } from "../prisma/prisma.service";
 import { RegisterIndependentTeacherDto } from "./dto/register-independent-teacher.dto";
 import { GoogleTeacherRegistrationDto } from "./dto/google-teacher-auth.dto";
@@ -12,11 +13,7 @@ import { GoogleTeacherRegistrationDto } from "./dto/google-teacher-auth.dto";
 export class IndependentTeacherRegistrationService {
   constructor(private readonly db: PrismaService) {}
   async subjects() {
-    return this.db.curriculumTaxonomy.findMany({
-      distinct: ["grade", "subject"],
-      select: { grade: true, subject: true },
-      orderBy: [{ grade: "asc" }, { subject: "asc" }],
-    });
+    return teachingCatalogue(this.db);
   }
   async register(dto: RegisterIndependentTeacherDto) {
     if (!dto.password) throw new BadRequestException("Create a password to register this account.");
@@ -54,23 +51,8 @@ export class IndependentTeacherRegistrationService {
     const email = dto.email.trim().toLowerCase();
     if (dto.name.trim().length < 2)
       throw new BadRequestException("Enter your full name.");
-    const selections = [
-      ...new Map(
-        dto.teaching_subjects.map((p) => [
-          `${p.grade}:${p.subject.trim()}`,
-          { grade: p.grade, subject: p.subject.trim() },
-        ]),
-      ).values(),
-    ];
-    const catalogue = await this.subjects();
-    if (
-      selections.some(
-        (p) =>
-          !catalogue.some(
-            (c) => c.grade === p.grade && c.subject === p.subject,
-          ),
-      )
-    )
+    const selections = named(await this.subjects(), dto.teaching_subjects);
+    if (!selections)
       throw new BadRequestException(
         "Choose subjects from the available curriculum list.",
       );

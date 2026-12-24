@@ -5,6 +5,7 @@ import { useStudentContentScope, studentToolAvailable } from '../../hooks/useStu
 import { subjectAppearance } from "./subject-appearance";
 import { groupAssignments } from "./assignment-catalogue";
 import { LearningTitle, FullLearningTitle } from "./LearningTitle";
+import { AcademicProfilePrompt } from "./SubjectSelection";
 import { DashboardSubjects } from "./DashboardSubjects";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -292,7 +293,8 @@ export function StudentDashboard() {
   }
   return (
     <div className="student-overview mx-auto max-w-7xl space-y-4 pb-6">
-      {contentScope.data?.setup_required && <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">Your pathway and track are not set. <Link to="/student/my-pathway" className="font-medium underline">Confirm your senior pathway</Link> to see your specialist subjects.</p>}
+      <AcademicProfilePrompt show={!!contentScope.data?.assignment_setup_required} />
+      {contentScope.data?.setup_required && !contentScope.data.assignment_setup_required && <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">Your pathway and track are not set. <Link to="/student/my-pathway" className="font-medium underline">Confirm your senior pathway</Link> to see your specialist subjects.</p>}
       <header className="flex flex-wrap items-center justify-between gap-4 pb-1">
         <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight text-slate-900">
           <span className="h-7 w-1 rounded-full bg-[#b5df18]" aria-hidden="true" />

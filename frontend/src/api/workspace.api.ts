@@ -49,6 +49,16 @@ export interface TraineeCoachData { areas: string[]; topics: CoachTopic[]; prior
 export interface SchoolPeriod { id: number; name: string; kind: "TERM" | "HOLIDAY" | "EXAM"; starts_on: string; ends_on: string; own: boolean; replaces_id: number | null }
 export interface ExplorerSubject { level: string; subject: string; ready?: boolean; use?: "COURSE" | "PRACTICE" }
 export interface TraineeChoices { learning_areas: string[]; practice_levels: string[]; practice_subjects: string[] }
+export interface TraineeProfile { name: string; email: string | null; institution: string | null; year_of_study: number | null; signs_in_with: { google: boolean; password: boolean }; onboarded: boolean }
+export type OwnDocument = PersonalDocument & {
+  body: string; curriculum: { level: string; subject: string; version: string | null; outcomes: string[]; sub_strands: { strand: string; sub_strand: string }[] } | null;
+};
+export interface WriteRequest {
+  type_code: string; grade: string; subject: string; topic?: string; difficulty: string; support?: string;
+  pathway?: string; track?: string; version?: string; strand?: string; sub_strand?: string; outcomes?: string[];
+  lesson?: { class_name?: string; term?: string; week?: number; minutes?: number; date?: string };
+  method_area?: string; method_strand?: string; method_sub_strand?: string; method_outcomes?: string[];
+}
 export const workspaceApi = {
   recommendations: () =>
     api.get<{ items: { id: string; title: string; subject: string; type: string; reason: string; place: string; href: string }[]; progress: { done: number; total: number } }>("/workspace/recommendations").then((r) => r.data),
@@ -74,14 +84,22 @@ export const workspaceApi = {
   types: () => api.get<ResourceType[]>("/workspace/resource-types").then((r) => r.data),
   documents: () => api.get<PersonalDocument[]>("/workspace/personal-resources").then((r) => r.data),
   document: (id: string) =>
-    api.get<PersonalDocument & { body: string }>(`/workspace/personal-resources/${id}`).then((r) => r.data),
+    api.get<OwnDocument>(`/workspace/personal-resources/${id}`).then((r) => r.data),
+  downloadOwn: async (id: string, format: "pdf" | "word", title: string) => {
+    const { data } = await api.get(`/workspace/personal-resources/${id}/${format}`, { responseType: "blob" });
+    const url = URL.createObjectURL(data), a = document.createElement("a");
+    a.href = url;
+    a.download = `${title.replace(/[^\w -]+/g, "").trim().slice(0, 60) || "Document"}.${format === "pdf" ? "pdf" : "doc"}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  },
   save: (d: { id?: string; type_code: string; title: string; body: string }) =>
     d.id
       ? api.patch(`/workspace/personal-resources/${d.id}`, { title: d.title, body: d.body })
       : api.post("/workspace/personal-resources", d),
   remove: (id: string) => api.delete(`/workspace/personal-resources/${id}`),
   writing: () => api.get<{ types: ResourceType[]; assignments?: boolean }>("/workspace/writing").then((r) => r.data),
-  write: (d: { type_code: string; grade: string; subject: string; topic: string; difficulty: string; method_area?: string }) =>
+  write: (d: WriteRequest) =>
     api.post<PersonalDocument & { body: string }>("/workspace/personal-resources/generate", d).then((r) => r.data),
   library: (params?: { component?: string; audience?: "LEARNERS" }) => api.get<PublishedDocument[]>("/workspace/library", { params }).then((r) => r.data),
   published: (id: string) => api.get<PublishedDetail>(`/workspace/library/${id}`).then((r) => r.data),
@@ -89,8 +107,9 @@ export const workspaceApi = {
     api.put<ResourceProgress>(`/workspace/library/${id}/progress`, d).then((r) => r.data),
   trainee: () =>
     api
-      .get<{ name: string; institution: string | null; year_of_study: number | null }>("/trainee/profile")
+      .get<TraineeProfile>("/trainee/profile")
       .then((r) => r.data),
+  saveTrainee: (d: { name: string; institution?: string; year_of_study?: number }) => api.put<TraineeProfile>("/trainee/profile", d).then((r) => r.data),
   registerTrainee: (d: object) => api.post("/auth/trainee/register", d),
   transition: (d: { school_name?: string; teaching_subjects: { grade: number; subject: string }[] }) =>
     api.post<TokenPair>("/trainee/transition", d).then((r) => r.data),

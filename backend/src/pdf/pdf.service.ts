@@ -67,6 +67,9 @@ export class PdfService {
   async generateTPADPdf(portfolio: any, teacher: any, school: any) {
     return this.render(await this.tpadHtml(portfolio, teacher, school), false);
   }
+  teacherDocumentHtml(data: any) {
+    return this.html("teacher-document", data);
+  }
   async generateTeacherDocument(data: any, landscape = false) {
     return this.render(await this.html("teacher-document", data), landscape);
   }

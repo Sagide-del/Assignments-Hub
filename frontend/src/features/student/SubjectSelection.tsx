@@ -1,13 +1,19 @@
+import { Link, useSearchParams } from "react-router-dom";
+import { mathematicsApi } from "../../api/mathematics.api";
 import { useAuthStore } from "../../store/auth.store";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../../api/axios";
 import { subjectKey } from "../../../../backend/src/student/student-scope.policy";
 import { MathematicsChoice } from "./MathematicsChoice";
+import { useLevels, useLevelSubjects } from "../academic/CurriculumPicker";
+import { combinationsFor } from "../academic/selection";
 import { CORE_ASSIGNMENT_SUBJECTS } from "../../../../backend/src/student/assignment-subjects";
 export interface SubjectChoice {
   track_id?: number;
   elective_subjects: string[];
+  /** A ministry combination the electives were filled from. */
+  combination_id?: string;
 }
 interface Options {
   grade: number;
@@ -45,6 +51,7 @@ export function SubjectSelectionFields({
         .then((r) => r.data),
     retry: false,
   });
+  const catalogue = useLevelSubjects(grade >= 10 && grade <= 12 ? `G${grade}` : ""), levels = useLevels();
   const options = data.data,
     tracks = [
       ...(options?.tracks ?? []),
@@ -67,6 +74,9 @@ export function SubjectSelectionFields({
       )
       .map((r) => subjectKey(r.subject)),
   );
+  const combinations = selected
+    ? combinationsFor(catalogue.data, selected.pathway, selected.name, levels.data?.pathways?.find((p) => p.pathway === selected.pathway)?.tracks.map((t) => t.name) ?? [])
+    : [];
   if (data.isPending)
     return (
       <p role="status" className="text-sm text-slate-500">
@@ -104,6 +114,7 @@ export function SubjectSelectionFields({
                 onChange={() =>
                   onChange({
                     ...value,
+                    combination_id: undefined,
                     elective_subjects: checked
                       ? value.elective_subjects.filter(
                           (v) => subjectKey(v) !== subjectKey(s),
@@ -130,6 +141,9 @@ export function SubjectSelectionFields({
             onChange({
               ...value,
               track_id: Number(e.target.value) || undefined,
+              // Electives belong to the track they were chosen for.
+              elective_subjects: [],
+              combination_id: undefined,
             })
           }
           className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
@@ -144,6 +158,22 @@ export function SubjectSelectionFields({
       </label>
       {(!compact || selected) && (
         <>
+          {!!combinations.length && (
+            <label className="block text-sm font-medium">
+              Ministry of Education combination <span className="font-normal text-slate-500">(optional)</span>
+              <select
+                className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                value={value.combination_id ?? ""}
+                onChange={(e) => {
+                  const c = combinations.find((x) => x.id === e.target.value);
+                  onChange({ ...value, combination_id: c?.id, elective_subjects: c ? c.subjects : [] });
+                }}
+              >
+                <option value="">Choose my own three electives</option>
+                {combinations.map((c) => <option key={c.id} value={c.id}>{c.code}: {c.subjects.join(", ")}</option>)}
+              </select>
+            </label>
+          )}
           <div>
             <p className="mb-2 text-sm font-semibold">
               Electives{" "}
@@ -209,103 +239,179 @@ export function SubjectSelectionFields({
     </div>
   );
 }
+interface Enrolment {
+  grade: number | null;
+  independent?: boolean;
+  can_change?: boolean;
+  combination?: { id: string; code: string } | null;
+  elective_subjects: string[];
+  track_id: number | null;
+  current_track?: { id: number; name: string; pathway: string } | null;
+}
+/**
+ * The learner's academic profile. Independent learners correct their own grade and subjects;
+ * a school learner completes what is missing, and after that the school changes it.
+ */
 export function AssignmentSubjectSetup({ grade }: { grade: number }) {
   const client = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const [params] = useSearchParams();
   const current = useQuery({
     queryKey: ["my-enrolled-subjects", user?.id, user?.schoolId],
-    queryFn: () =>
-      api
-        .get<{
-          elective_subjects: string[];
-          track_id: number | null;
-          current_track?: { id: number; name: string; pathway: string } | null;
-        }>("/student/subjects")
-        .then((r) => r.data),
+    queryFn: () => api.get<Enrolment>("/student/subjects").then((r) => r.data),
     retry: false,
   });
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(params.get("subjects") === "open"),
+    [chosenGrade, setGrade] = useState(grade),
     [value, setValue] = useState<SubjectChoice>({ elective_subjects: [] });
   useEffect(() => {
     if (current.data)
       setValue({
         track_id: current.data.track_id ?? undefined,
         elective_subjects: current.data.elective_subjects,
+        combination_id: current.data.combination?.id,
       });
-  }, [current.data]);
+    setGrade(grade);
+  }, [current.data, grade]);
   const save = useMutation({
-    mutationFn: () => api.post("/student/subjects", value),
+    mutationFn: () => api.post("/student/subjects", { ...(chosenGrade >= 10 ? value : { elective_subjects: [] }), ...(chosenGrade !== grade ? { grade: chosenGrade } : {}) }),
     onSuccess: (response) => {
-      client.setQueryData(
-        ["student-content-scope", user?.id, user?.schoolId],
-        (old: any) =>
-          old
-            ? {
-                ...old,
-                elective_subjects: response.data.elective_subjects,
-                assignment_subjects: [
-                  ...(old.assignment_subjects?.includes("Essential Mathematics")
-                    ? CORE_ASSIGNMENT_SUBJECTS.map((s) => (s === "Core Mathematics" ? "Essential Mathematics" : s))
-                    : CORE_ASSIGNMENT_SUBJECTS),
-                  ...response.data.elective_subjects,
-                ],
-                assignment_setup_required: false,
-              }
-            : old,
-      );
+      if (chosenGrade !== grade) useAuthStore.setState((s) => (s.user ? { user: { ...s.user, grade: `Grade ${chosenGrade}` } } : {}));
+      else
+        client.setQueryData(
+          ["student-content-scope", user?.id, user?.schoolId],
+          (old: any) =>
+            old
+              ? {
+                  ...old,
+                  elective_subjects: response.data.elective_subjects,
+                  assignment_subjects: [
+                    ...(old.assignment_subjects?.includes("Essential Mathematics")
+                      ? CORE_ASSIGNMENT_SUBJECTS.map((s) => (s === "Core Mathematics" ? "Essential Mathematics" : s))
+                      : CORE_ASSIGNMENT_SUBJECTS),
+                    ...response.data.elective_subjects,
+                  ],
+                  assignment_setup_required: false,
+                }
+              : old,
+        );
       setOpen(false);
       void client.invalidateQueries();
     },
   });
-  if (grade < 10) return null;
-  const incomplete = current.data?.elective_subjects.length !== 3;
+  const senior = grade >= 10, independent = !!current.data?.independent;
+  // Below Grade 10 there is nothing to choose except an independent learner's own grade.
+  if (!senior && !independent) return null;
+  const incomplete = senior && current.data?.elective_subjects.length !== 3, locked = current.data?.can_change === false;
+  const track = current.data?.current_track;
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section aria-label="My subjects" className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">
-            {incomplete ? "Choose your three electives" : "Your electives"}
+            {!senior ? `Grade ${grade}` : incomplete ? "Choose your three electives" : "Your electives"}
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            {current.data?.elective_subjects.join(" · ") ||
-              "Core subjects only until electives are saved."}
+            {!senior
+              ? "Change this if it is not your grade."
+              : current.data?.elective_subjects.join(" · ") || "Core subjects only until electives are saved."}
           </p>
+          {senior && track && <p className="mt-1 text-xs text-slate-500">{track.pathway} · {track.name}{current.data?.combination ? ` · combination ${current.data.combination.code}` : ""}</p>}
         </div>
-        <button
-          onClick={() => setOpen(!open)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
-        >
-          {open ? "Close" : "Manage subjects"}
-        </button>
+        {locked ? (
+          <p className="text-xs text-slate-500">Set by your school. Ask your school to change them.</p>
+        ) : (
+          <button
+            onClick={() => setOpen(!open)}
+            className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
+          >
+            {open ? "Close" : senior ? "Manage subjects" : "Change grade"}
+          </button>
+        )}
       </div>
       {current.isError && (
         <p role="alert" className="mt-3 text-xs text-amber-900">
           {apiErrorMessage(current.error, "Your subjects could not load.")}
         </p>
       )}
-      {open && (
+      {open && !locked && current.data && (
         <div className="mt-5 space-y-4">
-          <SubjectSelectionFields
-            grade={grade}
-            currentTrack={current.data?.current_track}
-            value={value}
-            onChange={setValue}
-          />
+          {independent && (
+            <label className="block text-sm font-medium">
+              My grade
+              <select
+                className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                value={chosenGrade}
+                onChange={(e) => {
+                  setGrade(Number(e.target.value));
+                  setValue({ elective_subjects: [] });
+                }}
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Grade {g}</option>)}
+              </select>
+            </label>
+          )}
+          {chosenGrade >= 10 && (
+            <SubjectSelectionFields
+              grade={chosenGrade}
+              currentTrack={chosenGrade === grade ? track : null}
+              value={value}
+              onChange={setValue}
+            />
+          )}
           {save.isError && (
             <p role="alert" className="text-sm text-amber-900">
               {apiErrorMessage(save.error, "Subjects could not be saved.")}
             </p>
           )}
           <button
-            disabled={save.isPending || value.elective_subjects.length !== 3}
+            disabled={save.isPending || (chosenGrade >= 10 ? value.elective_subjects.length !== 3 || !value.track_id : chosenGrade === grade)}
             onClick={() => save.mutate()}
-            className="rounded-lg bg-[#101820] px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="min-h-11 rounded-lg bg-[#101820] px-4 py-2 text-sm text-white disabled:opacity-50"
           >
-            {save.isPending ? "Saving…" : "Save subjects"}
+            {save.isPending ? "Saving…" : chosenGrade >= 10 ? "Save subjects" : "Save grade"}
           </button>
         </div>
       )}
       <MathematicsChoice />
+    </section>
+  );
+}
+
+/** One line on the dashboard while a senior learner's subjects are incomplete. It never blocks anything. */
+export function AcademicProfilePrompt({ show }: { show: boolean }) {
+  const user = useAuthStore((s) => s.user);
+  const mathematics = useQuery({ queryKey: ["my-mathematics", user?.id, user?.schoolId], queryFn: mathematicsApi.mine, retry: false, enabled: /^Grade 1[0-2]$/.test(user?.grade ?? "") });
+  const choose = mathematics.data?.required && mathematics.data.can_choose && mathematics.data.selection === "PENDING_SELECTION";
+  if (!show && !choose) return null;
+  return (
+    <p className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+      {show ? "Choose your track and three electives to see work for your subjects." : "Choose the mathematics subject you take."}
+      <Link className="inline-flex min-h-11 items-center font-semibold text-[#536d00] underline" to="/student/my-assignments?subjects=open">{show ? "Choose my subjects" : "Choose mathematics"}</Link>
+    </p>
+  );
+}
+
+/** For a school administrator: records the track and electives a learner takes. */
+export function SchoolLearnerSubjects({ learner, onDone }: { learner: { id: number; name: string; grade: number }; onDone: () => void }) {
+  const [value, setValue] = useState<SubjectChoice>({ elective_subjects: [] });
+  const url = `/student/school-learners/${learner.id}/subjects`;
+  const current = useQuery({ queryKey: ["learner-subjects", learner.id], queryFn: () => api.get<Enrolment>(url).then((r) => r.data), retry: false });
+  useEffect(() => {
+    if (current.data) setValue({ track_id: current.data.track_id ?? undefined, elective_subjects: current.data.elective_subjects, combination_id: current.data.combination?.id });
+  }, [current.data]);
+  const client = useQueryClient();
+  const save = useMutation({ mutationFn: () => api.post(url, value), onSuccess: () => { void client.invalidateQueries({ queryKey: ["learner-subjects", learner.id] }); onDone(); } });
+  const button = "min-h-11 rounded-lg border bg-white px-4 text-xs font-semibold disabled:opacity-40";
+  return (
+    <section aria-label={`Subjects of ${learner.name}`} className="space-y-4 rounded-xl border bg-white p-4">
+      <h2 className="text-lg font-semibold">{learner.name}</h2>
+      {current.data && <SubjectSelectionFields grade={learner.grade} currentTrack={current.data.current_track} value={value} onChange={setValue} />}
+      {(current.error ?? save.error) && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(current.error ?? save.error, "The subjects could not be saved.")}</p>}
+      <div className="flex gap-2">
+        <button className={button} disabled={save.isPending || value.elective_subjects.length !== 3 || !value.track_id} onClick={() => save.mutate()}>Save subjects</button>
+        <button className={button} onClick={onDone}>Cancel</button>
+      </div>
     </section>
   );
 }

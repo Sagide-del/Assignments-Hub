@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Query, Res } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
+import type { Response } from "express";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -19,6 +20,14 @@ export class WorkspaceLibraryController {
   progress(@Param("id", ParseUUIDPipe) id: string, @Body() dto: ProgressDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.progress(id, dto, actor); }
   @Get("writing") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
   writing(@CurrentUser() actor: AuthenticatedUser) { return this.library.writing(actor); }
+  @Get("personal-resources/:id") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
+  own(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser) { return this.library.getOwn(id, actor); }
+  @Get("personal-resources/:id/:format(pdf|word)") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Throttle({ default: { limit: 10, ttl: 60000 } })
+  async download(@Param("id", ParseUUIDPipe) id: string, @Param("format") format: "pdf" | "word", @CurrentUser() actor: AuthenticatedUser, @Res() res: Response) {
+    const file = await this.library.exportOwn(id, format, actor);
+    res.set({ "Content-Type": format === "pdf" ? "application/pdf" : "application/msword", "Content-Disposition": `attachment; filename="document-${id.slice(0, 8)}.${format === "pdf" ? "pdf" : "doc"}"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+    res.send(file);
+  }
   @Post("personal-resources/generate") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Throttle({ default: { limit: 10, ttl: 3600000 } })
   generate(@Body() dto: GenerateOwnDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.generateOwn(dto, actor); }
 }

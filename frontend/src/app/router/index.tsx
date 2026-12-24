@@ -230,7 +230,7 @@ const schoolAdminNav = [
   { to: "/school-admin/report-book", label: "Report Book" },
   { to: "/school-admin/sba", label: "School assessments" },
   { to: "/school-admin/teaching-assignments", label: "Teaching assignments" },
-  { to: "/school-admin/mathematics", label: "Senior mathematics" },
+  { to: "/school-admin/mathematics", label: "Senior subjects" },
   {
     to: '/school-admin',
     label: 'Dashboard',

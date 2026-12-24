@@ -17,6 +17,8 @@ export interface GroundingRequest {
   grade: string | number;
   subject: string;
   strand?: string; subStrand?: string; topic?: string; outcomes?: string[];
+  /** One curriculum edition. The newest approved one when not given. */
+  version?: string;
   resourceType: string;
   profile: WorkspaceProfile;
   detail?: "FULL" | "OUTLINE";
@@ -115,9 +117,12 @@ export class CurriculumGroundingService {
     const level = levelCode(q.grade);
     if (!level) throw new CurriculumCoverageError("SUBJECT_NOT_IN_REGISTRY");
     const audience = level === TEACHER_EDUCATION_LEVEL ? ("TEACHER_EDUCATION" as const) : ("SCHOOL" as const);
-    const base = { audience, level, subject: q.subject };
+    const base = { audience, level, subject: q.subject, ...(q.version ? { version: q.version } : {}) };
     const context = await this.alignment.context(base), all = context.outcomes;
     const picked = q.outcomes?.length ? all.filter((o) => q.outcomes!.includes(o.id)) : selectOutcomes(all, q);
+    // Chosen outcomes must belong to the strand and sub-strand sent with them.
+    if (q.outcomes?.length && (q.strand || q.subStrand) && selectOutcomes(picked, { strand: q.strand, subStrand: q.subStrand }).length !== picked.length)
+      throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", q.outcomes);
     if (!picked.length || (q.outcomes?.length && picked.length !== new Set(q.outcomes).size))
       throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", q.outcomes?.length ? q.outcomes : [q.subStrand ?? q.strand ?? q.topic ?? q.subject]);
     return { base, picked, context };

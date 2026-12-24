@@ -17,7 +17,7 @@ export class AiService {
     const questionTypes = dto.questionTypes.join(', ');
 
     const grounding = await this.curriculum?.find({
-      grade: dto.grade, subject: dto.subject, topic: dto.topic, strand: dto.strand, subStrand: dto.subStrand, resourceType: 'ASSIGNMENTS', profile: 'TS',
+      grade: dto.grade, subject: dto.subject, topic: dto.topic, strand: dto.strand, subStrand: dto.subStrand, outcomes: dto.outcomes, version: dto.version, resourceType: 'ASSIGNMENTS', profile: 'TS',
     });
     const prompt = `
 Create a school assessment assignment.

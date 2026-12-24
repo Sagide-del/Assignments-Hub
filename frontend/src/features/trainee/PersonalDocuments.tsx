@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { workspaceApi } from "../../api/workspace.api";
 import { useAuthStore } from "../../store/auth.store";
-import { PublishedDocuments } from "./PublishedDocuments";
+import { DocumentText, PublishedDocuments } from "./PublishedDocuments";
+import { GuidedWriting } from "./GuidedWriting";
 import { PageHeader } from "../../components/ui/Saas";
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
 const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
-type Draft = { id?: string; type_code: string; title: string; body: string };
+export type Draft = { id?: string; type_code: string; title: string; body: string };
+/** Work for learners. A lesson plan or a scheme is for the teacher. */
+const FOR_LEARNERS = /WORKSHEET|ACTIVIT|ASSIGNMENT|EXAM|ASSESSMENT|QUESTION|REMEDIAL|ENRICHMENT|NOTES|GUIDE/;
 
 export function PersonalDocumentsPage() {
   return (
@@ -23,7 +27,9 @@ export function PersonalDocumentsPage() {
 export function PersonalDocuments() {
   const client = useQueryClient();
   // Keyed by person, so a shared device never shows the previous user's list.
-  const me = useAuthStore((s) => s.user?.id);
+  const me = useAuthStore((s) => s.user?.id), teacher = useAuthStore((s) => s.user?.role) === "TEACHER";
+  const [view, setView] = useState<"read" | "edit">("edit"), [search, setSearch] = useState("");
+  const saved = useRef("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const types = useQuery({ queryKey: ["workspace-types", me], queryFn: workspaceApi.types });
   const documents = useQuery({ queryKey: ["workspace-documents", me], queryFn: workspaceApi.documents });
@@ -33,11 +39,23 @@ export function PersonalDocuments() {
   };
   const open = useMutation({
     mutationFn: workspaceApi.document,
-    onSuccess: ({ id, type_code, title, body }) => setDraft({ id, type_code, title, body }),
+    onSuccess: ({ id, type_code, title, body }) => show({ id, type_code, title, body }),
   });
+  const show = (d: Draft) => { saved.current = JSON.stringify([d.title, d.body]); setView("read"); setDraft(d); };
   const save = useMutation({ mutationFn: workspaceApi.save, onSuccess: done });
+  const download = useMutation({ mutationFn: ({ id, format, title }: { id: string; format: "pdf" | "word"; title: string }) => workspaceApi.downloadOwn(id, format, title) });
+  const source = useQuery({ queryKey: ["workspace-documents", me, draft?.id], queryFn: () => workspaceApi.document(draft!.id!), enabled: !!draft?.id, retry: false });
+  const again = useMutation({
+    mutationFn: () => {
+      const c = source.data!.curriculum!;
+      return workspaceApi.write({ type_code: draft!.type_code, grade: c.level === "DTE" || c.level.startsWith("PP") ? c.level : `Grade ${c.level.slice(1)}`, subject: c.subject, version: c.version ?? undefined, outcomes: c.outcomes.slice(0, 60), difficulty: "MIXED" });
+    },
+    onSuccess: (d) => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); show(d); },
+  });
+  const unsaved = !!draft && saved.current !== JSON.stringify([draft.title, draft.body]);
+  const listed = (documents.data ?? []).filter((d) => `${d.title} ${d.type?.label}`.toLowerCase().includes(search.trim().toLowerCase()));
   const remove = useMutation({ mutationFn: workspaceApi.remove, onSuccess: done });
-  const error = documents.error ?? types.error ?? open.error ?? save.error ?? remove.error;
+  const error = documents.error ?? types.error ?? open.error ?? save.error ?? remove.error ?? download.error ?? again.error;
   return (
     <section className="space-y-4">
       {error && (
@@ -45,7 +63,24 @@ export function PersonalDocuments() {
           {apiErrorMessage(error, "Your documents could not be updated.")}
         </p>
       )}
-      {draft ? (
+      {draft?.id && view === "read" ? (
+        <article aria-label="Document" className="space-y-3 rounded-xl border bg-white p-4">
+          <h2 className="break-words text-lg font-semibold">{draft.title}</h2>
+          {!!source.data?.curriculum && (
+            <p className="text-xs text-slate-500">{source.data.curriculum.subject} · {source.data.curriculum.sub_strands.map((s) => s.sub_strand).join(", ")} · {source.data.curriculum.outcomes.length} outcome(s)</p>
+          )}
+          <DocumentText body={draft.body} />
+          <div className="flex flex-wrap gap-2 border-t pt-3">
+            <button className={button} onClick={() => setView("edit")}>Edit</button>
+            <button className={button} disabled={download.isPending} onClick={() => download.mutate({ id: draft.id!, format: "pdf", title: draft.title })}>PDF to print</button>
+            <button className={button} disabled={download.isPending} onClick={() => download.mutate({ id: draft.id!, format: "word", title: draft.title })}>Word</button>
+            {teacher && FOR_LEARNERS.test(draft.type_code) && <Link className={button} to={`/teacher/assignments/new?from=${draft.id}`}>Give to a class</Link>}
+            <button className={button} onClick={() => { setView("edit"); setDraft({ type_code: draft.type_code, title: `${draft.title} (copy)`.slice(0, 200), body: draft.body }); }}>Make a copy</button>
+            {!!source.data?.curriculum && <button className={button} disabled={again.isPending} onClick={() => again.mutate()}>{again.isPending ? "Writing…" : "Write a new version"}</button>}
+            <button className={button} onClick={() => setDraft(null)}>Close</button>
+          </div>
+        </article>
+      ) : draft ? (
         <form
           aria-label="Document"
           className="space-y-3 rounded-xl border bg-white p-4"
@@ -96,7 +131,7 @@ export function PersonalDocuments() {
             <button className={button} disabled={save.isPending || !draft.title.trim()}>
               {save.isPending ? "Saving…" : "Save"}
             </button>
-            <button type="button" className={button} onClick={() => setDraft(null)}>
+            <button type="button" className={button} onClick={() => (!unsaved || window.confirm("Leave without saving?")) && setDraft(null)}>
               Cancel
             </button>
             {draft.id && (
@@ -113,13 +148,14 @@ export function PersonalDocuments() {
         </form>
       ) : (
         <>
-          <button className={button} onClick={() => setDraft({ type_code: "", title: "", body: "" })}>
+          <button className={button} onClick={() => { setView("edit"); saved.current = JSON.stringify(["", ""]); setDraft({ type_code: "", title: "", body: "" }); }}>
             New document
           </button>
-          <GuidedWriting onWritten={(d) => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); setDraft(d); }} />
-          {documents.data?.length ? (
+          <GuidedWriting onWritten={(d) => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); show(d); }} />
+          {(documents.data?.length ?? 0) > 5 && <input type="search" aria-label="Search my documents" placeholder="Search my documents" className={input} value={search} onChange={(e) => setSearch(e.target.value)} />}
+          {listed.length ? (
             <ul className="divide-y rounded-xl border bg-white">
-              {documents.data.map((d) => (
+              {listed.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div className="min-w-0">
                     <p className="break-words text-sm font-medium">{d.title}</p>
@@ -139,73 +175,11 @@ export function PersonalDocuments() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-500">{documents.isLoading ? "Loading…" : "No documents yet."}</p>
+            <p className="text-sm text-slate-500">{documents.isLoading ? "Loading…" : search ? "No document matches." : "No documents yet."}</p>
           )}
           <PublishedDocuments />
         </>
       )}
     </section>
-  );
-}
-
-/** Shown only when the platform has switched guided writing on. The result is a private draft to edit. */
-function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void }) {
-  const me = useAuthStore((s) => s.user);
-  const trainee = me?.role === "TEACHER_TRAINEE";
-  const [form, setForm] = useState({ type_code: "", grade: trainee ? "DTE" : "Grade 10", subject: "", topic: "", difficulty: "MIXED", method_area: "" });
-  const choices = useQuery({ queryKey: ["trainee-choices", me?.id], queryFn: workspaceApi.choices, enabled: trainee });
-  const options = useQuery({ queryKey: ["workspace-writing", me?.id], queryFn: workspaceApi.writing });
-  const write = useMutation({
-    mutationFn: () => workspaceApi.write({ ...form, method_area: (trainee && form.grade !== "DTE" && form.method_area) || undefined }),
-    onSuccess: ({ id, type_code, title, body }) => onWritten({ id, type_code, title, body }),
-  });
-  if (!options.data?.types?.length) return null;
-  const grades = trainee ? ["PP1", "PP2", ...Array.from({ length: 6 }, (_, i) => `Grade ${i + 1}`)] : Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`);
-  return (
-    <form
-      aria-label="Write from the curriculum"
-      className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        write.mutate();
-      }}
-    >
-      <h2 className="font-semibold sm:col-span-2">Write from the curriculum</h2>
-      <label className="block text-sm">
-        Document type
-        <select className={input} required value={form.type_code} onChange={(e) => setForm({ ...form, type_code: e.target.value })}>
-          <option value="">Choose a type</option>
-          {options.data.types.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm">
-        Grade
-        <select className={input} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })}>
-          {trainee && <option value="DTE">Diploma course</option>}
-          {grades.map((g) => <option key={g}>{g}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm">
-        Subject
-        <input className={input} required maxLength={120} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
-      </label>
-      <label className="block text-sm">
-        Sub-strand or topic
-        <input className={input} required maxLength={200} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} />
-      </label>
-      {trainee && form.grade !== "DTE" && !!choices.data?.chosen.learning_areas.length && (
-        <label className="block text-sm sm:col-span-2">
-          Teaching methods from (optional)
-          <select className={input} value={form.method_area} onChange={(e) => setForm({ ...form, method_area: e.target.value })}>
-            <option value="">None</option>
-            {choices.data.chosen.learning_areas.map((a) => <option key={a}>{a}</option>)}
-          </select>
-        </label>
-      )}
-      <button className={button} disabled={write.isPending}>{write.isPending ? "Writing…" : "Write a draft"}</button>
-      {write.error && (
-        <p role="alert" className="text-sm text-red-700 sm:col-span-2">{apiErrorMessage(write.error, "The draft could not be written.")}</p>
-      )}
-    </form>
   );
 }

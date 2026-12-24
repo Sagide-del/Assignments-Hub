@@ -1,6 +1,7 @@
 import { teacherPairs } from "../teacher-scope/scope";
 import { Injectable, ForbiddenException } from "@nestjs/common";
 import { randomUUID } from "crypto";
+import { named, teachingCatalogue } from "../academic/catalogue";
 import { PrismaService } from "../prisma/prisma.service";
 @Injectable()
 export class TeacherProductivityAccess {
@@ -67,15 +68,12 @@ export class TeacherProductivityAccess {
         throw new ForbiddenException("Choose a valid grade and subject.");
       return [`${grade}:${subject}`, { grade, subject }];
     })).values()];
-    const catalogue = await this.prisma.curriculumTaxonomy.findMany({
-      distinct: ["grade", "subject"],
-      select: { grade: true, subject: true },
-    });
-    if (selections.some((item) => !catalogue.some((entry) => entry.grade === item.grade && entry.subject === item.subject)))
+    const chosen = named(await teachingCatalogue(this.prisma), selections);
+    if (!chosen)
       throw new ForbiddenException("Choose subjects from the available curriculum list.");
     const profile = await this.prisma.independentTeacherProfile.update({
       where: { teacher_id: teacher.id },
-      data: { teaching_subjects: selections.map((item) => ({ ...item, id: randomUUID() })) },
+      data: { teaching_subjects: chosen.map((item) => ({ ...item, id: randomUUID() })) },
       select: { school_name: true, teaching_subjects: true },
     });
     return profile;

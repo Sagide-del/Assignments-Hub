@@ -65,8 +65,8 @@ suite("From curriculum design to published resource", () => {
     const writer = new DocumentWriterService(router);
     students = new StudentScopeService(db as any);
     batches = new CurriculumBatchService(db as any, grounding, bank, writer);
-    library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), students,
-      { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit);
+    library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any, {} as any), students,
+      { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit, { check: async () => ({}) } as any, {} as any);
     schoolId = (await db.school.create({ data: { name: "Generation", code: `GN${tag}` } })).id;
     otherSchool = (await db.school.create({ data: { name: "Other", code: `GO${tag}` } })).id;
     const user = (name: string, role: any, extra: object = {}) => db.user.create({ data: { name, role, schoolId, ...extra } });
@@ -454,7 +454,7 @@ suite("From curriculum design to published resource", () => {
     const both = Object.assign(Object.create(grounding), {
       require: async (q: any) => (q.grade === "DTE" ? { text: "\nDIPLOMA METHOD", provenance: {}, subStrands: [] } : grounding.require({ ...q, grade: 10, subject })),
     });
-    const mine = new LibraryDocumentService(db as any, both, { profile: async () => "DT", resourceTypes: async () => [{ code: "SAMPLE_LESSON_PLANS" }], createPersonal: async (d: any, a: any) => db.personalResource.create({ data: { ...d, owner_id: a.id } }) } as any, students, {} as any, {} as any, new DocumentWriterService(router), audit);
+    const mine = new LibraryDocumentService(db as any, both, { profile: async () => "DT", resourceTypes: async () => [{ code: "SAMPLE_LESSON_PLANS" }], createPersonal: async (d: any, a: any) => db.personalResource.create({ data: { ...d, owner_id: a.id } }) } as any, students, {} as any, {} as any, new DocumentWriterService(router), audit, { check: async () => ({}) } as any, {} as any);
     reply = () => written("SAMPLE_LESSON_PLANS");
     const dto = { type_code: "SAMPLE_LESSON_PLANS", grade: "Grade 4", subject: "Mathematics", topic: "Fixture Rhythm", method_area: area };
     const row = await mine.generateOwn(dto, trainee);

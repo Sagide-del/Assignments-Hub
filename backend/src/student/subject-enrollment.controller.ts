@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Post, Query, Header } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, Header, HttpCode, Param, ParseIntPipe } from "@nestjs/common";
 import {
   ArrayMaxSize,
   IsArray,
   IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from "class-validator";
@@ -22,6 +23,9 @@ class SubjectsDto {
   @MaxLength(120, { each: true })
   elective_subjects: string[];
   @IsOptional() @IsInt() @Min(1) track_id?: number;
+  /** Only independent learners may correct their own grade. */
+  @IsOptional() @IsInt() @Min(1) @Max(12) grade?: number;
+  @IsOptional() @IsString() @MaxLength(60) combination_id?: string;
 }
 @Controller("student")
 export class SubjectEnrollmentController {
@@ -48,6 +52,14 @@ export class SubjectEnrollmentController {
       a.schoolId,
       dto.elective_subjects,
       dto.track_id,
+      { grade: dto.grade, combination_id: dto.combination_id },
     );
+  }
+  @Header("Cache-Control","private, no-store")
+  @Get("school-learners/:id/subjects") @Roles(Role.SCHOOL_ADMIN) learner(@Param("id", ParseIntPipe) id: number, @CurrentUser() a: AuthenticatedUser) {
+    return this.enrollment.current(id, a.schoolId);
+  }
+  @Post("school-learners/:id/subjects") @HttpCode(200) @Roles(Role.SCHOOL_ADMIN) record(@Param("id", ParseIntPipe) id: number, @CurrentUser() a: AuthenticatedUser, @Body() dto: SubjectsDto) {
+    return this.enrollment.saveForSchool(id, a, dto);
   }
 }

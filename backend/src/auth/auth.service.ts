@@ -530,6 +530,10 @@ export class AuthService {
   }
 
   /** Used only after Google ID-token verification by GoogleTeacherAuthService. */
+  issueGoogleSession(user: Parameters<AuthService['issueIndependentTeacherSession']>[0], ipAddress?: string) {
+    return user.role === Role.TEACHER_TRAINEE ? this.issueOwnSession(user, Role.TEACHER_TRAINEE, ipAddress) : this.issueIndependentTeacherSession(user, ipAddress);
+  }
+  /** For an independent teacher: after Google, or when a finished trainee becomes one. */
   async issueIndependentTeacherSession(user: {
     id: number; schoolId: number; name: string; email: string | null;
     role: Role | string; isIndependentTeacher: boolean; isActive: boolean;
@@ -538,10 +542,14 @@ export class AuthService {
     if (!user.isActive || user.role !== Role.TEACHER || !user.isIndependentTeacher) {
       throw new UnauthorizedException('Google sign-in is not available for this account.');
     }
+    return this.issueOwnSession(user, Role.TEACHER, ipAddress);
+  }
+  private async issueOwnSession(user: Parameters<AuthService['issueIndependentTeacherSession']>[0], role: Role, ipAddress?: string) {
+    if (!user.isActive) throw new UnauthorizedException('Google sign-in is not available for this account.');
     const authenticated: AuthenticatedUser = {
-      id: user.id, schoolId: user.schoolId, role: Role.TEACHER, name: user.name,
+      id: user.id, schoolId: user.schoolId, role, name: user.name,
       email: user.email, admissionNumber: user.admissionNumber, grade: user.grade,
-      isIndependentTeacher: true, isIndependentTrial: user.isIndependentTrial,
+      isIndependentTeacher: user.isIndependentTeacher, isIndependentTrial: user.isIndependentTrial,
     };
     await this.auditService.record({ action: 'auth.google.login', userId: user.id, schoolId: user.schoolId, ipAddress });
     return this.issueTokenPair(authenticated, ipAddress);

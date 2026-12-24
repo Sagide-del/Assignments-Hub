@@ -80,6 +80,13 @@ export function subjectKey(v: unknown) {
         creativeartsandsports: "creativearts",
         csl: "communityservicelearning",
         sportsandphysicaleducation: "physicaleducation",
+        // The ministry's combinations, KICD's designs and earlier platform lists spell these differently.
+        aviationtechnology: "aviation",
+        buildingandconstruction: "buildingconstruction",
+        fineart: "finearts",
+        indigenouslanguage: "indigenouslanguages",
+        mandarinechinese: "mandarin",
+        marineandfisheries: "marineandfisheriestechnology",
       } as Record<string, string>
     )[k] ?? k
   );

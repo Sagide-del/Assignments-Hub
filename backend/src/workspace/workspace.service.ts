@@ -2,10 +2,12 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma, Role } from "@prisma/client";
 import * as bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
+import { named, teachingCatalogue } from "../academic/catalogue";
 import { AuthService } from "../auth/auth.service";
+import { GoogleTeacherAuthService } from "../auth/google-teacher-auth.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { PrismaService } from "../prisma/prisma.service";
-import { PersonalResourceDto, RegisterTraineeDto, TransitionDto, UpdatePersonalResourceDto } from "./workspace.dto";
+import { GoogleTraineeDto, PersonalResourceDto, RegisterTraineeDto, TraineeProfileDto, TransitionDto, UpdatePersonalResourceDto } from "./workspace.dto";
 import { PROFILE_LABELS, workspaceProfile } from "./workspace.policy";
 
 const MAX_PERSONAL_RESOURCES = 500;
@@ -13,7 +15,7 @@ const OWN = { id: true, owner_id: true, type_code: true, title: true, body: true
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly db: PrismaService, private readonly auth: AuthService) {}
+  constructor(private readonly db: PrismaService, private readonly auth: AuthService, private readonly google: GoogleTeacherAuthService) {}
 
   async profile(actor: AuthenticatedUser) {
     const school = await this.db.school.findUniqueOrThrow({ where: { id: actor.schoolId }, select: { code: true } });
@@ -73,27 +75,33 @@ export class WorkspaceService {
     return { deleted: true };
   }
 
-  async registerTrainee(dto: RegisterTraineeDto) {
+  async registerTrainee({ password, ...dto }: RegisterTraineeDto) {
+    const user = await this.createTrainee(dto, { passwordHash: await bcrypt.hash(password, 12) });
+    return { email: user.email, workspace: "/trainee" };
+  }
+
+  /** Signs a trainee in with Google, or creates the account when their details are given. */
+  googleTrainee(dto: GoogleTraineeDto, ip?: string) {
+    const { registration } = dto;
+    return this.google.signIn(dto, {
+      create: registration && (({ googleSub, ...identity }) => this.createTrainee({ ...identity, ...registration }, { googleSub })),
+      unknown: "There is no trainee account for this Google email yet. Create your trainee account first.",
+    }, ip);
+  }
+
+  private async createTrainee(dto: Omit<RegisterTraineeDto, "password">, secret: { passwordHash: string } | { googleSub: string }) {
     const taken = () => new ConflictException("An account already uses this email. Sign in instead.");
-    if (await this.db.user.findFirst({ where: { email: { equals: dto.email, mode: "insensitive" } }, select: { id: true } }))
-      throw taken();
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+    if (await this.db.user.findFirst({ where: { email: { equals: dto.email, mode: "insensitive" } }, select: { id: true } })) throw taken();
     try {
       return await this.db.$transaction(async (tx) => {
         // A private tenant, as for independent teachers, so the account belongs to no school.
-        const school = await tx.school.create({
-          data: { name: "Personal teaching workspace", code: `TCHR-${randomUUID()}` },
-        });
-        const user = await tx.user.create({
+        const school = await tx.school.create({ data: { name: "Personal teaching workspace", code: `TCHR-${randomUUID()}` } });
+        return tx.user.create({
           data: {
-            schoolId: school.id, name: dto.name, email: dto.email, passwordHash, role: Role.TEACHER_TRAINEE,
-            parentPhone: dto.phone,
-            traineeProfile: {
-              create: { phone: dto.phone, institution: dto.institution || null, year_of_study: dto.year_of_study },
-            },
+            schoolId: school.id, name: dto.name, email: dto.email, ...secret, role: Role.TEACHER_TRAINEE, parentPhone: dto.phone,
+            traineeProfile: { create: { phone: dto.phone, institution: dto.institution || null, year_of_study: dto.year_of_study } },
           },
         });
-        return { email: user.email, workspace: "/trainee" };
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw taken();
@@ -103,7 +111,16 @@ export class WorkspaceService {
 
   async trainee(actor: AuthenticatedUser) {
     const row = await this.db.teacherTraineeProfile.findUniqueOrThrow({ where: { user_id: actor.id } });
-    return { name: actor.name, email: actor.email, institution: row.institution, year_of_study: row.year_of_study };
+    const user = await this.db.user.findUniqueOrThrow({ where: { id: actor.id }, select: { name: true, googleSub: true, passwordHash: true } });
+    return {
+      name: user.name, email: actor.email, institution: row.institution, year_of_study: row.year_of_study,
+      signs_in_with: { google: !!user.googleSub, password: !!user.passwordHash },
+      onboarded: row.learning_areas.length > 0,
+    };
+  }
+  async updateTrainee(dto: TraineeProfileDto, actor: AuthenticatedUser) {
+    await this.db.user.update({ where: { id: actor.id }, data: { name: dto.name, traineeProfile: { update: { institution: dto.institution || null, year_of_study: dto.year_of_study ?? null } } } });
+    return this.trainee(actor);
   }
 
   /**
@@ -112,9 +129,8 @@ export class WorkspaceService {
    * It gives no subscription and no school access.
    */
   async transition(dto: TransitionDto, actor: AuthenticatedUser, ip?: string) {
-    const catalogue = await this.db.curriculumTaxonomy.findMany({ distinct: ["grade", "subject"], select: { grade: true, subject: true } });
-    const chosen = [...new Map(dto.teaching_subjects.map((p) => [`${p.grade}:${p.subject.trim()}`, { grade: p.grade, subject: p.subject.trim() }])).values()];
-    if (chosen.some((p) => !catalogue.some((c) => c.grade === p.grade && c.subject === p.subject)))
+    const chosen = named(await teachingCatalogue(this.db), dto.teaching_subjects);
+    if (!chosen)
       throw new BadRequestException("Choose subjects from the available curriculum list.");
     const teacher = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${actor.id} FOR UPDATE`;
