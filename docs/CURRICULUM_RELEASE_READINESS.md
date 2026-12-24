@@ -22,10 +22,10 @@ These do not block release, because nothing unapproved reaches learners:
 
 | Check | Result |
 | --- | --- |
-| Backend | 130 suites, 938 tests: all passed. AI is faked |
+| Backend | 130 suites, 941 tests: all passed. AI is faked. Two PDF tests need `LIBRARY_CHROMIUM_EXECUTABLE`; the previous phase counted them as passed although they were skipped |
 | Importer and inventory (Python) | 10 passed; mathematics engine 4 passed |
 | Frontend | 16 of 16 groups, 214 tests passed |
-| Browser suites | 30 of 30 passed |
+| Browser suites | 30 of 30 passed; the learner page comparison was not repeated |
 | Type-check and builds | Passed |
 | Lint | 0 errors; 29 backend and 49 frontend warnings |
 | Learner compatibility | See `LEARNER_COMPATIBILITY_MATRIX.md` |
@@ -97,11 +97,7 @@ Still needed for that rehearsal:
 UPDATE users SET role = 'TEACHER', is_active = false WHERE role = 'TEACHER_TRAINEE' RETURNING id;
 ```
 
-  Also unpublish work given to chosen learners first. The previous version does not know about them and would show it to the whole class. Learners' answers are kept.
-
-```sql
-UPDATE assignments SET is_published = false WHERE is_published AND id IN (SELECT assignment_id FROM assignment_setting WHERE individual) RETURNING id;
-```
+- **Work set for chosen learners needs no step.** The database keeps it stored as unpublished, for a class nobody is in, whatever version of the application is running. After a rollback it is hidden from everyone, even if a teacher publishes it again, and no parent is texted. Answers are kept, and it opens again for the chosen learners when the new version returns. Tested against the real `main` build with `backend/scripts/testing/rollback-privacy.cjs`. Do not drop the triggers of migration `20261230010000_chosen_work_stays_closed` while rolled back.
 
 - **Data damaged:** restore the backup. Anything saved since the backup is lost.
 

@@ -1,4 +1,4 @@
-import { openToLearner } from '../teacher-scope/scope';
+import { inClass, openToLearner } from '../teacher-scope/scope';
 import { NotFoundException } from '@nestjs/common';
 import { Role } from '../common/enums/role.enum';
 import { AssignmentsService } from './assignments.service';
@@ -39,15 +39,19 @@ describe('AssignmentsService academic scoping', () => {
           schoolId: 8,
           grade: 'Grade 7',
           kind: AssignmentKind.STANDARD,
-          isPublished: true,
+          // Only published work, or work opened to this learner by name.
           AND: [
             openToLearner(42),
-            { OR: [{ targetClass: null }, { targetClass: 'Form 1' }] },
+            inClass(['Form 1']),
             { OR: [{ targetStream: null }, { targetStream: 'East' }] },
           ],
         }),
       }),
     );
+  });
+
+  it('opens only published work, or work released to a chosen learner', () => {
+    expect(openToLearner(42)).toEqual({ OR: [{ isPublished: true }, { setting: { is: { individual: true, released: true } }, recipients: { some: { student_id: 42 } } }] });
   });
 
   it('keeps KCSE papers in the dedicated student catalogue', async () => {
@@ -62,7 +66,7 @@ describe('AssignmentsService academic scoping', () => {
           schoolId: 8,
           grade: 'Grade 12',
           kind: AssignmentKind.KCSE_PAPER,
-          isPublished: true,
+          AND: expect.arrayContaining([openToLearner(42)]),
         }),
       }),
     );

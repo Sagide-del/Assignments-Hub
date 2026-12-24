@@ -24,6 +24,7 @@ export class AnalyticsService {
         maxPoints: true,
         createdById: true,
         targetClass: true,
+        setting: { select: { individual: true } },
         targetStream: true,
       },
     });
@@ -159,7 +160,7 @@ export class AnalyticsService {
     return {
       assignmentId: assignment.id,
       assignmentTitle: assignment.title,
-      targetClass: assignment.targetClass,
+      targetClass: assignment.setting?.individual ? null : assignment.targetClass,
       targetStream: assignment.targetStream,
       maxPoints,
       overview: {

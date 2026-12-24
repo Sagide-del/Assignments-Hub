@@ -59,7 +59,7 @@ read them.
 
 1. Run `npm run prisma:deploy`.
 2. Confirm `AWS_REGION` and `AWS_S3_BUCKET` point to private storage.
-3. Configure `OPENAI_API_KEY` (see `backend/src/ai/openai.service.ts`).
+3. Configure `DEEPSEEK_API_KEY` (see `backend/src/ai/openai.service.ts`).
 4. Keep all AI feature flags off.
 5. Deploy the backend and verify its health.
 6. Enable a school configuration only after Phase 3 authenticated endpoints

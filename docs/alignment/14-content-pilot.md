@@ -1,29 +1,48 @@
 # 14. Content pilot, quality checks and AI cost
 
-## Pilot
+## First live pilot
 
-Defined in `backend/src/question-bank/curriculum-pilot.ts` and shown in Curriculum registry, Generate content, First pilot. It only fills in the ordinary batch form; each batch still needs its own check and start.
+41 Grade 8 Integrated Science resources, defined in `backend/src/question-bank/curriculum-pilot.ts` and shown in Curriculum registry, Generate content, First pilot. Each item only fills in the ordinary batch form and needs its own check, budget and start.
 
-**Now: 0 of 13 items can start**, because no outcome is approved. On a throwaway copy where the four batches were approved, all 13 could.
+**Now: 0 of 41 can start**, because no outcome is approved. On a throwaway copy with the 37 outcomes approved, all 41 could. Dry run, no AI called:
 
-| Item | AI requests | Expected cost (US$) |
-|---|---|---|
-| Grade 6 Mathematics: 100 questions / 5 notes / 3 assignments / 2 lesson plans | 16 / 5 / 3 / 2 | 0.191 / 0.077 / 0.052 / 0.031 |
-| Grade 8 Integrated Science: 100 questions / 5 notes / 5 practicals / 2 lesson plans | 8 / 5 / 5 / 2 | 0.166 / 0.077 / 0.077 / 0.030 |
-| PP2: 10 activities / 5 observation assessments | 10 / 5 | 0.151 / 0.077 |
-| DTE Microteaching: 10 guides / 5 practice activities / 5 assessments | 10 / 5 / 5 | 0.151 / 0.075 / 0.075 |
-| **Total: 257 resources** | **81** | **1.23 expected, 2.84 at most** |
+| Resource | Goes to, after review | AI requests | Expected US$ | Smallest budget US$ |
+|---|---|---|---|---|
+| 20 multiple-choice questions | Question bank, then My Assignments | 8 | 0.055 | 0.09 |
+| 10 structured questions | Question bank, then My Assignments | 8 | 0.041 | 0.08 |
+| 3 study notes | My Study Hub | 3 | 0.045 | 0.08 |
+| 2 revision guides | Learning Coach | 2 | 0.030 | 0.07 |
+| 2 assignments of 10 questions | Question bank, then My Assignments | 2 | 0.034 | 0.07 |
+| 2 laboratory practicals | Junior Science Lab | 2 | 0.030 | 0.07 |
+| 1 lesson plan | Teaching planner | 1 | 0.015 | 0.05 |
+| 1 assessment rubric | Teacher Assessment Hub | 1 | 0.015 | 0.05 |
+| **Total** | | **27** | **0.27** | **0.56** |
 
-- The planner counts 284, because it counts the 3 assignments as their 30 questions.
-- About $0.002 a question and $0.015 a document.
-- **Recommended maximum budget: $5.** It covers the highest cost with room for some regeneration.
-- **Duration is not known.** No paid request was made. Requests run one after another and each stops after 180 seconds, so 81 cannot take more than about 4 hours.
+- These use peak prices. Off-peak costs half: about $0.13.
+- If every answer ran to its longest allowed length, the total would be $0.95. The budgets stop it earlier: a request that could pass its budget is not sent.
+- **Suggested limit: $1.00**, which leaves room for some regeneration.
+- Duration is not known until a real request is made. Each stops after 180 seconds, so 27 cannot take more than 81 minutes.
+- Every resource stores its outcomes, source document, pages and destination. The Learning Coach also offers a revision guide to learners weak in its sub-strand.
 
-Grade 10 Core Mathematics, Biology, and Music and Dance were tried only as previews in the provisional test mode: the instructions were built, no AI was called, and nothing was stored.
+`journeys.database.spec.ts`, journey 6, sends all 41 through the real worker with a fake AI. Each reached its own place, and none was visible before review and publication.
+
+The larger pilot planned earlier, with Grade 6 Mathematics, PP2 and Microteaching, can be prepared in the ordinary form once those batches are approved.
+
+### Starting it, once the spending is authorised
+
+1. Approve the Grade 8 outcomes in the staging copy (document 13).
+2. Stop the staging copy. Set `DEEPSEEK_API_KEY` for that terminal only, never in a file or a chat, and `AI_PRICES_CONFIRMED` to `true` once you have compared the prices below.
+3. Start it with `node scripts/staging-review.cjs --paid-pilot`.
+4. In Generate content, First pilot, press **Prepare** on an item, enter its budget, **Check this request**, then **Start generation**. Only this last button spends money. Begin with the lesson plan, the cheapest item, and read it before starting the rest.
+5. Review as usual. Publishing stays off.
+
+### Evaluating it
+
+`node scripts/pilot-evaluation.cjs --out=FILE.csv`, run in `backend` with `DATABASE_URL` set, writes one row for each resource: its outcomes, source pages, destination, status, automatic findings, cost and seconds. Empty columns wait for a person's score, 1 to 4, on academic accuracy, curriculum alignment, grade appropriateness, answer correctness, difficulty, Kenyan context, assessment quality, duplication, practical feasibility and formatting.
 
 ## Prices
 
-Model: `deepseek-v4-pro`. US$ per million tokens:
+Model `deepseek-v4-pro`, read from DeepSeek's own [price page](https://api-docs.deepseek.com/quick_start/pricing/) on 24 December 2026. US$ per million tokens:
 
 | | Off-peak | Peak | Configured |
 |---|---|---|---|
@@ -31,9 +50,10 @@ Model: `deepseek-v4-pro`. US$ per million tokens:
 | Input, cached | 0.022 | 0.044 | Charged as not cached |
 | Output | 1.98 | 3.96 | 3.96 |
 
-From a search-index copy of the official page about 35 days old; the live page could not be opened from here. **Treat these as unconfirmed.** Open <https://api-docs.deepseek.com/quick_start/pricing/>, compare, then set `AI_PRICES_CONFIRMED="true"`. The configured prices match the peak rate, so estimates should be on the high side.
-
-The provider reasons before answering by default, which is billed as output. Batches and document writing now switch that off. Other AI features still use the default.
+- Peak is 04:00 to 07:00 and 09:00 to 13:00 Kenyan time, Monday to Friday, except Chinese public holidays. All other hours are off-peak.
+- The configured prices are the peak ones, so estimates err on the high side. The screens call them unconfirmed until `AI_PRICES_CONFIRMED="true"`. Prices can change: look at the page again before a large batch.
+- The address, `https://api.deepseek.com`, and the model name match the code. No request was made, so the account, key and balance are untested.
+- Reasoning before the answer is on by default and billed as output. Batches and document writing switch it off. Other AI features still use the default.
 
 ## Quality checks
 

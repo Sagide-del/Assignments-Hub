@@ -174,6 +174,7 @@ export interface DesignImportResult {
   remaining: number;
 }
 export interface BatchRequest {
+  format?: "MULTIPLE_CHOICE" | "STRUCTURED";
   level: string;
   subject: string;
   strand?: string;
@@ -202,6 +203,11 @@ export interface PilotPlan {
   enabled: boolean; prices: { input: number; output: number; confirmed: boolean };
   items: { key: string; label: string; request: Omit<BatchRequest, "budget_usd">; ready: boolean; resources: number; already_saved: number; ai_requests: number; missing: string | null }[];
   totals: { asked: number; resources: number; ai_requests: number; expected_usd: number; highest_usd: number };
+}
+/** One outcome with everything needed to judge it. `full` is what the design says with any corrections on top. */
+export interface SheetOutcome extends RegistryRecord {
+  page_no: number; preview_url: string; full: Record<string, string>; warnings: string[]; extracted: RegistryCandidate["extracted"];
+  source: { title: string | null; version: string | null; publication: string | null; first_page: number | null; last_page: number | null };
 }
 export interface ReviewBrief {
   course: string; level: string; subject: string; outcomes: number; sub_strands: number; approved: number; ready: number; excluded: Record<string, number>; assessment: number;
@@ -324,6 +330,7 @@ export const registryApi = {
   }) => api.post<{ status: ReviewStatus; version: number }>("/platform/curriculum/review", body).then((r) => r.data),
   reviewBatches: (fingerprint: string, level: string) => get<ReviewBatch[]>("review/batches", { fingerprint, level }),
   reviewBrief: (fingerprint: string, course: string) => get<ReviewBrief>("review/brief", { fingerprint, course }),
+  reviewSheet: (fingerprint: string, course: string) => get<SheetOutcome[]>("review/sheet", { fingerprint, course }),
   subjectCount: (q: ReviewScope) =>
     get<{ ready: number; waiting: number; excluded: Record<string, number>; strands: ScopeCount[]; editions: ScopeCount[] }>("review/subject", q),
   reviewSubject: (body: ReviewScope & { expected: number; reason: string }) =>

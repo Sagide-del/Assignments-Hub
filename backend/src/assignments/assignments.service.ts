@@ -1,6 +1,6 @@
 import { schoolPeriod } from "../workspace/school-periods";
 import { periodWindow } from "../workspace/publication-schedule";
-import { assignmentStream, chosenLearners, openToLearner, submissionScope } from "../teacher-scope/scope";
+import { asShown, assignmentStream, chosenLearners, inClass, openToLearner, submissionScope } from "../teacher-scope/scope";
 import { BadRequestException, ForbiddenException, Injectable, Optional, Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
@@ -81,11 +81,11 @@ export class AssignmentsService {
     const grade = normalizeGrade(dto.grade) ?? dto.grade;
 
     const learners = dto.learnerIds ? await chosenLearners(this.prisma, actor, dto.learnerIds, { ...dto, grade, schoolId }) : null;
-    const assignment = await tx.assignment.create({
+    const saved = await tx.assignment.create({
       data: {
         schoolId,
         // Saved together with the assignment, so it is never open to the whole class for a moment.
-        ...(setting ? { setting: { create: { purpose: setting.purpose, period_id: setting.period_id, resource_id: dto.libraryResourceId, individual: !!learners } } } : {}),
+        ...(setting ? { setting: { create: { purpose: setting.purpose, period_id: setting.period_id, resource_id: dto.libraryResourceId, individual: !!learners, released: !!learners && (dto.isPublished ?? true) } } } : {}),
         ...(learners ? { recipients: { create: learners.map((student_id) => ({ student_id })) } } : {}),
         title: dto.title,
         description: dto.description,
@@ -98,7 +98,7 @@ export class AssignmentsService {
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
         maxPoints: dto.maxPoints ?? 100,
         timeAllowedMinutes: dto.timeAllowedMinutes,
-        isPublished: dto.isPublished ?? true,
+        isPublished: !learners && (dto.isPublished ?? true),
         publishDate: dto.publishDate ? new Date(dto.publishDate) : undefined,
         resources: dto.resources && dto.resources.length ? dto.resources : undefined,
         attachments: dto.attachments && dto.attachments.length ? (dto.attachments as any) : undefined,
@@ -129,6 +129,7 @@ export class AssignmentsService {
       },
       include: { questions: { orderBy: { order: 'asc' } }, rubric: true },
     });
+    const assignment = asShown(saved, learners ? { individual: true, released: dto.isPublished ?? true } : null);
     if (traced.length)
       await this.curriculum?.carry(
         dto.questions!.flatMap((q, index) => {
@@ -310,18 +311,10 @@ export class AssignmentsService {
         // Students only ever see published + already-released assignments.
         ...(isStudent
           ? {
-              isPublished: true,
               OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
               AND: [
                 openToLearner(actor.id),
-                {
-                  OR: [
-                    { targetClass: null },
-                    ...(studentProfile?.className
-                      ? [{ targetClass: studentProfile.className }]
-                      : []),
-                  ],
-                },
+                inClass(studentProfile?.className ? [studentProfile.className] : []),
                 {
                   OR: [
                     { targetStream: null },
@@ -351,10 +344,10 @@ export class AssignmentsService {
       : assignments;
     const visibleAssignments = actor.isIndependentTrial ? scopedAssignments.slice(0, 1) : scopedAssignments;
     const settings = new Map((visibleAssignments.length ? await this.prisma.assignmentSetting.findMany({ where: { assignment_id: { in: visibleAssignments.map((a) => a.id) } }, include: { period: { select: { name: true } }, assignment: { select: { _count: { select: { recipients: true } } } } } }) : [])
-      .map((s) => [s.assignment_id, { purpose: s.purpose, ...(s.individual && !isStudent ? { learnerCount: s.assignment._count.recipients } : {}), ...(s.period ? { periodName: s.period.name } : {}) }]));
+      .map((s) => [s.assignment_id, { stored: s, shown: { purpose: s.purpose, ...(s.individual && !isStudent ? { learnerCount: s.assignment._count.recipients } : {}), ...(s.period ? { periodName: s.period.name } : {}) } }]));
     return visibleAssignments.map((assignment) => ({
-      ...assignment,
-      ...settings.get(assignment.id),
+      ...asShown(assignment, settings.get(assignment.id)?.stored),
+      ...settings.get(assignment.id)?.shown,
       _count: {
         ...assignment._count,
         questions:
@@ -381,13 +374,13 @@ export class AssignmentsService {
         sections: { orderBy: { order: 'asc' } },
         rubric: true,
         deliveryConfig: true,
-        setting: { select: { individual: true } },
+        setting: { select: { individual: true, released: true } },
         recipients: { select: { student: { select: { id: true, name: true } } } },
         _count: { select: { questions: true, submissions: actor.role === Role.TEACHER ? { where: await submissionScope(this.prisma, actor) } : true } },
       },
     });
     if (!found) throw new NotFoundException('Assignment not found');
-    const { setting, recipients, ...assignment } = found;
+    const { setting, recipients, ...stored } = found, assignment = asShown(stored, setting);
     this.assertSameTenant(assignment.schoolId, actor);
 
     if (actor.role === Role.TEACHER && assignment.createdById !== actor.id) {
@@ -430,7 +423,6 @@ export class AssignmentsService {
         grade: actor.grade ?? undefined,
         kind: AssignmentKind.STANDARD,
         AND: [openToLearner(actor.id)],
-        isPublished: true,
         OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
       },
       select: { id: true },
@@ -771,37 +763,43 @@ export class AssignmentsService {
     this.validateQuestionConfigs(dto.questions);
 
     if (dto.questions !== undefined) {
-      return this.replaceAssignmentQuestions(id, dto, actor);
+      return this.replaceAssignmentQuestions(id, dto, actor, 'learners' in assignment);
     }
 
     // Metadata-only updates preserve the existing question records.
     // `attachments`/`resources`, if
     // provided, replace the array wholesale — the client is expected to
     // send the full desired list, not a delta.
-    return this.prisma.assignment.update({
+    const { setting, ...saved } = await this.prisma.assignment.update({
       where: { id },
       data: {
         title: dto.title,
         description: dto.description,
         subject: dto.subject,
         grade: dto.grade !== undefined ? (normalizeGrade(dto.grade) ?? dto.grade) : undefined,
-        targetClass: dto.targetClass !== undefined ? (dto.targetClass.trim() || null) : undefined,
+        ...this.release('learners' in assignment, dto),
         targetStream: dto.targetStream !== undefined ? (dto.targetStream.trim() || null) : undefined,
         type: dto.type,
         kind: dto.kind,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
         maxPoints: dto.maxPoints,
         timeAllowedMinutes: dto.timeAllowedMinutes,
-        isPublished: dto.isPublished,
         publishDate: dto.publishDate ? new Date(dto.publishDate) : undefined,
         resources: dto.resources as any,
         attachments: dto.attachments as any,
       },
-      include: { questions: { orderBy: { order: 'asc' } }, rubric: true },
+      include: { questions: { orderBy: { order: 'asc' } }, rubric: true, setting: { select: { individual: true, released: true } } },
     });
+    return asShown(saved, setting);
   }
 
-  private async replaceAssignmentQuestions(id: number, dto: UpdateAssignmentDto, actor: AuthenticatedUser) {
+  /** Publishing work for chosen learners opens it to them; the assignment itself stays closed. */
+  private release(chosen: boolean, dto: UpdateAssignmentDto) {
+    if (chosen) return dto.isPublished === undefined ? {} : { setting: { update: { released: dto.isPublished } } };
+    return { isPublished: dto.isPublished, targetClass: dto.targetClass !== undefined ? (dto.targetClass.trim() || null) : undefined };
+  }
+
+  private async replaceAssignmentQuestions(id: number, dto: UpdateAssignmentDto, actor: AuthenticatedUser, chosen: boolean) {
     const questions = dto.questions;
     if (!questions?.length) {
       throw new BadRequestException('An assignment must contain at least one question');
@@ -822,7 +820,7 @@ export class AssignmentsService {
         await tx.question.deleteMany({ where: { assignmentId: id } });
         await tx.section.deleteMany({ where: { assignmentId: id } });
 
-        const saved = await tx.assignment.update({
+        const { setting, ...saved } = await tx.assignment.update({
           where: { id },
           data: {
             title: dto.title,
@@ -832,14 +830,13 @@ export class AssignmentsService {
               dto.grade !== undefined
                 ? (normalizeGrade(dto.grade) ?? dto.grade)
                 : undefined,
-            targetClass: dto.targetClass !== undefined ? (dto.targetClass.trim() || null) : undefined,
+            ...this.release(chosen, dto),
             targetStream: dto.targetStream !== undefined ? (dto.targetStream.trim() || null) : undefined,
             type: dto.type,
             kind: dto.kind,
             dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
             maxPoints: dto.maxPoints,
             timeAllowedMinutes: dto.timeAllowedMinutes,
-            isPublished: dto.isPublished,
             publishDate: dto.publishDate
               ? new Date(dto.publishDate)
               : undefined,
@@ -868,6 +865,7 @@ export class AssignmentsService {
           include: {
             questions: { orderBy: { order: 'asc' } },
             rubric: true,
+            setting: { select: { individual: true, released: true } },
             _count: { select: { questions: true, submissions: true } },
           },
         });
@@ -880,7 +878,7 @@ export class AssignmentsService {
           actor.id,
           tx,
         );
-        return saved;
+        return asShown(saved, setting);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );

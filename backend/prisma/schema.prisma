@@ -4345,6 +4345,8 @@ model AssignmentSetting {
   resource_id   String?
   /// Only the listed learners get this work.
   individual    Boolean           @default(false)
+  /// Whether the listed learners may open it. The assignment itself is always stored unpublished; see migration 20261230010000.
+  released      Boolean           @default(false)
   assignment    Assignment        @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
   period        AcademicPeriod?   @relation(fields: [period_id], references: [id], onDelete: SetNull)
   resource      PersonalResource? @relation(fields: [resource_id], references: [id], onDelete: SetNull)

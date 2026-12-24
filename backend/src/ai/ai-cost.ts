@@ -1,8 +1,8 @@
 import { AiGenerationResult } from "./interfaces/ai-provider.interface";
 
 /**
- * US dollars per million tokens. The defaults are the highest DeepSeek V4 Pro rates reported in
- * December 2026. Set the variables from the provider's own price page before relying on an amount.
+ * US dollars per million tokens. The defaults are DeepSeek V4 Pro's peak rates, read from its own price
+ * page on 24 December 2026; other hours cost half. Check the page again before relying on an amount.
  */
 const rate = (name: string, fallback: number) => {
   const n = Number(process.env[name]);

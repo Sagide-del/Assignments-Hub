@@ -1,6 +1,6 @@
 import { GradingService } from "../student/grading.service";
 import { Optional } from "@nestjs/common";
-import { openToLearner, submissionScope, assertStudentScope } from "../teacher-scope/scope";
+import { asShown, openToLearner, submissionScope, assertStudentScope } from "../teacher-scope/scope";
 import {
   BadRequestException,
   ConflictException,
@@ -69,7 +69,7 @@ export class SubmissionsService {
   async create(assignmentId: number, dto: CreateSubmissionDto, actor: AuthenticatedUser) {
     const assignment = await this.prisma.assignment.findUnique({
       where: { id: assignmentId },
-      include: { questions: true, deliveryConfig: true, setting: { select: { individual: true } }, recipients: { where: { student_id: actor.id }, select: { student_id: true } } },
+      include: { questions: true, deliveryConfig: true, setting: { select: { individual: true, released: true } }, recipients: { where: { student_id: actor.id }, select: { student_id: true } } },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
     if (assignment.schoolId !== actor.schoolId) {
@@ -80,12 +80,12 @@ export class SubmissionsService {
         where: { userId: actor.id },
         select: { className: true, stream: true },
       });
-      const outsideScope =
-        !assignment.isPublished ||
+      const shown = asShown(assignment, assignment.setting), outsideScope =
+        !shown.isPublished ||
         (assignment.setting?.individual && !assignment.recipients.length) ||
         (assignment.publishDate && assignment.publishDate > new Date()) ||
         (actor.grade && assignment.grade !== actor.grade) ||
-        (assignment.targetClass && assignment.targetClass !== profile?.className) ||
+        (shown.targetClass && shown.targetClass !== profile?.className) ||
         (assignment.targetStream && assignment.targetStream !== profile?.stream);
       if (outsideScope) throw new NotFoundException('Assignment not found');
       await this.assertIndependentTrialCanAccess(assignment.id, actor);
@@ -222,7 +222,6 @@ export class SubmissionsService {
         grade: actor.grade ?? undefined,
         kind: AssignmentKind.STANDARD,
         AND: [openToLearner(actor.id)],
-        isPublished: true,
         OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
       },
       select: { id: true },

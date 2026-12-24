@@ -66,7 +66,7 @@ What is missing is listed in `6-missing-content.md`.
 
 Curriculum registry, Generate content. The administrator chooses level, subject, strand, sub-strand, content, difficulty, quantity and audience. "Check this request" uses no AI and shows the jobs, AI requests, skipped sub-strands, tokens and cost. What the repository already holds for the same outcomes, content, difficulty and audience is subtracted, unless `again` is sent. A budget is needed to start; a request estimated above it is refused, and jobs stop once it is spent. Jobs running at the same moment can pass it by one AI request each.
 
-Costs use `AI_PRICE_INPUT_USD_PER_MILLION` and `AI_PRICE_OUTPUT_USD_PER_MILLION`. The defaults, 1.32 and 3.96, are the highest rates reported for DeepSeek V4 Pro in December 2026 and were not confirmed on its own price page. Set the current rates before generating. Estimates use planned answer lengths, not measured ones.
+Costs use `AI_PRICE_INPUT_USD_PER_MILLION` and `AI_PRICE_OUTPUT_USD_PER_MILLION`. The defaults, 1.32 and 3.96, are the peak rates of DeepSeek V4 Pro, read from its own price page on 24 December 2026. Check them again before a large batch. Estimates use planned answer lengths, not measured ones.
 
  Jobs run in the existing content queue; a retry continues after what was saved, and repeated requests are reused.
 

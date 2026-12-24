@@ -1,4 +1,4 @@
-import { studentScope } from "../teacher-scope/scope";
+import { published, studentScope } from "../teacher-scope/scope";
 import { TeacherEditableService } from "./editable.service";
 import {
   Injectable,
@@ -51,7 +51,7 @@ export class TPADService {
           where: {
             createdById: teacherId,
             schoolId: teacher.schoolId,
-            isPublished: true,
+            AND: [published],
             createdAt: dates,
             OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
           },

@@ -1,4 +1,4 @@
-import { openToLearner } from "../teacher-scope/scope";
+import { inClass, openToLearner } from "../teacher-scope/scope";
 import { Injectable } from "@nestjs/common";
 import { StudentScopeService } from "./student-scope.service";
 import { allowedAssignmentSubject } from "./assignment-subjects";
@@ -29,11 +29,10 @@ export class StudentAssignmentsService {
       where: {
         schoolId: actor.schoolId,
         grade: `Grade ${scope.grade}`,
-        isPublished: true,
         AND: [
           openToLearner(actor.id),
           { OR: [{ targetStream: null }, { targetStream: { in: labels } }] },
-          { OR: [{ targetClass: null }, { targetClass: { in: labels } }] },
+          inClass(labels),
         ],
         OR: modules.map((m) => ({
           rawJson: { path: ["cms_module_id"], equals: m.id },

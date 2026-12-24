@@ -111,14 +111,20 @@ export async function assertStudentScope(
       "This learner is outside your assigned classes.",
     );
 }
-/** Work given to chosen learners is open to them alone. Everything else follows its class and stream, as before. */
+/** Work for chosen learners is stored unpublished, under a class nobody is in, so older versions of the application keep it closed. */
+const chosenAndReleased: Prisma.AssignmentWhereInput = { setting: { is: { individual: true, released: true } } };
+/** Published to a class, or released to chosen learners. For staff views and counts. */
+export const published: Prisma.AssignmentWhereInput = { OR: [{ isPublished: true }, chosenAndReleased] };
+/** Published, and open to this learner: chosen learners' work only if they were chosen. Class and stream are checked separately. */
 export const openToLearner = (id: number): Prisma.AssignmentWhereInput => ({
-  OR: [
-    { setting: { is: null } },
-    { setting: { is: { individual: false } } },
-    { recipients: { some: { student_id: id } } },
-  ],
+  OR: [{ isPublished: true }, { ...chosenAndReleased, recipients: { some: { student_id: id } } }],
 });
+export const inClass = (classes: string[]): Prisma.AssignmentWhereInput => ({
+  OR: [{ targetClass: null }, { targetClass: { in: classes } }, { setting: { is: { individual: true } } }],
+});
+/** An assignment as the application shows it, whichever way it is stored. */
+export const asShown = <T extends { isPublished: boolean; targetClass: string | null }>(a: T, setting?: { individual: boolean; released: boolean } | null): T =>
+  setting?.individual ? { ...a, isPublished: setting.released, targetClass: null } : a;
 /** The chosen learners, checked: active, in this school, grade and stream, and taught this subject by the teacher who asks. */
 export async function chosenLearners(
   db: PrismaService,

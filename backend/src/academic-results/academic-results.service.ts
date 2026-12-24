@@ -177,7 +177,6 @@ export class AcademicResultsService {
       where: {
         schoolId: actor.schoolId,
         AND: [openToLearner(actor.id)],
-        isPublished: true,
         grade: actor.grade ?? undefined,
         subject: { in: weakSubjects.map((subject) => subject.subject), mode: 'insensitive' },
       },

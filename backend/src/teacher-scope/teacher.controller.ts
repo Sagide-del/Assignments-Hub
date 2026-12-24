@@ -7,7 +7,7 @@ import { Role } from "../common/enums/role.enum";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { OptionalParseIntPipe } from "../common/pipes/optional-parse-int.pipe";
 import { TeacherScopeGuard } from "./teacher-scope.guard";
-import { resultScope, studentScope } from "./scope";
+import { asShown, resultScope, studentScope } from "./scope";
 
 @Controller("teacher")
 @Roles(Role.TEACHER, Role.SCHOOL_ADMIN, Role.PLATFORM_ADMIN)
@@ -107,8 +107,8 @@ export class TeacherController {
         ...(actor.role === Role.TEACHER ? { createdById: actor.id } : {}),
       },
       orderBy: { createdAt: "desc" },
-      include: { setting: { select: { individual: true } }, _count: { select: { recipients: true } } },
+      include: { setting: { select: { individual: true, released: true } }, _count: { select: { recipients: true } } },
     });
-    return rows.map(({ setting, _count, ...a }) => ({ ...a, ...(setting?.individual ? { learnerCount: _count.recipients } : {}) }));
+    return rows.map(({ setting, _count, ...a }) => ({ ...asShown(a, setting), ...(setting?.individual ? { learnerCount: _count.recipients } : {}) }));
   }
 }

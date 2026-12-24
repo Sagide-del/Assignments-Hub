@@ -352,10 +352,17 @@ export function BatchGeneration() {
             <input className={input} maxLength={300} value={form.subStrand} onChange={(e) => set({ subStrand: e.target.value })} />
           </Field>
           <Field label="Content">
-            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, component: undefined, lab: undefined, tool: undefined })}>
+            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, format: undefined, component: undefined, lab: undefined, tool: undefined })}>
               <Options of={TYPES} />
             </select>
           </Field>
+          {form.resourceType === "PRACTICE_QUESTIONS" && (
+            <Field label="Question format">
+              <select className={input} value={form.format ?? "MULTIPLE_CHOICE"} onChange={(e) => set({ format: e.target.value as "MULTIPLE_CHOICE" | "STRUCTURED" })}>
+                <Options of={{ MULTIPLE_CHOICE: "Multiple choice", STRUCTURED: "Structured, with written answers" }} />
+              </select>
+            </Field>
+          )}
           <Field label="Audience">
             <select className={input} value={form.profile} onChange={(e) => set({ profile: e.target.value, component: undefined, lab: undefined, tool: undefined })}>
               <Options of={AUDIENCES} />

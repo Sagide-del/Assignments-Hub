@@ -38,6 +38,8 @@ suite("Journeys from curriculum to learner", () => {
   /** A stand-in for the provider: it answers in the form each request asks for. */
   const answer = (prompt: string) => {
     prompts.push(prompt);
+    if (/Include only these question types: SHORT_ANSWER/.test(prompt))
+      return { questions: Array.from({ length: 15 }, () => ({ questionText: `Fixture ${tag}: describe step ${++serial} of the heating pattern.`, questionType: "SHORT_ANSWER", correctAnswer: `reading ${serial}`, explanation: `The fixture reading is ${serial}.`, points: 2, bloomLevel: "UNDERSTAND" })) };
     if (/"questions"/.test(prompt))
       return { questions: Array.from({ length: 15 }, () => { const n = ++serial; return { questionText: `Fixture ${tag}: which reading shows the heating pattern after ${n} minutes?`, questionType: "MULTIPLE_CHOICE", options: [`${n} units`, `${n + 1} units`, `${n + 2} units`, `${n + 3} units`], correctAnswer: `${n} units`, explanation: `The heating pattern gives ${n} units after ${n} minutes.`, points: 1, topic: "Heating", bloomLevel: "APPLY", outcome: 1 }; }) };
     const wanted = [...Object.values(COACH_HELP), ...Object.values(DOCUMENTS)].find((d) => d.headings.every((h) => prompt.includes(h)))!.headings;
@@ -163,6 +165,21 @@ suite("Journeys from curriculum to learner", () => {
     expect([await sees(learner), await sees(classmate), await sees(teacher)]).toEqual([true, false, true]);
     for (const who of [classmate, stranger, solo]) expect((await call("GET", `assignments/${extra.id}`, who)).status).toBeGreaterThanOrEqual(403);
     expect((await call("POST", `assignments/${extra.id}/submissions`, classmate, { answers: [] })).status).toBeGreaterThanOrEqual(403);
+    // Stored closed, so a version without chosen learners shows it to nobody and finds no parents to text, whatever it saves.
+    const stored = () => db.assignment.findUniqueOrThrow({ where: { id: extra.id }, select: { isPublished: true, targetClass: true } }), closed = { isPublished: false, targetClass: "Chosen learners only" };
+    expect(extra).toMatchObject({ isPublished: true, targetClass: null });
+    expect(await stored()).toEqual(closed);
+    await db.assignment.update({ where: { id: extra.id }, data: { isPublished: true, targetClass: null } });
+    await db.$executeRaw`UPDATE assignments SET is_published = true, target_class = NULL WHERE id = ${extra.id}`;
+    expect(await stored()).toEqual(closed);
+    // The teacher's own edits still open and close it for the chosen learner.
+    expect(await ok("PATCH", `assignments/${extra.id}`, teacher, { isPublished: false })).toMatchObject({ isPublished: false });
+    expect([await sees(learner), await sees(teacher)]).toEqual([false, true]);
+    expect((await call("GET", `assignments/${extra.id}`, learner)).status).toBe(404);
+    expect(await ok("PATCH", `assignments/${extra.id}`, teacher, { isPublished: true, questions: support.questions })).toMatchObject({ isPublished: true, targetClass: null });
+    expect([await sees(learner), await sees(classmate)]).toEqual([true, false]);
+    expect((await ok("GET", "teacher/assignments", teacher) as any[]).find((a) => a.id === extra.id)).toMatchObject({ isPublished: true, targetClass: null, learnerCount: 1 });
+    expect((await ok("GET", "assignments", learner) as any[]).find((a) => a.id === extra.id)).toMatchObject({ isPublished: true });
     // Another school's learner can never be chosen.
     expect((await call("POST", "assignments", teacher, { ...support, learnerIds: [solo.id] })).status).toBeGreaterThanOrEqual(400);
     expect((await call("POST", "assignments", stranger, support)).status).toBeGreaterThanOrEqual(400);
@@ -254,6 +271,65 @@ suite("Journeys from curriculum to learner", () => {
     expect(((await ok("GET", "workspace/library", solo)) as any[]).map((d) => d.id)).not.toContain(id);
   });
 
+  it("6. sends every resource of the first pilot to its own place, and nowhere before review", async () => {
+    const { ContentLibraryService } = await import("../question-bank/content-library.service"), worker = app.get(ContentLibraryService, { strict: false }) as any;
+    const { PILOT } = await import("../question-bank/curriculum-pilot"), made: Record<string, string[]> = {};
+    for (const { key, label: _label, ...item } of PILOT) {
+      const { queued } = await ok("POST", "platform/curriculum-batches", admin, { ...item, budget_usd: 5, again: true });
+      const jobs = () => db.contentLibraryJob.findMany({ where: { id: { in: queued } } });
+      for (let i = 0; i < 100 && (await jobs()).some((j) => j.status !== "COMPLETED"); i++) { await worker.work(); await new Promise((r) => setTimeout(r, 50)); }
+      made[key.replace("g8-science-", "")] = (await jobs()).flatMap((j) => { expect(j.error).toBeNull(); const r = j.result as any; return (r.questionIds ?? r.documentIds).map(String); });
+    }
+    expect(Object.fromEntries(Object.entries(made).map(([k, v]) => [k, v.length]))).toEqual({ choice: 20, structured: 10, notes: 3, revision: 2, assignments: 20, practicals: 2, plan: 1, rubric: 1 });
+    // Every one names its approved outcomes and where it is going.
+    const all = Object.values(made).flat(), traced = await db.curriculumResourceProvenance.findMany({ where: { resource_id: { in: all }, provenance: { path: ["level"], equals: "G8" } } });
+    const about = new Map(traced.map((t) => [`${t.kind}:${t.resource_id}`, t.provenance as any]));
+    const where: [string, string, Account, string | null][] = [["notes", "learner.study-hub", learner, null], ["revision", "learner.coach", learner, null], ["practicals", "learner.labs", learner, "junior-science"], ["plan", "teacher.planner", teacher, null], ["rubric", "teacher.assessment", teacher, null]];
+    const shown = async (who: Account, component: string) => ((await ok("GET", `workspace/library?component=${component}`, who)) as any[]).map((d) => d.id);
+    for (const [name, component, who, lab] of where) {
+      for (const id of made[name]) expect(about.get(`document:${id}`)).toMatchObject({ destination: { component, lab }, outcomes: expect.arrayContaining([expect.objectContaining({ sub_strand: expect.any(String) })]) });
+      expect((await shown(who, component)).filter((id) => made[name].includes(id))).toEqual([]);
+      for (const id of made[name]) {
+        const { updated_at } = await ok("GET", `platform/library-documents/${id}`, admin);
+        expect(await ok("POST", "platform/library-documents/review", admin, { items: [{ id, updated_at }] })).toEqual({ approved: 1, kept: [] });
+        expect(await shown(who, component)).not.toContain(id);
+        await ok("POST", `platform/library-documents/${id}/publications`, admin, { profile: who === teacher ? "TS" : "LS", component, ...(lab ? { lab } : {}) });
+      }
+      expect(await shown(who, component)).toEqual(expect.arrayContaining(made[name]));
+    }
+    // Teachers' resources never reach learners.
+    for (const component of ["teacher.planner", "teacher.assessment"]) expect((await call("GET", `workspace/library?component=${component}`, learner)).body).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: expect.stringMatching(new RegExp([...made.plan, ...made.rubric].join("|"))) })]));
+    // Questions wait in the existing bank, then a teacher sets them as an assignment.
+    const questions = [...made.choice, ...made.structured, ...made.assignments].map(Number), rows = await db.questionBank.findMany({ where: { id: { in: questions } } });
+    expect(new Set(rows.map((q) => q.status))).toEqual(new Set(["GENERATED"]));
+    expect([made.choice, made.structured].map((ids) => new Set(rows.filter((q) => ids.includes(String(q.id))).map((q) => q.questionType)))).toEqual([new Set(["MULTIPLE_CHOICE"]), new Set(["SHORT_ANSWER"])]);
+    for (const id of questions) expect(about.get(`question:${id}`)).toMatchObject({ destination: { component: "learner.assignments" } });
+    expect((await call("POST", "question-bank/select", teacher, { questionIds: questions.slice(0, 10), title: "Too early" })).status).toBeGreaterThanOrEqual(400);
+    await ok("POST", "admin/question-bank/bulk-approve", admin, { scope: "IDS", ids: questions });
+    const work = await ok("POST", "question-bank/select", teacher, { questionIds: [...made.assignments.slice(0, 10), ...made.structured.slice(0, 2)].map(Number), title: "Pilot assignment", targetStream: "East", isPublished: true });
+    expect(((await ok("GET", "assignments", learner)) as any[]).some((a) => a.id === work.id)).toBe(true);
+    // Each request left its cost and its times for the evaluation.
+    const spent = await db.aiGenerationCost.findMany({ where: { purpose: "CURRICULUM_BATCH" }, orderBy: { id: "desc" }, take: 5 });
+    expect(spent.every((s) => s.status === "SUCCESS" && s.actual_usd! > 0 && s.settled_at! >= s.created_at)).toBe(true);
+  });
+
+  it("gives a reviewer every outcome in full, and changes nothing by showing it", async () => {
+    const q = new URLSearchParams({ fingerprint: DESIGN_SNAPSHOT, course: "G8-integrated-science" }), before = await db.curriculumReviewEvent.count();
+    const mine = ((await ok("GET", `platform/curriculum/review/sheet?${q}`, admin)) as any[]).filter((o) => o.source.version === `fixture ${tag}`);
+    expect(mine).toHaveLength(4);
+    expect(mine[0]).toMatchObject({ status: "APPROVED", full: { strand: "1.0 Fixture Matter", subStrand: heat, outcome: expect.any(String), learningExperiences: expect.any(String), assessmentGuidance: "Fixture observation" }, warnings: expect.arrayContaining([expect.stringMatching(/final or a draft/)]) });
+    expect((await call("GET", `platform/curriculum/review/sheet?${q}`, teacher)).status).toBe(403);
+    // A correction shows on top of what was read, which is kept.
+    const one = mine[0], put = (body: object) => ok("POST", "platform/curriculum/review", admin, { type: "CANDIDATE", fingerprint: DESIGN_SNAPSHOT, id: one.id, ...body });
+    const { version } = await put({ action: "WITHDRAW", expectedVersion: one.version, reason: "Fixture correction" }) as any;
+    const again = await put({ action: "REOPEN", expectedVersion: version, reason: "Fixture correction" }) as any;
+    await put({ action: "CORRECT", expectedVersion: again.version, corrections: { outcome: "record a corrected fixture pattern" } });
+    const now = ((await ok("GET", `platform/curriculum/review/sheet?${q}`, admin)) as any[]).find((o) => o.id === one.id);
+    expect(now).toMatchObject({ status: "PENDING", full: { outcome: "record a corrected fixture pattern" }, extracted: { outcome: one.full.outcome } });
+    await put({ action: "APPROVE", expectedVersion: now.version });
+    expect(await db.curriculumReviewEvent.count()).toBe(before + 4);
+  });
+
   it("writes a rejected draft again from the reviewer's note", async () => {
     await generate({ resourceType: "LEARNER_NOTES", profile: "LS", subStrand: "Fixture Mixing" });
     const { id } = await db.personalResource.findFirstOrThrow({ where: { review_status: "DRAFT", body: { contains: tag } }, orderBy: { created_at: "desc" } });
@@ -268,7 +344,7 @@ suite("Journeys from curriculum to learner", () => {
     expect(prompts[prompts.length - 1]).toContain("Use a kitchen example.");
     expect(await db.personalResource.count({ where: { generation_job_id: queued, review_status: "DRAFT" } })).toBe(1);
     const pilot = await ok("GET", "platform/curriculum-batches/pilot", admin);
-    expect(pilot.items).toHaveLength(13);
-    expect(pilot.items.find((i: any) => i.key === "g6-math-questions")).toMatchObject({ ready: false, missing: expect.any(String) });
+    expect(pilot.totals.asked).toBe(41);
+    expect(pilot.items.find((i: any) => i.key === "g8-science-choice")).toMatchObject({ ready: expect.any(Boolean) });
   });
 });

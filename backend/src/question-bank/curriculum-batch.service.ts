@@ -27,6 +27,7 @@ const MAX_JOBS = 100;
 const PROMPT_TOKENS = 1300, QUESTION_TOKENS = 350, DOCUMENT_TOKENS = 3000, LONG_DOCUMENT_TOKENS = 6000;
 const LONG = [WHOLE_SELECTION, "EXAMINATIONS", "MOCK_EXAMINATIONS"];
 const PER_REQUEST = 15;
+const STRUCTURED = [QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY];
 
 export class CurriculumBatchDto {
   @IsString() @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level!: string;
@@ -42,6 +43,8 @@ export class CurriculumBatchDto {
   @IsOptional() @IsInt() @Min(1) @Max(300) total?: number;
   @IsOptional() @IsInt() @Min(1) @Max(60) per?: number;
   @IsEnum(WorkspaceProfile) profile!: WorkspaceProfile;
+  /** For practice questions: choose from four, or write a short, worked or longer answer. Four choices when not given. */
+  @IsOptional() @IsIn(["MULTIPLE_CHOICE", "STRUCTURED"]) format?: "MULTIPLE_CHOICE" | "STRUCTURED";
   /** The most this request may cost, in US dollars. Needed to start; a job stops once the request has spent it. */
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(1000) budget_usd?: number;
   /** Where the finished resource is meant to appear. Without it, the usual place for its type and audience. */
@@ -74,10 +77,11 @@ export class CurriculumBatchService {
   async preview(dto: CurriculumBatchDto) {
     const questions = QUESTION_TYPES.includes(dto.resourceType);
     if (!questions && dto.quantity > 10) throw new BadRequestException("Choose at most 10 documents for each sub-strand.");
+    if (dto.format && dto.resourceType !== "PRACTICE_QUESTIONS") throw new BadRequestException("Only practice questions have a question format.");
     const plan = await this.curriculum.plan({ ...dto, grade: dto.level });
     const ready = plan.subStrands.filter((s) => !s.missing.length), skipped = plan.subStrands.filter((s) => s.missing.length);
     const place = destination(dto, dto.resourceType, dto.profile, dto.level, plan.subject);
-    const base = { destination: place, level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile };
+    const base = { destination: place, level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile, ...(dto.format ? { format: dto.format } : {}) };
     const wanted = dto.resourceType === WHOLE_SELECTION
       ? ready.length ? [{ strand: dto.strand ?? "", subStrand: dto.subStrand ?? "", outcomes: ready.flatMap((s) => s.outcomes), versions: ready.flatMap((s) => s.versions), characters: plan.outline }] : []
       : ready;
@@ -119,7 +123,8 @@ export class CurriculumBatchService {
     const same = Prisma.sql`p.level = ${dto.level} AND p.subject = ${subject} AND p.provenance->>'resource_type' = ${dto.resourceType} AND p.provenance->>'intended_profile' = ${dto.profile}`;
     const [row] = questions
       ? await this.db.$queryRaw<{ n: number }[]>`SELECT count(*)::integer AS n FROM curriculum_resource_provenance p JOIN question_bank q ON p.kind = 'question' AND q.id::text = p.resource_id
-          WHERE ${same} AND q.status <> 'REJECTED' AND q.difficulty = ${dto.difficulty} AND ${covers}`
+          WHERE ${same} AND q.status <> 'REJECTED' AND q.difficulty = ${dto.difficulty} AND ${covers}
+            AND ${dto.format ? Prisma.sql`(q.question_type = 'MULTIPLE_CHOICE') = ${dto.format === "MULTIPLE_CHOICE"}` : Prisma.sql`TRUE`}`
       : await this.db.$queryRaw<{ n: number }[]>`SELECT count(*)::integer AS n FROM curriculum_resource_provenance p JOIN personal_resource r ON p.kind = 'document' AND r.id = p.resource_id
           WHERE ${same} AND r.review_status IN ('DRAFT', 'APPROVED') AND r.difficulty = ${dto.difficulty} AND jsonb_array_length(p.provenance->'outcomes') = ${versions.length} AND ${covers}`;
     return row.n;
@@ -194,7 +199,8 @@ export class CurriculumBatchService {
     const sum = (f: (i: (typeof items)[number]) => number) => items.reduce((n, i) => n + f(i), 0);
     return {
       enabled: this.curriculum.flag("CURRICULUM_GENERATION_ENABLED"), items, prices: aiPrices(),
-      totals: { asked: sum((i) => i.request.total!), resources: sum((i) => i.resources), ai_requests: sum((i) => i.ai_requests), expected_usd: Math.round(sum((i) => i.estimate?.cost_usd ?? 0) * 10000) / 10000, highest_usd: Math.ceil(sum((i) => (i.estimate ? aiCost(i.estimate.input_tokens, i.ai_requests * MAX_OUTPUT_TOKENS) : 0)) * 100) / 100 },
+      // Questions put together for one assignment count as that one assignment.
+      totals: { asked: sum((i) => i.request.total! / (i.request.per ?? 1)), resources: sum((i) => Math.floor(i.resources / (i.request.per ?? 1))), ai_requests: sum((i) => i.ai_requests), expected_usd: Math.round(sum((i) => i.estimate?.cost_usd ?? 0) * 10000) / 10000, highest_usd: Math.ceil(sum((i) => (i.estimate ? aiCost(i.estimate.input_tokens, i.ai_requests * MAX_OUTPUT_TOKENS) : 0)) * 100) / 100 },
     };
   }
 
@@ -233,7 +239,7 @@ export class CurriculumBatchService {
           inputType: "KNOWLEDGE", subject: input.subject, grade: input.level.replace(/^G(?=\d)/, "Grade "), topic: input.subStrand,
           questionCount: Math.min(PER_REQUEST, input.quantity - offset), difficulty: input.difficulty, autoTagTopic: false,
           questionTypes: input.resourceType === "ASSIGNMENTS"
-            ? [QuestionType.MULTIPLE_CHOICE, QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY] : [QuestionType.MULTIPLE_CHOICE],
+            ? [QuestionType.MULTIPLE_CHOICE, QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY] : input.format === "STRUCTURED" ? STRUCTURED : [QuestionType.MULTIPLE_CHOICE],
         }, actor, `${job.id}:${offset}`, undefined, grounding, paid, { destination: input.destination, cost: cost(String(offset), Math.min(PER_REQUEST, input.quantity - offset)), feedback: input.feedback });
         ids.push(...rows.map((r) => r.id));
       }

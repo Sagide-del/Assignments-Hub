@@ -306,11 +306,12 @@ export class SmsService {
         ...(actor?.role === Role.TEACHER ? { AND: [await studentScope(this.prisma, actor)] } : {}),
         ...(individual ? { assignmentsForMe: { some: { assignment_id: assignmentId } } } : {}),
         ...(grade ? { grade } : {}),
-        ...(targetClass || targetStream
+        // Chosen learners' work is stored under a class nobody is in.
+        ...((targetClass && !individual) || targetStream
           ? {
               studentProfile: {
                 is: {
-                  ...(targetClass ? { className: targetClass } : {}),
+                  ...(targetClass && !individual ? { className: targetClass } : {}),
                   ...(targetStream ? { stream: targetStream } : {}),
                 },
               },

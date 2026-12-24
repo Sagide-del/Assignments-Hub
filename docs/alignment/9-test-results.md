@@ -1,6 +1,6 @@
 # 9. Regression test results
 
-**Latest run, product activation phase:** backend 938 passed (130 suites); Python 10 and 4; frontend 214 in 16 groups; browser suites 30 of 30; migration rehearsal 11 of 11 on synthetic data; import reproduced exactly. The table below is from the earlier phase.
+**Latest run, first live pilot:** backend 941 passed (130 suites); rollback privacy against the real `main` build passed; staging copy built from the package and used in a browser; Python 10 and 4; frontend 214 in 16 groups; browser suites 30 of 30; migration rehearsal 11 of 11 on synthetic data; import reproduced exactly. The table below is from the earlier phase.
 
 - Learner responses: 1,774 of 1,818 identical to `main`. Besides the 26 below, 18 are assignment lists: the test data gives every assignment the same time, so their order is arbitrary.
 - `timetable.spec.ts` and `sba-import.spec.ts` failed on a fully migrated database, on `main` too: their test records broke a rule of the database. The records were corrected; no check was removed.

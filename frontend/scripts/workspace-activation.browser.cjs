@@ -138,11 +138,12 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await shot(page, 'review-summary');
     await page.getByRole('button', { name: 'Generate content' }).click();
     await page.getByText('First pilot').click();
-    await page.getByText(/resources can be written now/).waitFor();
+    await page.getByText(/41 of 41 resources can be written now/).waitFor();
     await shot(page, 'pilot');
-    await page.getByRole('button', { name: /Prepare Integrated Science, 5 study notes/ }).click();
+    await page.getByRole('button', { name: /Prepare Integrated Science, 10 structured questions/ }).click();
+    assert.equal(await page.getByLabel('Question format').inputValue(), 'STRUCTURED');
     await page.getByRole('button', { name: 'Check this request' }).click();
-    await page.getByText(/5 resource\(s\)/).waitFor();
+    await page.getByText(/10 resource\(s\)/).waitFor();
     await page.getByRole('button', { name: 'Generated documents' }).click();
     await page.getByLabel(`Choose Sound notes ${tag}`).check();
     await page.getByLabel(`Choose Wrong notes ${tag}`).check();

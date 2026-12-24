@@ -15,6 +15,7 @@ import {
   type ReviewStatus,
   type RegistryCandidate,
   type ReviewScope,
+  type SheetOutcome,
 } from "../../api/curriculum-registry.api";
 
 const button =
@@ -838,6 +839,57 @@ function Batches({ fingerprint, level, onPick }: { fingerprint: string; level: s
   );
 }
 
+const sheetFields = [
+  ["learningExperiences", "Learning experiences"], ["assessmentGuidance", "Assessment guidance"], ["assessmentRubric", "Assessment rubric"], ["inquiryQuestions", "Key inquiry questions"],
+  ["coreCompetencies", "Core competencies"], ["values", "Values"], ["pertinentIssues", "Pertinent and contemporary issues"], ["suggestedResources", "Suggested resources"],
+] as const;
+/** Every outcome that can be approved, in full and in source order. A decision opens the ordinary review. */
+function Sheet({ fingerprint, course }: { fingerprint: string; course: string }) {
+  const sheet = useQuery({ queryKey: ["curriculum-registry", "sheet", fingerprint, course], queryFn: () => registryApi.reviewSheet(fingerprint, course) });
+  const [open, setOpen] = useState<SheetOutcome>();
+  const waiting = sheet.data?.filter((o) => o.status === "PENDING").length;
+  return (
+    <section aria-label="Outcomes to read" className="space-y-2">
+      <h2 className="font-semibold">Outcomes to read{sheet.data && ` (${waiting} waiting)`}</h2>
+      <Panel query={sheet} empty={!sheet.data?.length} emptyText="No outcome in this subject can be approved yet.">
+        <ol className="divide-y rounded-xl border bg-white">
+          {sheet.data?.map((o, i) => (
+            <li key={o.id}>
+              <details className="p-3 text-sm">
+                <summary className="min-h-11 cursor-pointer">
+                  <span className="font-medium">{i + 1}. {o.full.outcome}</span>
+                  <span className="block text-xs text-slate-500">{o.full.strand} · {o.full.subStrand} · page {o.page_no} · {statusText[o.status]}{o.extracted!.problems.length > 0 && " · check first"}</span>
+                </summary>
+                {o.reason && <p className="mt-2">Last reason: {o.reason}</p>}
+                <dl className="mt-2 space-y-2">
+                  {sheetFields.filter(([k]) => o.full[k]).map(([k, label]) => (
+                    <div key={k}><dt className="font-medium">{label}</dt><dd className="whitespace-pre-line break-words text-slate-700">{o.full[k]}</dd></div>
+                  ))}
+                  {!o.full.assessmentGuidance && !o.full.assessmentRubric && <div><dt className="font-medium">Assessment guidance</dt><dd>Not printed in the design.</dd></div>}
+                  <div>
+                    <dt className="font-medium">Source</dt>
+                    <dd>
+                      {o.source.title ?? "Untitled document"}, outcome on page {o.page_no}{o.source.first_page && `, details on pages ${o.source.first_page} to ${o.source.last_page ?? o.source.first_page}`}.
+                      {" "}Edition: {o.source.version ?? "not recorded"}, {publicationText[o.source.publication ?? "UNCONFIRMED"]}.
+                      {webUrl(o.preview_url) && <> <a className="font-semibold underline" href={o.preview_url} target="_blank" rel="noopener noreferrer">Open source document</a></>}
+                    </dd>
+                  </div>
+                  {o.warnings.length > 0 && <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3"><dt className="font-medium">Warnings</dt><dd>{o.warnings.map((w) => <p key={w}>{w}</p>)}</dd></div>}
+                </dl>
+                <button type="button" className={`${button} mt-3`} onClick={() => setOpen(o)}>Approve, reject or correct</button>
+              </details>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+      {open && (
+        <Review key={open.id} type="CANDIDATE" onClose={() => setOpen(undefined)}
+          row={{ record: open, extracted: open.extracted, title: open.full.outcome, meta: `${open.full.subStrand} · page ${open.page_no}`, source: webUrl(open.preview_url) }} />
+      )}
+    </section>
+  );
+}
+
 function ReviewTogether({ levels }: { levels: string[] }) {
   const [level, setLevel] = useState("");
   const [course, setCourse] = useState("");
@@ -866,6 +918,7 @@ function ReviewTogether({ levels }: { levels: string[] }) {
       {subjects.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(subjects.error, "Could not load the subjects.")}</p>}
       {level && fingerprint && !course && <Batches fingerprint={fingerprint} level={level} onPick={setCourse} />}
       {level && fingerprint && course && <SubjectBrief fingerprint={fingerprint} course={course} />}
+      {level && fingerprint && course && <Sheet key={course} fingerprint={fingerprint} course={course} />}
       {level && fingerprint && <ApproveTogether key={`${level}:${course}`} scope={{ fingerprint, level, ...(course ? { course } : {}) }} />}
     </>
   );

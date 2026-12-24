@@ -438,6 +438,13 @@ export class CurriculumRegistryController {
     return this.reviews.brief(q.fingerprint, q.course);
   }
 
+  /** The outcomes of one subject that can be approved, in full, for reading beside the source. */
+  @Get("review/sheet")
+  @Header("Cache-Control", "private, no-store")
+  reviewSheet(@Query() q: ReviewBriefDto) {
+    return this.reviews.sheet(q.fingerprint, q.course);
+  }
+
   @Post("review/subject")
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")

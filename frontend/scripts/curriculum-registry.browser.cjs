@@ -51,6 +51,10 @@ const fp = 'a'.repeat(64);
         if (path === '/platform/library-documents/d1/publications') { state.published = route.request().postDataJSON(); value = {}; }
         if (name === 'history') value = { events: state.events };
         if (name === 'review/batches') value = [{ course: 'g10-biology', level: 'G10', subject: 'Batch Biology', ready: 8, waiting: 12, excluded: { READ_ONCE: 3, DRAFT_SOURCE: 1 } }];
+        if (name === 'review/sheet') value = [{ fingerprint: 'f', id: 'o1', status: 'PENDING', version: 0, details: {}, reason: null, page_no: 12, preview_url: 'https://example.test/source',
+          source: { title: 'Source design', version: '2024', publication: 'UNCONFIRMED', first_page: 12, last_page: 14 }, warnings: ['Check against the source: a stray word'],
+          full: { strand: '1.0 Numbers', subStrand: '1.1 Sheet part', outcome: 'read the sample outcome', learningExperiences: 'Discuss the sample.', assessmentRubric: 'Reads it well.' },
+          extracted: { number: '1.1', strand: '1.0 Numbers', subStrand: '1.1 Sheet part', outcome: 'read the sample outcome', guidance: {}, firstPage: 12, lastPage: 14, problems: ['a stray word'] } }];
         if (name === 'review/brief') value = { course: 'G10-core', level: 'G10', subject: 'Core Mathematics', outcomes: 12, sub_strands: 4, approved: 0, ready: 8, assessment: 12, excluded: { NEEDS_CHECKING: 4 }, sources: [{ id: 'e1', title: 'Source design', version: '2024', publication: 'UNCONFIRMED', status: 'PENDING', rights: true, outcomes: 12 }], missing: [{ field: 'values', outcomes: 2 }], opens: [{ type: 'LEARNER_NOTES', label: 'Learner notes', sub_strands: 3, of: 4 }] };
         if (name === 'review/subject') {
           if (route.request().method() === 'POST') { state.together = route.request().postDataJSON(); value = { outcomes: 3, editions: 1, subjects: 1, left_out: {} }; }
@@ -220,6 +224,12 @@ const fp = 'a'.repeat(64);
       await page.getByRole('row', { name: /Batch Biology.*8 of 12.*3 read from one copy only.*1 from a KICD draft/ }).waitFor();
       await page.getByRole('combobox', { name: /^Subject/ }).selectOption('G10-core');
       await page.getByRole('region', { name: 'Review summary' }).getByText(/Source design/).waitFor();
+      const sheet = page.getByRole('region', { name: 'Outcomes to read' });
+      await sheet.getByText(/read the sample outcome/).click();
+      for (const text of ['Discuss the sample.', 'Reads it well.', /Source design, outcome on page 12, details on pages 12 to 14\. Edition: 2024, status not confirmed/, 'Check against the source: a stray word']) await sheet.getByText(text).waitFor();
+      await sheet.getByRole('button', { name: 'Approve, reject or correct' }).click();
+      assert.equal(await button('Reject').isDisabled(), true, 'rejecting needs a reason');
+      await button('Close').click();
       await page.getByText('0 of 12 waiting outcomes can be approved together.').waitFor();
       await page.getByText('12 left out: from a source document that is not approved').waitFor();
       await page.getByLabel(/I have also checked the source documents/).check();

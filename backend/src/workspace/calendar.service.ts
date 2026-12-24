@@ -8,7 +8,7 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentScopeService } from "../student/student-scope.service";
-import { openToLearner } from "../teacher-scope/scope";
+import { inClass, openToLearner } from "../teacher-scope/scope";
 import { periodWindow } from "./publication-schedule";
 import { schoolPeriods } from "./school-periods";
 
@@ -82,9 +82,9 @@ export class AcademicCalendarService {
     if (actor.role === Role.STUDENT) {
       const [scope, own] = await Promise.all([this.students.getStudentScope(actor.id, actor.schoolId), this.db.studentProfile.findUnique({ where: { userId: actor.id }, select: { className: true, stream: true } })]);
       const found = await this.db.assignment.findMany({
-        where: { ...where, grade: `Grade ${scope.grade}`, isPublished: true, AND: [
+        where: { ...where, grade: `Grade ${scope.grade}`, AND: [
           openToLearner(actor.id), { OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }] },
-          { OR: [{ targetClass: null }, ...(own?.className ? [{ targetClass: own.className }] : [])] }, { OR: [{ targetStream: null }, ...(own?.stream ? [{ targetStream: own.stream }] : [])] },
+          inClass(own?.className ? [own.className] : []), { OR: [{ targetStream: null }, ...(own?.stream ? [{ targetStream: own.stream }] : [])] },
           { submissions: { none: { studentId: actor.id, status: { not: "DRAFT" } } } },
         ] }, select, ...page,
       });

@@ -21,6 +21,7 @@ import {
   assertStudentScope,
   studentScope,
   teacherPairs,
+  published,
 } from "../teacher-scope/scope";
 import {
   text,
@@ -416,7 +417,7 @@ export class TeacherEditableService {
       where: {
         schoolId: teacher.schoolId,
         createdById: id,
-        isPublished: true,
+        AND: [published],
         createdAt: { gte: start, lt: new Date(+end + 86400000) },
         OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
       },

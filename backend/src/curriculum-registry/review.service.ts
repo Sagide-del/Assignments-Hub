@@ -35,6 +35,7 @@ const TO: Record<Exclude<ReviewAction, "CONFIRM_RIGHTS" | "WITHDRAW_RIGHTS">, Re
 };
 const COLUMN = { COURSE: "course_id", EDITION: "edition_id", CANDIDATE: "candidate_id" } as const;
 type Details = Record<string, string>;
+const GUIDANCE_NAMES: Record<string, string> = { learningExperiences: "learning experiences", inquiryQuestions: "inquiry questions", coreCompetencies: "core competencies", pertinentIssues: "pertinent issues", assessmentGuidance: "assessment", assessmentRubric: "assessment" };
 type Tx = Prisma.TransactionClient;
 
 /** Whose permission a source needs. KICD's permission does not cover a copy typed by someone else. */
@@ -302,6 +303,39 @@ export class CurriculumReviewService {
       opens: types.filter((t) => !unsuitable(t.code, level) && (t.curriculum_scope === "TEACHER_EDUCATION") === (level === "DTE") && (t.curriculum_scope !== "TEACHING_PRACTICE" || /^(PP\d|G[1-6])$/.test(level)))
         .map(({ code: type, label }) => ({ type, label, sub_strands: new Set(opened.filter((r) => !guidanceGaps(type, guidance(r)).required.length).map((r) => r.sub_strand)).size, of: strands.size })),
     };
+  }
+
+  /** Everything a person needs to judge each outcome that can be decided now, in source order: what the design says, where, and what to look out for. */
+  async sheet(fingerprint: string, course: string) {
+    const waiting = await this.together(this.db, { fingerprint, course, action: "APPROVE", sources: "yes" });
+    // Those with a reading problem are shown too: a person settles it from the source and decides them one by one.
+    const ids = waiting.filter((f) => !f.excluded || f.excluded === "NEEDS_CHECKING").map((f) => f.id);
+    const rows = await this.db.$queryRaw<{ id: string; edition: string; page_no: number; preview_url: string; status: ReviewStatus; version: number; details: Details; reason: string | null; number: string | null; first_page: number | null; last_page: number | null; full: Details; problems: string[]; title: string | null; edition_version: string | null; publication: string | null; evidence: string | null; read: Details }[]>`
+      SELECT c.id, c.edition, c.page_no, d.preview_url, coalesce(r.status::text, 'PENDING') AS status, coalesce(r.version, 0) AS version, coalesce(r.details, '{}') AS details, r.reason,
+        n.number, n.first_page, n.last_page, ${effectiveDetails("r")} AS full, ${effectiveDetails("x")} AS read, ${openProblems} AS problems, coalesce(er.details->>'title', e.drive_title) AS title,
+        coalesce(er.details->>'version', e.version) AS edition_version, coalesce(er.details->>'publication', e.publication) AS publication, er.details->>'rightsEvidence' AS evidence
+      FROM curriculum_import_candidate c JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
+      JOIN curriculum_import_edition e ON e.fingerprint = c.fingerprint AND e.id = c.edition JOIN curriculum_import_document d ON d.fingerprint = e.fingerprint AND d.id = e.document
+      LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
+      LEFT JOIN curriculum_review x ON FALSE
+      LEFT JOIN curriculum_review er ON er.fingerprint = c.fingerprint AND er.edition_id = c.edition
+      WHERE c.fingerprint = ${fingerprint} AND c.course = ${course} AND (c.id = ANY(${ids}) OR r.status IS NOT NULL AND r.status <> 'PENDING')
+      ORDER BY c.edition, c.page_no, c.ordinal, c.id`;
+    return rows.map(({ full, read, ...r }) => {
+      const { strand, subStrand, outcome, ...guidance } = read;
+      const warnings = [
+        ...r.problems.map((p) => `Check against the source before approving. Two readings differ: ${p.replace(/\bstaged "/, 'one has "').replace(/\bpreview "/, 'the other has "')}`),
+        ...CORE_GUIDANCE.filter((k) => !full[k]).map((k) => `The design has no text for ${GUIDANCE_NAMES[k] ?? k}.`),
+        ...(r.publication === "PUBLISHED" ? [] : [r.publication === "DRAFT" ? "The source is a KICD draft." : "KICD does not say on this document whether it is final or a draft."]),
+        ...(!r.first_page ? ["The page is not recorded."] : []),
+        ...(/no permission document|not been supplied|no written/i.test(r.evidence ?? "") ? ["Permission rests on a statement. No written evidence is held yet."] : []),
+      ];
+      return {
+        fingerprint, id: r.id, status: r.status, version: r.version, details: r.details, reason: r.reason, page_no: r.page_no, preview_url: r.preview_url,
+        source: { title: r.title, version: r.edition_version, publication: r.publication, first_page: r.first_page, last_page: r.last_page }, full, warnings,
+        extracted: { number: r.number, strand, subStrand, outcome, guidance, firstPage: r.first_page, lastPage: r.last_page, problems: r.problems },
+      };
+    });
   }
 
   /** Every waiting outcome in the scope, with the first reason it cannot be decided together, or null when it can. */
