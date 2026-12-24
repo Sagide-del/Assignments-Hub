@@ -19,3 +19,5 @@ The official Grade 10 Music and Dance design was compared with the Music Studio:
 11. [Laboratory coverage](11-lab-coverage.md)
 
 See also [senior Mathematics selection](../MATHEMATICS_SELECTION.md) and [release readiness](../CURRICULUM_RELEASE_READINESS.md).
+
+- [12. Workspace integration](12-workspace-integration.md): where resources appear, the workspace matrix and its gaps.

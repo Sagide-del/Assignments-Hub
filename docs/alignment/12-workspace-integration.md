@@ -1,8 +1,8 @@
 # 12. Workspace integration (Phase 3B)
 
 The shared curriculum registry supplies the academic content; the workspaces stay as they were. Nothing here approves
-an outcome, turns on AI, or publishes. The three flags stay off by default, and with them off every prompt, page and
-response is what it was at `92c7a22`.
+an outcome, turns on AI, or publishes. The three flags stay off by default. With them off, prompts and existing
+learner responses are what they were at `92c7a22`.
 
 ## How a resource reaches a workspace
 
@@ -15,3 +15,46 @@ response is what it was at `92c7a22`.
 5. A publication without a place (all made before this phase) stays in the document list.
 
 A tool can be named only if it exists in that lab. Dance and aural practice in Music Studio are recorded as not built.
+
+## Workspace matrix
+
+"Published" means the reviewed publishing route above. AI columns apply only when the platform switches generation on.
+
+| Workspace | Component | Existing functionality | Curriculum connection | AI connection | Repository | Publishing destination | Remaining gaps |
+|---|---|---|---|---|---|---|---|
+| Learner | Dashboard | Counts, next work, subjects | Recommends published resources: missed sub-strands first, then started work, then coach priorities | None | Publications, marked answers | None of its own | None known |
+| Learner | My Assignments | Assignments, topic sets, module mastery | Purpose (homework, topic, practical, holiday, revision, extra support); questions keep their outcomes | Question bank, topic assignments | Question bank, assignments | `learner.assignments` | A teacher targets a class or stream, not one learner |
+| Learner | KJSEA Mock Test | Mocks, marking, review by area | Marks by sub-strand; difficulty spread on new papers | Question bank | Question bank | `learner.mock-test` | No verified KNEC specification is held, so no official structure is claimed |
+| Learner | Learning Coach | Report-card reading, lessons, recovery | Progress by outcome from released results | Lessons, recall cards; model, tokens and cost recorded | Lessons, recall cards | `learner.coach` | None known |
+| Learner | STEM Labs (13) | All labs unchanged | Activities show outcomes, tool, steps, evidence, completion | Laboratory and practical activities | Documents, modules | `learner.labs` with lab and tool | Dance and aural tools are not built; a rubric appears only if written in the activity |
+| Learner | Learn a Skill | Courses, projects | Optional grade and subject for a course | Course drafts | Skill courses | `learner.skills` | Existing courses are not mapped |
+| Learner | My Pathway | Selection guide, Career Compass, rules | Published guidance only; rules unchanged | None | Documents | `learner.pathway` | Subject and competency links do not change the guidance |
+| Learner | CSL Journey | Logs, evidence, approval | Tagging uses Community Service Learning outcomes | Reflection tagging | CSL logs | `learner.csl` | No separate project-suggestion or rubric tool |
+| Learner | School Reports | Released report cards | Practice by outcome beside the official card | Comment drafts, always editable by the teacher | Report book | None | None known |
+| Learner | My Study Hub | Library, timetable, notes | Diagrams and timetables use weak subjects' outcomes | Notes, diagrams, timetable | Documents, modules | `learner.study-hub` | A timetable covers many subjects, so its curriculum source is not stored |
+| Teacher | Curriculum (new page) | None | Confirmed outcomes, own subjects first, then all others | None | Registry | `teacher.resources`, `teacher.assessment`, `teacher.practicals` | Empty until outcomes are approved |
+| Teacher | Teaching workspace | Schemes, plans, records, notes, aids | Schemes, plans and notes use approved outcomes | Schemes, plans, notes | Teacher documents | `teacher.planner`, `teacher.resources` | Records of work do not calculate curriculum coverage |
+| Teacher | Assignments | Builder, CSV, marking | Assign a published activity; holiday work from the calendar | Draft questions in the builder (school teachers) | Assignments | None | None known |
+| Teacher | Learner insights | Analytics | Progress by outcome for assigned classes only | None | Marked answers | None | Independent teachers have no learners, so none is shown |
+| Teacher | CSL approvals | Review and comment | Resources beside approvals | None | CSL logs | `teacher.csl` | None known |
+| Trainee | Study | Private documents | All 30 diploma areas can be chosen | Notes, self-assessments, mock examinations | Documents | `trainee.study`, `.assessment`, `.methodology`, `.research` | No AI coach |
+| Trainee | Teaching practice | Private documents | Class curriculum (PP1 to Grade 6) with methods from one diploma area | Lesson plans, microteaching, observation | Documents | `trainee.microteaching`, `.teaching-practice`, `.resources`, `.portfolio` | Journals are ordinary private documents |
+| Admin | Curriculum registry | Import, review, batches | Status of every subject; test mode for unconfirmed content | Batches, budgets, spending | All of the above | Any place above | One calendar for all schools |
+
+## Rules worth knowing
+
+- **Progress by outcome** counts released, marked answers to questions that name one sub-strand. Fewer than three answers
+  gives no judgement. The bands (80% secure, 50% developing) are practice bands, not official achievement levels.
+- **Budgets**: the highest possible cost of a request is held before it is sent, under a database lock, so requests running
+  together cannot pass the budget. A failed request keeps its hold, because the provider may still charge for it. Prices
+  come from configuration and are shown as unconfirmed until `AI_PRICES_CONFIRMED="true"`.
+- **Curriculum status** is worked out from the review: Confirmed, Provisional or draft, Unverified, Withdrawn. Only
+  Confirmed reaches customers or ordinary generation.
+- **Testing unconfirmed curriculum** needs `CURRICULUM_PROVISIONAL_TESTING_ENABLED="true"` and never runs in production.
+  The answer is shown once to a platform administrator and never stored, so it cannot be approved or published.
+- **Term dates** are entered by an administrator. None are supplied.
+
+## Tests
+
+`frontend/scripts/workspace-resources.browser.cjs` follows all five customer profiles on a real local API.
+`backend/src/curriculum-registry/generation.database.spec.ts` covers the ledger, assignments, progress, trainee writing and test mode.
