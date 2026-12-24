@@ -130,7 +130,7 @@ function iconForNavigation(path: string): LucideIcon {
   if (path.includes("schools")) return School;
   if (path.includes("resources")) return LibraryBig;
   if (path.includes("users")) return Users;
-  if (path.includes("audit")) return ShieldCheck;
+  if (path.includes("audit") || path.endsWith("/account-security")) return ShieldCheck;
   if (path.includes("financial")) return BriefcaseBusiness;
   if (path.includes("platform")) return Building2;
   if (path.includes("teacher")) return FileChartColumn;

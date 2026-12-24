@@ -1,3 +1,5 @@
+import { User } from '@prisma/client';
+import { AdminSecurityService, Visit } from './admin/admin-security.service';
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -26,6 +28,10 @@ import { ConfirmIndependentPasswordRecoveryDto } from './dto/independent-passwor
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const INDEPENDENT_SCHOOL_CODE = 'INDEPENDENT';
 
+export interface TokenPairResult { accessToken: string; refreshToken: string; expiresIn: number; user: AuthenticatedUser }
+/** With two-step sign-in on, a platform administrator gets only `two_step` and `challenge` here. No other account ever does. */
+export type SignInResult = TokenPairResult & { two_step?: true; challenge?: string };
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -34,9 +40,10 @@ export class AuthService {
     private readonly auditService: AuditService,
     private readonly configService: ConfigService,
     private readonly smsService: SmsService,
+    private readonly admins: AdminSecurityService,
   ) {}
 
-  async loginUnified(dto: UnifiedLoginDto, ipAddress?: string) {
+  async loginUnified(dto: UnifiedLoginDto, ipAddress?: string, device?: string) {
     const identifier = dto.identifier.trim();
     const submittedCode = dto.schoolCode?.trim().toUpperCase();
     // Personal teacher workspace codes are stored with a lowercase UUID.
@@ -80,6 +87,7 @@ export class AuthService {
             password: dto.password,
           },
           ipAddress,
+          ...(device ? [device] : []),
         );
       }
       if (user.school.code === INDEPENDENT_SCHOOL_CODE && user.passwordHash) {
@@ -115,7 +123,7 @@ export class AuthService {
     }
   }
 
-  async loginStaff(dto: StaffLoginDto, ipAddress?: string) {
+  async loginStaff(dto: StaffLoginDto, ipAddress?: string, device?: string): Promise<SignInResult> {
     const school = await this.prisma.school.findUnique({ where: { code: dto.schoolCode } });
 
     // Deliberately generic error for unknown school / email / bad password,
@@ -130,6 +138,9 @@ export class AuthService {
 
     if (!user || !user.isActive || !user.passwordHash) throw invalidCredentials();
     if (user.role === Role.STUDENT) throw invalidCredentials();
+    const isAdmin = user.role === Role.PLATFORM_ADMIN;
+    // Looks the same as a wrong password, so guessing reveals nothing.
+    if (isAdmin && (await this.admins.passwordPaused(user.id, ipAddress))) throw invalidCredentials();
 
     const passwordMatches = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatches) {
@@ -141,6 +152,7 @@ export class AuthService {
       });
       throw invalidCredentials();
     }
+    if (isAdmin) return this.continueAdminSignIn(user, 'PASSWORD', { ip: ipAddress, device });
 
     await this.auditService.record({
       action: 'auth.login',
@@ -163,6 +175,24 @@ export class AuthService {
       },
       ipAddress,
     );
+  }
+
+  /** The password or Google identity has been proven. Two-step sign-in, when it is on, comes before any session. */
+  async continueAdminSignIn(user: User, method: 'PASSWORD' | 'GOOGLE', visit: Visit): Promise<SignInResult> {
+    if (await this.admins.twoStep(user.id)) return { two_step: true, challenge: await this.admins.issue('TWO_STEP_LOGIN', 5, { userId: user.id, data: { method } }) } as SignInResult;
+    return this.openAdminSession(user, method, visit);
+  }
+  async openAdminSession(user: User, method: string, visit: Visit) {
+    if (user.role !== Role.PLATFORM_ADMIN || !user.isActive) throw new UnauthorizedException('Invalid credentials');
+    const sessionId = await this.admins.openSession(user.id, method, visit);
+    await this.auditService.record({ action: method === 'GOOGLE' ? 'auth.google.login' : 'auth.login', userId: user.id, schoolId: user.schoolId, ipAddress: visit.ip, metadata: { method, device: visit.device } });
+    return this.issueTokenPair(this.toAuthenticated(user), visit.ip, sessionId);
+  }
+  private toAuthenticated(user: User): AuthenticatedUser {
+    return {
+      isIndependentTeacher: user.isIndependentTeacher, id: user.id, schoolId: user.schoolId, role: user.role as Role, name: user.name, email: user.email,
+      admissionNumber: user.admissionNumber, grade: user.grade, isIndependentTrial: user.isIndependentTrial,
+    };
   }
 
   async loginStudent(dto: StudentLoginDto, ipAddress?: string) {
@@ -477,7 +507,7 @@ export class AuthService {
    * possible theft signal and every refresh token for that user is revoked,
    * forcing a fresh login everywhere.
    */
-  async refresh(refreshTokenPlain: string, ipAddress?: string) {
+  async refresh(refreshTokenPlain: string, ipAddress?: string, device?: string) {
     const invalid = () => new UnauthorizedException('Invalid or expired session, please log in again');
     const tokenHash = this.hashToken(refreshTokenPlain);
 
@@ -488,6 +518,15 @@ export class AuthService {
 
     if (!stored) throw invalid();
 
+    const isAdmin = stored.user.role === Role.PLATFORM_ADMIN;
+    if (stored.revokedAt && isAdmin) {
+      // A session that was signed out simply ends. A token used twice ends its own session, not the others.
+      if (stored.replacedByTokenHash && (!stored.sessionId || (await this.admins.sessionLive(stored.userId, stored.sessionId)))) {
+        await this.admins.endSessions(stored.userId, stored.sessionId ? { only: stored.sessionId } : {});
+        await this.auditService.record({ action: 'auth.refresh_token.reuse_detected', userId: stored.userId, schoolId: stored.user.schoolId, ipAddress });
+      }
+      throw invalid();
+    }
     if (stored.revokedAt) {
       // Reuse of an already-rotated-out (or already-logged-out) token.
       // Assume compromise and kill every session for this user.
@@ -519,7 +558,14 @@ export class AuthService {
       isIndependentTrial: stored.user.isIndependentTrial,
     };
 
-    const pair = await this.issueTokenPair(user, ipAddress);
+    let sessionId = stored.sessionId ?? undefined;
+    if (isAdmin) {
+      if (!(await this.admins.sessionLive(stored.userId, sessionId))) throw invalid();
+      // Signed in before sessions were recorded: record this one now.
+      if (!sessionId) sessionId = await this.admins.openSession(stored.userId, 'EARLIER', { ip: ipAddress, device });
+      else await this.admins.continueSession(stored.userId, sessionId, { ip: ipAddress, device });
+    }
+    const pair = await this.issueTokenPair(user, ipAddress, sessionId);
 
     await this.prisma.refreshToken.update({
       where: { id: stored.id },
@@ -562,6 +608,8 @@ export class AuthService {
       where: { tokenHash, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    const ended = await this.prisma.refreshToken.findUnique({ where: { tokenHash }, select: { userId: true, sessionId: true } });
+    if (ended?.sessionId) await this.admins.endSessions(ended.userId, { only: ended.sessionId });
   }
 
   private async revokeAllForUser(userId: number) {
@@ -580,8 +628,8 @@ export class AuthService {
     return crypto.createHash('sha256').update(`${studentId}:${code}:${secret}`).digest('hex');
   }
 
-  private async issueTokenPair(user: AuthenticatedUser, ipAddress?: string) {
-    const payload: JwtPayload = { sub: user.id, schoolId: user.schoolId, role: user.role };
+  private async issueTokenPair(user: AuthenticatedUser, ipAddress?: string, sessionId?: string) {
+    const payload: JwtPayload = { sub: user.id, schoolId: user.schoolId, role: user.role, ...(sessionId ? { sid: sessionId } : {}) };
     const accessToken = this.jwtService.sign(payload);
 
     const refreshTokenPlain = crypto.randomBytes(48).toString('hex');
@@ -591,6 +639,7 @@ export class AuthService {
         tokenHash: this.hashToken(refreshTokenPlain),
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
         createdByIp: ipAddress,
+        ...(sessionId ? { sessionId } : {}),
       },
     });
 

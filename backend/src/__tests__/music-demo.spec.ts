@@ -94,8 +94,7 @@ real(
               tx as any,
               new JwtService({ secret: "local-music-demo-fixture" }),
               { record: async () => {} } as any,
-              new ConfigService(), {} as any,
-            );
+              new ConfigService(), {} as any, {} as never);
             const login = await auth.loginStudent({
               schoolCode: c.schoolCode,
               admissionNumber: c.admissionNumber,

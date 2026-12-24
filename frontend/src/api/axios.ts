@@ -53,7 +53,7 @@ api.interceptors.response.use(
     const original = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
 
     // A rejected sign-in belongs to the form, not the session-refresh flow.
-    const signInRequest = /^\/auth\/(?:login|teacher\/google|(?:student|staff|independent)\/login)$/.test(original?.url ?? '');
+    const signInRequest = /^\/auth\/(?:login|(?:teacher|trainee|admin)\/google|admin\/(?:google\/nonce|two-step|recovery\/confirm)|(?:student|staff|independent)\/login)$/.test(original?.url ?? '');
     if (error.response?.status === 401 && original && !original._retried && !signInRequest) {
       original._retried = true;
       const newToken = await refreshAccessToken();

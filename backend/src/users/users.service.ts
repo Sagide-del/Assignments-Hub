@@ -137,6 +137,9 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
     this.assertSameTenant(user.schoolId, actor);
+    // How an administrator signs in changes only in Account and Security, after they confirm who they are.
+    if (user.role === Role.PLATFORM_ADMIN && (dto.password !== undefined || dto.isActive === false))
+      throw new ForbiddenException('Use Account and Security to change how an administrator signs in');
 
     // Only PLATFORM_ADMIN and SCHOOL_ADMIN may edit other accounts;
     // everyone else may only edit themselves (e.g. change own password).

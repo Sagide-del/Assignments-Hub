@@ -24,6 +24,8 @@ export interface TokenPair {
   expiresIn: number; // seconds
   user: AuthenticatedUser;
 }
+/** A platform administrator with two-step sign-in on gets a challenge first, and no session. */
+export type SignInResult = TokenPair | { two_step: true; challenge: string };
 
 // Mirrors backend/prisma/schema.prisma School model exactly. There is NO
 // motto, brandColor, county, or town field — only logoUrl for branding.

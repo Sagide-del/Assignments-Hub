@@ -43,3 +43,9 @@ Never restore over the live database.
 
 - Alert if no new backup has arrived for 36 hours.
 - Restore one into an empty database every month. A backup that has never been restored is not proven.
+
+## Scripts
+
+`backend/scripts/operations/export-encrypted-backup.sh` makes one read-only export and encrypts it. `backend/scripts/operations/rehearse-backup.sh`
+restores that file in a private container, applies a release's migrations to a copy and compares every record. Keep them in separate jobs: only the
+export may hold a database address, and only the rehearsal may read the recovery key.

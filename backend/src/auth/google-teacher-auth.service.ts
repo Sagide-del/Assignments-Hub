@@ -6,10 +6,10 @@ import * as bcrypt from 'bcrypt';
 import { Role } from '../common/enums/role.enum';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
+import { verifyGoogleCredential } from './google-identity';
 import { GoogleTeacherAuthDto } from './dto/google-teacher-auth.dto';
 import { IndependentTeacherRegistrationService } from './independent-teacher-registration.service';
 
-const GOOGLE_ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
 export interface GoogleIdentity { name: string; email: string; googleSub: string }
 /** Only people who own their account may use Google. A school or the platform manages every other account. */
 const ownsAccount = (u: Pick<User, 'role' | 'isIndependentTeacher'>) =>
@@ -43,18 +43,8 @@ export class GoogleTeacherAuthService {
     account: { create?: (identity: GoogleIdentity) => Promise<User>; unknown: string },
     ipAddress?: string,
   ) {
-    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
-    if (!clientId) throw new UnauthorizedException('Google sign-in is not configured.');
-
-    const ticket = await this.client.verifyIdToken({ idToken: dto.credential, audience: clientId })
-      .catch(() => { throw new UnauthorizedException('Google could not verify this sign-in. Please try again.'); });
-    const payload = ticket.getPayload();
-    if (!payload?.sub || !payload.email || payload.email_verified !== true || !GOOGLE_ISSUERS.has(payload.iss ?? '')) {
-      throw new UnauthorizedException('Use a verified Google email address to continue.');
-    }
-
-    const email = payload.email.trim().toLowerCase();
-    const byGoogle = await this.prisma.user.findUnique({ where: { googleSub: payload.sub } });
+    const { sub, email, name } = await verifyGoogleCredential(this.client, this.config.get<string>('GOOGLE_CLIENT_ID'), dto.credential);
+    const byGoogle = await this.prisma.user.findUnique({ where: { googleSub: sub } });
     if (byGoogle) return this.auth.issueGoogleSession(byGoogle, ipAddress);
 
     // An email is unique only within a school, so every account that uses it is considered.
@@ -71,12 +61,12 @@ export class GoogleTeacherAuthService {
       if (!existing.passwordHash || !(await bcrypt.compare(dto.passwordConfirmation, existing.passwordHash))) {
         throw new UnauthorizedException('Your existing password could not be confirmed.');
       }
-      const linked = await this.prisma.user.update({ where: { id: existing.id }, data: { googleSub: payload.sub } });
+      const linked = await this.prisma.user.update({ where: { id: existing.id }, data: { googleSub: sub } });
       return this.auth.issueGoogleSession(linked, ipAddress);
     }
 
     if (!account.create) throw new ConflictException(account.unknown);
-    const created = await account.create({ name: payload.name?.trim() || email.split('@')[0], email, googleSub: payload.sub });
+    const created = await account.create({ name: name || email.split('@')[0], email, googleSub: sub });
     return this.auth.issueGoogleSession(created, ipAddress);
   }
 }

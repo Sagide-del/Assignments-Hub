@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Role } from '../../common/enums/role.enum';
+import { adminSessionLive } from '../admin/admin-security.service';
 import { JwtPayload } from '../interfaces/jwt-payload.interface';
 import { AuthenticatedUser } from '../interfaces/authenticated-user.interface';
 
@@ -36,6 +38,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Session is stale, please log in again');
     }
 
+    if (user.role === Role.PLATFORM_ADMIN && !(await adminSessionLive(this.prisma, user.id, payload.sid))) {
+      throw new UnauthorizedException('This session was signed out, please log in again');
+    }
+
     return {
       isIndependentTeacher: user.isIndependentTeacher,
       id: user.id,
@@ -46,6 +52,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       admissionNumber: user.admissionNumber,
       grade: user.grade,
       isIndependentTrial: user.isIndependentTrial,
+      ...(user.role === Role.PLATFORM_ADMIN && payload.sid ? { sessionId: payload.sid } : {}),
     };
   }
 }

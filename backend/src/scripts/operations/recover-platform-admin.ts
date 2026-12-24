@@ -30,6 +30,9 @@ async function main() {
       where: { id: admin.id },
       data: { passwordHash: await bcrypt.hash(password, 12), isActive: true },
     });
+    // Only when it is asked for as well: the phone and the recovery codes are both lost.
+    if (process.env.PLATFORM_ADMIN_RECOVERY_CLEAR_TWO_STEP === "true")
+      await db.adminSecurity.updateMany({ where: { userId: admin.id }, data: { totpSecret: null, totpEnabledAt: null, recoveryCodes: [], codeFailures: 0, codePausedUntil: null } });
     console.log(JSON.stringify({ recovered: true, email }));
   } finally {
     await db.$disconnect();

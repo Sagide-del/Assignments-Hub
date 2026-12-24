@@ -10,12 +10,19 @@ export function AuthFrame({
   children,
   teacherRegistration = false,
   traineeRegistration = false,
+  title,
+  subtitle,
+  registration: offerRegistration = true,
 }: {
   account: LoginType;
   mode: "login" | "register";
   teacherRegistration?: boolean;
   traineeRegistration?: boolean;
   fixedSchoolCode?: string;
+  title?: string;
+  subtitle?: string;
+  /** False where an account can never be created by the visitor. */
+  registration?: boolean;
   children: ReactNode;
 }) {
   const registration = mode === "register";
@@ -37,20 +44,20 @@ export function AuthFrame({
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_28px_rgba(16,24,32,0.025)] sm:p-8">
           <header className="mb-7">
             <h1 className="text-2xl font-semibold tracking-tight">
-              {registration
+              {title ?? (registration
                 ? account === "independent"
                   ? traineeRegistration ? "Create your trainee account" : teacherRegistration ? "Create your teacher account" : "Create your account"
                   : "School-provided account"
-                : "Sign in"}
+                : "Sign in")}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              {registration
+              {subtitle ?? (registration
                 ? traineeRegistration ? "Your documents. Your own workspace." : teacherRegistration ? "Your teaching tools. Your own workspace." : "Independent learner registration."
-                : traineeRegistration ? "Your diploma studies and teaching practice." : "One account. Your learning workspace."}
+                : traineeRegistration ? "Your diploma studies and teaching practice." : "One account. Your learning workspace.")}
             </p>
           </header>
           {children}
-          <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm">
+          {offerRegistration && <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm">
             {registration ? (
               <Link to={traineeRegistration ? "/login?account=trainee" : "/login"} className="font-medium text-[#496d35]">
                 Already have an account? Sign in
@@ -63,7 +70,7 @@ export function AuthFrame({
                 Create an account
               </Link>
             )}
-          </div>
+          </div>}
         </section>
         <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-slate-400">
           <LockKeyhole size={12} />

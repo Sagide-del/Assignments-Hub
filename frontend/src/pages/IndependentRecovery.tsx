@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import AdminRecovery from "./AdminRecovery";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, KeyRound, MessageSquareText } from "lucide-react";
 import { authApi } from "../api/auth.api";
 import { apiErrorMessage } from "../api/axios";
@@ -7,7 +8,12 @@ import { AuthFrame } from "../components/auth/AuthFrame";
 
 const inputClass = "mt-2 min-h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#647f42] focus:ring-2 focus:ring-[#647f42]/10";
 
-export default function IndependentRecovery() {
+export default function AccountRecovery() {
+  const [params] = useSearchParams();
+  return params.get("account") === "admin" ? <AdminRecovery /> : <IndependentRecovery />;
+}
+
+function IndependentRecovery() {
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");

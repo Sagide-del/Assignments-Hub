@@ -13,6 +13,7 @@ import { IndependentLoginDto } from './dto/independent-login.dto';
 import { RegisterIndependentStudentDto } from './dto/register-independent-student.dto';
 import { ConfirmIndependentPasswordRecoveryDto, RequestIndependentPasswordRecoveryDto } from './dto/independent-password-recovery.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { clientAddress, deviceName } from '../common/http/client-address';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
@@ -51,7 +52,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('login')
   login(@Body() dto: UnifiedLoginDto, @Req() req: Request) {
-    return this.authService.loginUnified(dto, req.ip);
+    return this.authService.loginUnified(dto, clientAddress(req), deviceName(req.headers['user-agent']));
   }
 
   // Tighter limit than the global default to slow down credential stuffing.
@@ -59,7 +60,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('staff/login')
   loginStaff(@Body() dto: StaffLoginDto, @Req() req: Request) {
-    return this.authService.loginStaff(dto, req.ip);
+    return this.authService.loginStaff(dto, clientAddress(req), deviceName(req.headers['user-agent']));
   }
 
   @Public()
@@ -104,7 +105,7 @@ export class AuthController {
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @Post('refresh')
   refresh(@Body() dto: RefreshTokenDto, @Req() req: Request) {
-    return this.authService.refresh(dto.refreshToken, req.ip);
+    return this.authService.refresh(dto.refreshToken, clientAddress(req), deviceName(req.headers['user-agent']));
   }
 
   // Public for the same reason as refresh — logging out shouldn't require

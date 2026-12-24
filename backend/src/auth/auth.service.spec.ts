@@ -41,8 +41,7 @@ describe('AuthService school learner login', () => {
       prisma as never,
       jwtService as never,
       auditService as never,
-      configService as never, {} as any,
-    );
+      configService as never, {} as any, {} as never);
   });
 
   it('requires a PIN when the school learner has a credential hash', async () => {

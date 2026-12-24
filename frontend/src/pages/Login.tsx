@@ -7,6 +7,10 @@ import { apiErrorMessage } from "../api/axios";
 import { useAuthStore } from "../store/auth.store";
 import { dashboardPathForRole } from "../services/authService";
 import { productReturnPath } from "../utils/product-return";
+import { AdminGoogleButton } from "../components/auth/AdminGoogleButton";
+import { TwoStepForm } from "../components/auth/TwoStepForm";
+import { adminAccountApi } from "../api/admin-account.api";
+import type { SignInResult, TokenPair } from "../types";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 
 const ACCOUNTS = [
@@ -15,14 +19,16 @@ const ACCOUNTS = [
   { key: "trainee", label: "Teacher trainee", identifier: "Email address", secret: "Password", code: "" },
   { key: "school", label: "School administration", identifier: "Email address", secret: "Password", code: "The code Assignment Hub gave your school." },
 ] as const;
+/** Not one of the choices above: the platform administrator arrives by link, and nobody can register for it. */
+const ADMIN = { key: "admin", label: "Administrator", identifier: "Email address", secret: "Password", code: "Leave this blank unless you were given one." } as const;
 
 export default function Login() {
   const { schoolCode: fixedSchoolCode } = useParams<{ schoolCode?: string }>();
   const navigate = useNavigate(),
     location = useLocation(),
     [params] = useSearchParams();
-  const asked = params.get("account"), account = fixedSchoolCode ? "learner" : ACCOUNTS.find((a) => a.key === asked)?.key ?? "learner";
-  const trainee = account === "trainee", words = ACCOUNTS.find((a) => a.key === account)!;
+  const asked = params.get("account"), account = fixedSchoolCode ? "learner" : asked === "admin" ? "admin" : ACCOUNTS.find((a) => a.key === asked)?.key ?? "learner";
+  const trainee = account === "trainee", admin = account === "admin", words = admin ? ADMIN : ACCOUNTS.find((a) => a.key === account)!;
   const [identifier, setIdentifier] = useState(""),
     [password, setPassword] = useState(""),
     [schoolCode, setSchoolCode] = useState(fixedSchoolCode ?? "");
@@ -30,12 +36,30 @@ export default function Login() {
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [googleCredential, setGoogleCredential] = useState(""),
-    [linkPassword, setLinkPassword] = useState("");
+    [linkPassword, setLinkPassword] = useState(""),
+    [challenge, setChallenge] = useState("");
   useEffect(() => {
     setSchoolCode(fixedSchoolCode ?? "");
   }, [fixedSchoolCode]);
   const input =
     "mt-2 min-h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#647f42] focus:ring-2 focus:ring-[#647f42]/10";
+  function enter(pair: SignInResult) {
+    if ("two_step" in pair) return setChallenge(pair.challenge);
+    open(pair);
+  }
+  function open(pair: TokenPair) {
+    useAuthStore.getState().setSession(pair);
+    navigate(
+      pair.user.isIndependentTeacher ? "/teacher/productivity" : (productReturnPath(location.state?.from, pair.user.role) ?? dashboardPathForRole(pair.user.role)),
+      { replace: true },
+    );
+  }
+  async function adminGoogle(credential: string) {
+    setError(""); setLoading(true);
+    try { enter(await adminAccountApi.googleSignIn(credential)); }
+    catch (e) { setError(apiErrorMessage(e, "Google sign-in could not be completed.")); }
+    finally { setLoading(false); }
+  }
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -46,11 +70,7 @@ export default function Login() {
         password,
         (!trainee && schoolCode.trim().toUpperCase()) || undefined,
       );
-      useAuthStore.getState().setSession(pair);
-      navigate(
-        pair.user.isIndependentTeacher ? "/teacher/productivity" : (productReturnPath(location.state?.from, pair.user.role) ?? dashboardPathForRole(pair.user.role)),
-        { replace: true },
-      );
+      enter(pair);
     } catch (e) {
       setError(apiErrorMessage(e, "Check your login details and school code."));
     } finally {
@@ -71,14 +91,20 @@ export default function Login() {
       } else setError(apiErrorMessage(e, "Google sign-in could not be completed."));
     } finally { setLoading(false); }
   }
+  if (challenge) return (
+    <AuthFrame account="staff" mode="login" title="Two-step sign-in" subtitle="One more step to open your account." registration={false}>
+      <TwoStepForm challenge={challenge} onDone={open} onCancel={() => { setChallenge(""); setPassword(""); }} />
+    </AuthFrame>
+  );
   return (
     <AuthFrame
       account="independent"
       mode="login"
       fixedSchoolCode={fixedSchoolCode}
       traineeRegistration={trainee}
+      {...(admin ? { title: "Administrator sign in", subtitle: "For the Assignment Hub team.", registration: false } : {})}
     >
-      {!fixedSchoolCode && (
+      {!fixedSchoolCode && !admin && (
         <nav aria-label="Account type" className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
           {ACCOUNTS.map(({ key, label }) => { const to = key === "learner" ? "/login" : `/login?account=${key}`, on = key === account; return (
             <Link key={to} to={to} replace state={location.state} onClick={() => { setError(""); setGoogleCredential(""); }} aria-current={on ? "page" : undefined}
@@ -159,6 +185,12 @@ export default function Login() {
             <GoogleSignInButton disabled={loading} onCredential={(credential) => signInWithGoogle(credential)} />
           </div>
         )}
+        {admin && (
+          <div className="space-y-3 border-t border-slate-200 pt-5">
+            <AdminGoogleButton getNonce={adminAccountApi.loginNonce} disabled={loading} onCredential={adminGoogle} />
+            <p className="text-center text-xs text-slate-500">Works after you link your Google account in Account and Security.</p>
+          </div>
+        )}
         {googleCredential && (
           <div className="space-y-3 rounded-lg border border-[#c9d8ba] bg-[#f6faef] p-3">
             <label className="block text-sm font-medium text-slate-700">Confirm existing password
@@ -167,9 +199,10 @@ export default function Login() {
             <button type="button" disabled={loading || !linkPassword} onClick={() => signInWithGoogle(googleCredential, linkPassword)} className="min-h-11 w-full rounded-lg bg-[#203e30] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirm and continue with Google</button>
           </div>
         )}
-        <p className="text-center text-xs text-slate-500">
+        {admin ? <p className="text-center text-xs text-slate-500"><Link className="inline-flex min-h-11 items-center font-semibold text-[#536d00] underline" to="/recover-account?account=admin">Forgot your password?</Link>{" "}<Link className="ml-3 inline-flex min-h-11 items-center underline" to="/login">Other accounts</Link></p> : <p className="text-center text-xs text-slate-500">
           {trainee ? "Forgot your password? " : "Independent learner or teacher? "}<a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>.{!trainee && " School learner? Contact your school administrator."}
-        </p>
+          {account === "school" && <Link className="mt-2 flex min-h-11 items-center justify-center underline" to="/login?account=admin" state={location.state}>Assignment Hub team? Administrator sign in</Link>}
+        </p>}
       </form>
     </AuthFrame>
   );

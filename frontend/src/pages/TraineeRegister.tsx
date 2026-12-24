@@ -1,3 +1,4 @@
+import type { TokenPair } from "../types";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -45,7 +46,7 @@ export default function TraineeRegister() {
         });
         setCreated(true);
       }
-      useAuthStore.getState().setSession(await authApi.login(form.email.trim(), form.password));
+      useAuthStore.getState().setSession((await authApi.login(form.email.trim(), form.password)) as TokenPair);
       navigate("/trainee?section=choices");
     } catch (caught) {
       setError(apiErrorMessage(caught, "Could not finish setup. If your account was created, sign in to continue."));

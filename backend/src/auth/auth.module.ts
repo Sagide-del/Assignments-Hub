@@ -7,6 +7,10 @@ import { ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { AccountMailer } from './admin/account-mailer.service';
+import { AdminAccountService } from './admin/admin-account.service';
+import { AdminAccountController, AdminSignInController } from './admin/admin-account.controller';
+import { AdminSecurityService } from './admin/admin-security.service';
 import { SmsModule } from '../sms/sms.module';
 
 @Module({
@@ -27,11 +31,11 @@ import { SmsModule } from '../sms/sms.module';
       inject: [ConfigService],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AdminSignInController, AdminAccountController],
   // JwtStrategy is what actually populates req.user (re-fetches the user
   // from the DB, rejects deactivated accounts) — it must be a provider here
   // for Passport's 'jwt' strategy, used by JwtAuthGuard, to exist at all.
-  providers: [AuthService, JwtStrategy, IndependentTeacherRegistrationService, GoogleTeacherAuthService],
+  providers: [AccountMailer, AdminSecurityService, AdminAccountService, AuthService, JwtStrategy, IndependentTeacherRegistrationService, GoogleTeacherAuthService],
   exports: [GoogleTeacherAuthService, AuthService, JwtModule],
 })
 export class AuthModule {}

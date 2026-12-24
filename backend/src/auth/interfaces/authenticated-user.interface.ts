@@ -12,4 +12,6 @@ export interface AuthenticatedUser {
   admissionNumber: string | null;
   grade: string | null;
   isIndependentTrial: boolean;
+  /** Set for platform administrators only. */
+  sessionId?: string;
 }

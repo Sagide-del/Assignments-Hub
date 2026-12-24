@@ -67,6 +67,7 @@ import { AcademicResults } from '../../features/school-admin/AcademicResults';
 
 import { platformAdminNav } from '../../features/platform-admin/navigation';
 import { AcademicStructure } from '../../features/platform-admin/AcademicStructure';
+import { AccountSecurity } from '../../features/platform-admin/AccountSecurity';
 import { AiStatus } from '../../features/platform-admin/AiStatus';
 import { PlatformOverview } from '../../features/platform-admin/Overview';
 import { PlatformAdminDashboard } from '../../features/platform-admin/Dashboard';
@@ -298,7 +299,7 @@ export const router = createBrowserRouter([
 
   {
     path: '/platform-console',
-    element: <Navigate to="/login?account=staff" replace />,
+    element: <Navigate to="/login?account=admin" replace />,
   },
 
   {
@@ -612,6 +613,7 @@ export const router = createBrowserRouter([
           { path: '/platform/accounts', element: <PlatformAccounts /> },
           { path: '/platform/academic', element: <AcademicStructure /> },
           { path: '/platform/ai-status', element: <AiStatus /> },
+          { path: '/platform/account-security', element: <AccountSecurity /> },
           { path: '/platform/tools', element: <PlatformTools /> },
           { path: '/platform/cms', element: <CmsDashboard /> },
           { path: '/platform/cms/create', element: <CmsCreatePage /> },

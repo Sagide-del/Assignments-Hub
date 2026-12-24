@@ -1,3 +1,4 @@
+import type { TokenPair } from "../types";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api, apiErrorMessage } from "../api/axios";
@@ -64,7 +65,7 @@ export default function IndependentTeacherRegister() {
         });
         setCreated(true);
       }
-      const pair = await authApi.login(form.email.trim(), form.password);
+      const pair = (await authApi.login(form.email.trim(), form.password)) as TokenPair;
       useAuthStore.getState().setSession(pair);
       navigate("/teacher/productivity");
     } catch (e) {

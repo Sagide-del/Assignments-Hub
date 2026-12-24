@@ -103,8 +103,7 @@ integration("Personal teacher PostgreSQL isolation", () => {
       new JwtService({ secret: "test-only" }),
       { record: jest.fn() } as any,
       new ConfigService(),
-      sms as any,
-    );
+      sms as any, {} as never);
   });
   afterAll(async () => {
     const profiles = await db.independentTeacherProfile.findMany({

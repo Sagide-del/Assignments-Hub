@@ -32,8 +32,7 @@ function setup() {
     prisma as never,
     { sign: jest.fn().mockReturnValue("token") } as never,
     audit as never,
-    { get: jest.fn().mockReturnValue("15m") } as never, {} as any,
-  );
+    { get: jest.fn().mockReturnValue("15m") } as never, {} as any, {} as never);
   return { service, prisma, audit };
 }
 describe("Individual learner usernames", () => {

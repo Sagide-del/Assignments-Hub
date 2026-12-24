@@ -26,7 +26,7 @@ const groups: [string, [string, string][]][] = [
   ]],
   ["Business", [["Payments & subscriptions", "/platform/billing"], ["Content analytics", "/platform/analytics"], ["Workspace tools", "/platform/tools"]]],
 ];
-export const platformAdminNav: NavLinkItem[] = [{ to: "/platform", label: "Overview" }, ...groups.flatMap(([group, items]) => items.map(([label, to]) => ({ to, label, group })))];
+export const platformAdminNav: NavLinkItem[] = [{ to: "/platform", label: "Overview" }, { to: "/platform/account-security", label: "Account & Security" }, ...groups.flatMap(([group, items]) => items.map(([label, to]) => ({ to, label, group })))];
 /** The entry for the page being shown: the most specific one whose address and choices all match. */
 export function activeEntry(nav: NavLinkItem[], pathname: string, search: string) {
   const now = new URLSearchParams(search);

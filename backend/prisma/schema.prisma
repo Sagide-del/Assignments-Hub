@@ -562,6 +562,9 @@ model User {
   mathematicsSelection             SeniorMathematicsSelection?
   mathematicsEvents                SeniorMathematicsEvent[]
   assignmentsForMe                 AssignmentRecipient[]
+  adminSecurity                    AdminSecurity?
+  adminSessions                    AdminSession[]
+  authChallenges                   AuthChallenge[]
 
   @@unique([id, schoolId])
   @@unique([schoolId, email])
@@ -1083,10 +1086,68 @@ model RefreshToken {
   // token for the user.
   replacedByTokenHash String?   @map("replaced_by_token_hash")
   createdByIp         String?   @map("created_by_ip")
+  // The administrator session this token continues. Other roles leave it empty.
+  sessionId           String?   @map("session_id")
   createdAt           DateTime  @default(now())
 
   @@index([userId])
+  @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+/// How a platform administrator signs in, besides the password and Google identity kept on User.
+model AdminSecurity {
+  userId              Int       @id @map("user_id")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // For display only. User.googleSub is what identifies the Google account.
+  googleEmail         String?   @map("google_email")
+  googleLinkedAt      DateTime? @map("google_linked_at")
+  totpSecret          String?   @map("totp_secret") // encrypted
+  totpEnabledAt       DateTime? @map("totp_enabled_at")
+  totpLastStep        Int       @default(0) @map("totp_last_step")
+  recoveryCodes       String[]  @default([]) @map("recovery_codes") // hashes
+  codeFailures        Int       @default(0) @map("code_failures")
+  codePausedUntil     DateTime? @map("code_paused_until")
+  passwordChangedAt   DateTime? @map("password_changed_at")
+  alertsSeenAt        DateTime? @map("alerts_seen_at")
+
+  @@map("admin_security")
+}
+
+model AdminSession {
+  id            String    @id
+  userId        Int       @map("user_id")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method        String
+  device        String?
+  ipAddress     String?   @map("ip_address")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at")
+  confirmedAt   DateTime? @map("confirmed_at")
+  confirmedWith String?   @map("confirmed_with")
+  revokedAt     DateTime? @map("revoked_at")
+
+  @@index([userId, revokedAt])
+  @@map("admin_session")
+}
+
+/// A single-use token that expires: a Google nonce, a two-step sign-in, a pending link or a password reset.
+model AuthChallenge {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique @map("token_hash")
+  purpose   String
+  userId    Int?      @map("user_id")
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?   @map("session_id")
+  data      Json?
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_challenge")
 }
 
 model Assignment {

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 type CredentialResponse = { credential?: string };
 type GoogleAccounts = {
   id: {
-    initialize: (options: { client_id: string; callback: (response: CredentialResponse) => void }) => void;
+    initialize: (options: { client_id: string; nonce?: string; callback: (response: CredentialResponse) => void }) => void;
     renderButton: (element: HTMLElement, options: { theme: 'outline'; size: 'large'; text: 'continue_with'; width: number }) => void;
   };
 };
@@ -15,9 +15,11 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 export function GoogleSignInButton({
   disabled = false,
   onCredential,
+  nonce,
 }: {
   disabled?: boolean;
   onCredential: (credential: string) => void;
+  nonce?: string;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const callback = useRef(onCredential);
@@ -30,6 +32,7 @@ export function GoogleSignInButton({
       holder.current.replaceChildren();
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
+        ...(nonce ? { nonce } : {}),
         callback: (response) => { if (response.credential) callback.current(response.credential); },
       });
       window.google.accounts.id.renderButton(holder.current, { theme: 'outline', size: 'large', text: 'continue_with', width: Math.max(240, holder.current.clientWidth) });
@@ -46,7 +49,7 @@ export function GoogleSignInButton({
       script.addEventListener('load', render, { once: true });
       document.head.appendChild(script);
     }
-  }, [disabled]);
+  }, [disabled, nonce]);
 
   if (!GOOGLE_CLIENT_ID) return null;
   return <div className={disabled ? 'pointer-events-none opacity-50' : ''} ref={holder} aria-label="Continue with Google" />;
