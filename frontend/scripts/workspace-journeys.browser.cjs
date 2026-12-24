@@ -22,7 +22,8 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     for (const [label, value] of [['Full name', 'Test Trainee'], ['Email address', email], ['Phone number', `07${String(Date.now()).slice(-8)}`], ['Password (at least 12 characters)', 'long-test-password'], ['Confirm password', 'long-test-password']]) await page.getByLabel(label, { exact: true }).fill(value);
     await shot(page, 'trainee-register');
     await page.getByRole('button', { name: 'Create trainee account' }).click();
-    await page.waitForURL('**/trainee');
+    await page.waitForURL('**/trainee?section=choices');
+    await page.getByRole('navigation', { name: 'Workspace sections' }).getByRole('button', { name: 'My documents', exact: true }).click();
     await page.getByRole('button', { name: 'New document' }).click();
     await page.getByLabel('Type').selectOption({ index: 1 });
     await page.getByLabel('Title').fill('Observation one');

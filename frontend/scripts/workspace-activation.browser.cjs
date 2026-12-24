@@ -81,7 +81,10 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await page.getByRole('button', { name: 'Add entry' }).click();
     await page.getByLabel('Entry 1 topic').fill('Fixture lesson');
     await page.getByLabel('Entry 1 learning outcomes').click();
-    await page.locator('table summary', { hasText: open.sub_strand }).click();
+    const part = (name) => page.locator('table').getByRole('combobox', { name, exact: true });
+    await part('Strand').selectOption({ index: 1 });
+    await part('Sub-strand').locator('option', { hasText: open.sub_strand }).waitFor({ state: 'attached' });
+    await part('Sub-strand').selectOption({ index: 1 });
     await page.locator('table').getByLabel(open.outcomes[0]).first().selectOption('TAUGHT');
     await page.getByRole('button', { name: 'Save records' }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Curriculum coverage"] dl > div')].some((d) => /^Taught\s*1$/.test(d.innerText.trim())));

@@ -241,9 +241,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
                   key={item.to}
                   to={item.to}
                   end={
-                    item.to === "/student" ||
-                    item.to === "/student/dashboard" ||
-                    item.to === "/platform"
+                    ["/student", "/student/dashboard", "/platform", "/teacher", "/school-admin", "/trainee"].includes(item.to)
                   }
                   aria-current={item.group && item !== current ? false : "page"}
                   onClick={() => setMobileNavOpen(false)}
