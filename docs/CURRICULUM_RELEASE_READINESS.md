@@ -7,7 +7,9 @@ Branch `feature/master-curriculum-database`, 2026-12-24. Not merged and not depl
 ## Blockers
 
 1. **Rehearse on a real backup.** No production backup was available, so no production rehearsal has been done.
-2. **Import the real package with this version.** `Curriculum.zip` was not available here. The owner's independent run on the earlier importer matched every count. The importer now also records each run, so repeat it.
+2. **Get written evidence of KICD's permission** before anything written from its designs is published.
+
+The curriculum import is reproducible: loading the private package into an empty database gave every expected count, and the same review batches byte for byte.
 
 These do not block release, because nothing unapproved reaches learners:
 
@@ -20,18 +22,15 @@ These do not block release, because nothing unapproved reaches learners:
 
 | Check | Result |
 | --- | --- |
-| Backend | 126 suites, 906 tests: all passed. AI is faked |
-| Importer and inventory (Python) | 10 passed, synthetic package |
+| Backend | 130 suites, 938 tests: all passed. AI is faked |
+| Importer and inventory (Python) | 10 passed; mathematics engine 4 passed |
 | Frontend | 16 of 16 groups, 214 tests passed |
-| Browser suites | See `alignment/9-test-results.md` |
+| Browser suites | 30 of 30 passed |
 | Type-check and builds | Passed |
-| Lint | Backend: 0 errors, 28 warnings. Frontend: **2 errors**, 49 warnings, all in code that predates this phase |
+| Lint | 0 errors; 29 backend and 49 frontend warnings |
 | Learner compatibility | See `LEARNER_COMPATIBILITY_MATRIX.md` |
 
-The two lint errors were left alone to avoid unrelated changes:
-
-- `frontend/src/features/student/NextTopicSet.tsx:61` calls a hook after an early return. React can crash the page when the catalogue loads late. Also on `main`; worth a separate fix.
-- `TitrationPractical.tsx:532` is a false alarm: a normal function is named `useOn`.
+The two earlier lint errors are fixed. One could crash a page when its data loaded late.
 
 Another existing fault, also on `main`: two simultaneous first requests to `/resources/payment-options` on a database with no payment settings can return an error once.
 
@@ -53,13 +52,13 @@ Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 
 | --- | --- |
 | Back up and restore | 132 tables and 2,193 rows identical |
 | Apply this release's migrations | Every existing record unchanged |
-| Prisma alignment | 26 new tables match. Older differences remain and predate this work |
+| Prisma alignment | 31 new tables match. Older differences remain and predate this work |
 | Kept | 21 users, 3 schools, subscriptions, payments and learning records |
 | Import twice | Second run added nothing; both runs recorded |
 | Review decision | Survived the second import. Nothing approved |
 | Mathematics report | Read 12 seniors and wrote nothing |
 | Roll back by restoring | Original database returned exactly |
-| Old application on the new database | 1,818 of 1,818 learner checks unchanged. Run before the last two migrations, which do not touch a table that `main` uses |
+| Old application on the new database | 1,818 of 1,818 learner checks unchanged. Run before the latest migrations, which do not change a table that `main` uses |
 
 One of 16 payment tables (`independent_jenga_payments`) held no synthetic row.
 
@@ -96,6 +95,12 @@ Still needed for that rehearsal:
 
 ```sql
 UPDATE users SET role = 'TEACHER', is_active = false WHERE role = 'TEACHER_TRAINEE' RETURNING id;
+```
+
+  Also unpublish work given to chosen learners first. The previous version does not know about them and would show it to the whole class. Learners' answers are kept.
+
+```sql
+UPDATE assignments SET is_published = false WHERE is_published AND id IN (SELECT assignment_id FROM assignment_setting WHERE individual) RETURNING id;
 ```
 
 - **Data damaged:** restore the backup. Anything saved since the backup is lost.

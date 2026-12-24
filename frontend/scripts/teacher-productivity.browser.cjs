@@ -16,6 +16,7 @@ let schedule=null,writes=0,failSave=false,stk=0,schemes=[{id:'scheme-a',teacher_
  else if(path==='teacher/subscription/payment/pay-a')value={id:'pay-a',status:'SUCCESS',amount:199};
  else if(path.endsWith('/pdf')||path.endsWith('/word'))return route.fulfill({contentType:'application/pdf',body:Buffer.from('%PDF-1.4\nfixture')});
  else if(path==='teacher/timetable'){if(method==='POST'){writes++;if(failSave){failSave=false;return route.fulfill({status:503,json:{message:'Temporary storage outage. Retry saving.'}});}schedule={...b,id:'timetable-a',revision:(schedule?.revision??-1)+1};}value=schedule;}
+ else if(path==='teacher/coverage')value={subject:'Biology',grade:'Grade 10',stream:'1B',year:2026,version:null,summary:null,sub_strands:[]};
  else if(path==='teacher/sow')value=schemes;
  else if(path==='teacher/sow/generate')value=schemes[0];
  else if(path==='teacher/sow/scheme-a'&&method==='PATCH'){schemes[0]={...schemes[0],...b,revision:schemes[0].revision+1};value=schemes[0];}

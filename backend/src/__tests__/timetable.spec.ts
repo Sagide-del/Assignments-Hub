@@ -298,6 +298,29 @@ integration("Timetable isolated PostgreSQL/JWT and real branded PDF", () => {
         role: "STUDENT",
       },
     });
+    // A quiz for one track is offered only to a learner recorded in that track.
+    const track = await db.track.create({
+      data: {
+        key: "timetable-pure-sciences",
+        name: "Pure Sciences",
+        description: "Fixture",
+        icon: "x",
+        requiredSubjects: [],
+        careers: [],
+        skills: [],
+        universitiesKenya: [],
+        universitiesIntl: [],
+        pathway: {
+          connectOrCreate: {
+            where: { key: "stem" },
+            create: { key: "stem", name: "STEM", description: "Fixture", icon: "x" },
+          },
+        },
+      },
+    });
+    await db.studentPathwaySelection.create({
+      data: { schoolId: a.id, studentId: student.id, trackId: track.id },
+    });
     for (const [subject, topic, id] of [
       ["Mathematics", "Fractions", "tt-math"],
       ["Physics", "Forces", "tt-physics"],
@@ -308,6 +331,7 @@ integration("Timetable isolated PostgreSQL/JWT and real branded PDF", () => {
           level: "Senior School",
           grade: 11,
           pathway: "STEM",
+          track: "Pure Sciences",
           subject,
           topics: [topic],
         },
@@ -345,6 +369,7 @@ integration("Timetable isolated PostgreSQL/JWT and real branded PDF", () => {
         level: "Senior School",
         grade: 11,
         pathway: "STEM",
+        track: "Pure Sciences",
         subject: "Mathematics",
         topic: "Fractions",
         status: "APPROVED",

@@ -20,4 +20,6 @@ The official Grade 10 Music and Dance design was compared with the Music Studio:
 
 See also [senior Mathematics selection](../MATHEMATICS_SELECTION.md) and [release readiness](../CURRICULUM_RELEASE_READINESS.md).
 
+- [13. First four review batches](13-academic-review-batches.md) and how to review them.
+- [14. Content pilot, quality checks and AI cost](14-content-pilot.md)
 - [12. Workspace integration](12-workspace-integration.md): where resources appear, the workspace matrix and its gaps.
