@@ -1,3 +1,5 @@
+import { CoverageView, OutcomePicker } from "../../features/teacher/Coverage";
+import { useQueryClient } from "@tanstack/react-query";
 import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import {
   timetablePeriodError,
@@ -1180,6 +1182,7 @@ function Records({
 }) {
   const [week, setWeek] = useState(1),
     resource = useResource("records/" + week, period),
+    client = useQueryClient(),
     action = useActions();
   const [entries, setEntries, editEntries, unsaved] = useDocumentDraft<Row[]>(
       [],
@@ -1197,6 +1200,7 @@ function Records({
       entries_json: entries,
     });
     await resource.reload();
+    void client.invalidateQueries({ queryKey: ["coverage"] });
   };
   return (
     <fieldset disabled={action.busy} className="tp-fieldset">
@@ -1264,7 +1268,7 @@ function Records({
                     onChange={(v) =>
                       editEntries(
                         entries.map((r, j) =>
-                          i === j ? { ...r, assignment_id: v } : r,
+                          i === j ? { ...r, assignment_id: v, outcomes: undefined } : r,
                         ),
                       )
                     }
@@ -1280,6 +1284,17 @@ function Records({
                         entries.map((r, j) =>
                           i === j ? { ...r, topic: x.target.value } : r,
                         ),
+                      )
+                    }
+                  />
+                  <OutcomePicker
+                    label={`Entry ${i + 1}`}
+                    classId={e.assignment_id}
+                    year={period.year}
+                    value={e.outcomes ?? []}
+                    onChange={(outcomes) =>
+                      editEntries(
+                        entries.map((r, j) => (i === j ? { ...r, outcomes } : r)),
                       )
                     }
                   />
@@ -1401,6 +1416,7 @@ function Records({
           </button>
         </div>
       </details>
+      <CoverageView pairs={pairs} year={period.year} />
       <ActionStatus action={action} />
     </fieldset>
   );

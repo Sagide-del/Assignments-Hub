@@ -31,9 +31,9 @@ export class QuestionQualityService {
     const items = rows.map((r) => {
       const older = other.get(key(r.questionText)), repeat = repeats.get(r.id);
       const findings = [...checkQuestion(r, traces.get(String(r.id))), ...(repeat ? [repeat] : []), ...(older ? [{ area: "DUPLICATE" as const, severity: "PROBLEM" as const, message: `It repeats question ${older} in the bank.` }] : [])];
-      return { id: r.id, question: r.questionText.slice(0, 160), findings };
+      return { id: r.id, outcomes: (traces.get(String(r.id))?.outcomes ?? []).map((o) => ({ sub_strand: o.sub_strand, text: o.text })), findings };
     });
-    return { checked: items.length, clear: items.filter((i) => !i.findings.length).length, problems: items.filter((i) => i.findings.some((f) => f.severity === "PROBLEM")).length, set, items: items.filter((i) => i.findings.length) };
+    return { checked: items.length, clear: items.filter((i) => !i.findings.length).length, problems: items.filter((i) => i.findings.some((f) => f.severity === "PROBLEM")).length, set, items };
   }
 }
 

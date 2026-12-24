@@ -35,6 +35,18 @@ export interface OutcomeProgress {
   state: "TOO_FEW" | "NEEDS_WORK" | "DEVELOPING" | "SECURE";
   outcomes: { text: string; answers: number; percent: number }[];
 }
+export interface RecordedOutcome { id: string; status: "PLANNED" | "PARTIAL" | "TAUGHT" | "RETEACH"; text: string }
+export interface Coverage {
+  subject: string; grade: string; stream: string | null; year: number; version: string | null;
+  summary: { outcomes: number; planned: number; taught: number; partial: number; reteach: number; outstanding: number; assessed: number } | null;
+  sub_strands: {
+    strand: string; sub_strand: string; suggest_reteach: boolean; mastery: { state: OutcomeProgress["state"]; percent: number; answers: number; learners: number } | null;
+    outcomes: { id: string; text: string; teaching: "NOT_TAUGHT" | "PARTIAL" | "TAUGHT" | "RETEACH"; date: string | null; planned: boolean; assessed: boolean }[];
+  }[];
+}
+export interface CoachTopic { area: string; topic: string; strand: string; outcomes: string[]; rating: "HELP" | "PARTLY" | "SURE" | null; studied: boolean; resources: { id: string; title: string; type: string }[] }
+export interface TraineeCoachData { areas: string[]; topics: CoachTopic[]; priorities: CoachTopic[]; enabled: boolean; help: { key: string; label: string; practice: boolean; reads: boolean }[] }
+export interface SchoolPeriod { id: number; name: string; kind: "TERM" | "HOLIDAY" | "EXAM"; starts_on: string; ends_on: string; own: boolean; replaces_id: number | null }
 export interface ExplorerSubject { level: string; subject: string; ready?: boolean; use?: "COURSE" | "PRACTICE" }
 export interface TraineeChoices { learning_areas: string[]; practice_levels: string[]; practice_subjects: string[] }
 export const workspaceApi = {
@@ -45,7 +57,17 @@ export const workspaceApi = {
   curriculum: () => api.get<{ mine: ExplorerSubject[]; others: ExplorerSubject[] }>("/workspace/curriculum").then((r) => r.data),
   curriculumSubject: (level: string, subject: string) =>
     api.get<{ subject: string; version: string | null; source: string | null; sub_strands: { strand: string; sub_strand: string; outcomes: string[]; lessons: string | null; inquiry: string | null; experiences: string | null }[] }>("/workspace/curriculum/subject", { params: { level, subject } }).then((r) => r.data),
-  calendar: () => api.get<{ id: number; name: string; kind: "TERM" | "HOLIDAY"; starts_on: string; ends_on: string }[]>("/workspace/academic-calendar").then((r) => r.data),
+  weakLearners: (grade: string, subject: string, sub_strand: string) =>
+    api.get<{ id: number; name: string; stream: string | null; answers: number; percent: number; state: OutcomeProgress["state"] }[]>("/teacher/outcomes/learners", { params: { grade, subject, sub_strand } }).then((r) => r.data),
+  coverage: (class_id: string, year: number) => api.get<Coverage>("/teacher/coverage", { params: { class_id, year } }).then((r) => r.data),
+  coach: () => api.get<TraineeCoachData>("/trainee/coach").then((r) => r.data),
+  rate: (d: { area: string; topic: string; rating?: string }) => api.put<TraineeCoachData>("/trainee/coach/rating", d).then((r) => r.data),
+  askCoach: (d: object) => api.post<PersonalDocument>("/trainee/coach", d).then((r) => r.data),
+  calendar: () => api.get<SchoolPeriod[]>("/workspace/academic-calendar").then((r) => r.data),
+  myCalendar: () => api.get<{ periods: SchoolPeriod[]; deadlines: { id: number; title: string; subject: string; grade: string; due: string }[] }>("/workspace/academic-calendar/mine").then((r) => r.data),
+  savePeriod: ({ id, ...d }: { id?: number; name: string; kind: string; starts_on: string; ends_on: string; replaces_id?: number }) =>
+    api.request<SchoolPeriod[]>({ method: id ? "patch" : "post", url: `/school/academic-calendar${id ? `/${id}` : ""}`, data: d }).then((r) => r.data),
+  removePeriod: (id: number) => api.delete<SchoolPeriod[]>(`/school/academic-calendar/${id}`).then((r) => r.data),
   choices: () =>
     api.get<{ learning_areas: string[]; practice_levels: string[]; practice_subjects: { level: string; subject: string }[]; chosen: TraineeChoices }>("/trainee/choices").then((r) => r.data),
   choose: (d: TraineeChoices) => api.put<TraineeChoices>("/trainee/choices", d).then((r) => r.data),

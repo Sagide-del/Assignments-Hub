@@ -46,11 +46,12 @@ const fp = 'a'.repeat(64);
         if (path === '/platform/academic-calendar') { if (route.request().method() === 'POST') state.period = { id: 3, ...route.request().postDataJSON() }; value = state.period ? [state.period] : []; }
         if (path.startsWith('/platform/library-documents/schedule')) { state.schedule = [path.endsWith('preview'), route.request().postDataJSON()]; value = { enabled: true, publications: 1, left: [], skipped: [{ id: 'x', title: 'Old notes', reason: 'It is already published there in this time.' }], releases: [{ release: 1, publish_at: '2027-04-04T21:00:00Z', expires_at: null, items: [{ id: 'd1', title: 'Beat practical', subject: 'Music and Dance', level: 'G10', places: [{ profile: 'LS', component: 'learner.labs', lab: 'music' }] }] }], ...(path.endsWith('preview') ? {} : { series_id: 's1' }) }; }
         if (path === '/platform/library-documents') value = { ...list([doc]), pageSize: 25, publishing_enabled: true };
-        if (path === '/platform/library-documents/d1') value = doc;
+        if (path === '/platform/library-documents/d1') value = { ...doc, quality: [{ area: 'STRUCTURE', severity: 'CHECK', message: 'A fixture finding' }] };
         if (path === '/platform/library-documents/d1/review') { state.docStatus = route.request().postDataJSON().decision; value = doc; }
         if (path === '/platform/library-documents/d1/publications') { state.published = route.request().postDataJSON(); value = {}; }
         if (name === 'history') value = { events: state.events };
         if (name === 'review/batches') value = [{ course: 'g10-biology', level: 'G10', subject: 'Batch Biology', ready: 8, waiting: 12, excluded: { READ_ONCE: 3, DRAFT_SOURCE: 1 } }];
+        if (name === 'review/brief') value = { course: 'G10-core', level: 'G10', subject: 'Core Mathematics', outcomes: 12, sub_strands: 4, approved: 0, ready: 8, assessment: 12, excluded: { NEEDS_CHECKING: 4 }, sources: [{ id: 'e1', title: 'Source design', version: '2024', publication: 'UNCONFIRMED', status: 'PENDING', rights: true, outcomes: 12 }], missing: [{ field: 'values', outcomes: 2 }], opens: [{ type: 'LEARNER_NOTES', label: 'Learner notes', sub_strands: 3, of: 4 }] };
         if (name === 'review/subject') {
           if (route.request().method() === 'POST') { state.together = route.request().postDataJSON(); value = { outcomes: 3, editions: 1, subjects: 1, left_out: {} }; }
           else {
@@ -217,7 +218,8 @@ const fp = 'a'.repeat(64);
       await button('Review together').click();
       await page.getByLabel('Level').selectOption('G10');
       await page.getByRole('row', { name: /Batch Biology.*8 of 12.*3 read from one copy only.*1 from a KICD draft/ }).waitFor();
-      await page.getByRole('combobox', { name: /^Subject/ }).selectOption('core');
+      await page.getByRole('combobox', { name: /^Subject/ }).selectOption('G10-core');
+      await page.getByRole('region', { name: 'Review summary' }).getByText(/Source design/).waitFor();
       await page.getByText('0 of 12 waiting outcomes can be approved together.').waitFor();
       await page.getByText('12 left out: from a source document that is not approved').waitFor();
       await page.getByLabel(/I have also checked the source documents/).check();
@@ -229,7 +231,7 @@ const fp = 'a'.repeat(64);
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-together-${viewport.width}.png`, fullPage: true });
       await button('Approve 3 outcomes').click();
       await page.getByText('3 outcomes approved.').waitFor();
-      assert.deepEqual(state.together, { fingerprint: fp, level: 'G10', course: 'core', action: 'APPROVE', sources: 'yes', strand: '1.0 Numbers', expected: 3, reason: 'Read against the design' });
+      assert.deepEqual(state.together, { fingerprint: fp, level: 'G10', course: 'G10-core', action: 'APPROVE', sources: 'yes', strand: '1.0 Numbers', expected: 3, reason: 'Read against the design' });
       await button('Outcome candidates').click(); await page.getByText('No matching records.').waitFor();
       await button('Gaps & issues').click(); await page.getByRole('cell', { name: 'Subject has no source document' }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways page scroll');

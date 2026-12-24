@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { registryApi, type AcademicPeriod, type BatchRequest, type LibraryDocumentDetail } from "../../api/curriculum-registry.api";
+import { DocumentText } from "../trainee/PublishedDocuments";
+import { Findings, Pilot, WriteAgain } from "./ContentQuality";
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
@@ -324,6 +326,7 @@ export function BatchGeneration() {
         Uses approved outcomes only. Questions go to the question bank and documents to Generated documents; both wait
         for review.
       </p>
+      <Pilot onPick={(r) => { setForm({ ...r, quantity: r.quantity ?? 1, strand: "", subStrand: "", budget_usd: form.budget_usd }); plan.reset(); start.reset(); }} />
       <form
         className="space-y-3 rounded-xl border bg-white p-4"
         onSubmit={(e) => {
@@ -364,8 +367,16 @@ export function BatchGeneration() {
               <Options of={{ MIXED: "Mixed", EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" }} />
             </select>
           </Field>
-          <Field label="Quantity for each sub-strand">
-            <input className={input} type="number" min={1} max={60} required value={form.quantity} onChange={(e) => set({ quantity: Number(e.target.value) })} />
+          <Field label="Quantity">
+            <select className={input} value={form.total !== undefined ? "ALL" : "EACH"} onChange={(e) => set(e.target.value === "ALL" ? { total: form.quantity, quantity: 1 } : { quantity: Math.min(60, form.total ?? 1), total: undefined, per: undefined })}>
+              <option value="EACH">For each sub-strand</option>
+              <option value="ALL">In all, shared between sub-strands</option>
+            </select>
+          </Field>
+          <Field label={form.total !== undefined ? "Number in all" : "Number for each sub-strand"}>
+            {form.total !== undefined
+              ? <input className={input} type="number" min={1} max={300} required value={form.total || ""} onChange={(e) => set({ total: Number(e.target.value) })} />
+              : <input className={input} type="number" min={1} max={60} required value={form.quantity || ""} onChange={(e) => set({ quantity: Number(e.target.value) })} />}
           </Field>
           <Field label="Budget (US dollars)">
             <input className={input} type="number" min={0.01} max={1000} step={0.01} required value={form.budget_usd || ""} onChange={(e) => set({ budget_usd: Number(e.target.value) })} />
@@ -430,9 +441,15 @@ export function GeneratedDocuments() {
   const [status, setStatus] = useState("DRAFT");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
+  const client = useQueryClient(), [picked, setPicked] = useState<string[]>([]);
   const query = useQuery({
     queryKey: ["library-documents", status, page],
     queryFn: () => registryApi.documents({ page, ...(status ? { status } : {}) }),
+  });
+  const chosen = (query.data?.items ?? []).filter((d) => picked.includes(d.id));
+  const approve = useMutation({
+    mutationFn: () => registryApi.reviewDocuments(chosen.map(({ id, updated_at }) => ({ id, updated_at }))),
+    onSuccess: () => { setPicked([]); void client.invalidateQueries({ queryKey: ["library-documents"] }); },
   });
   const detail = useQuery({ queryKey: ["library-documents", open], queryFn: () => registryApi.document(open!), enabled: !!open });
   if (open)
@@ -448,16 +465,24 @@ export function GeneratedDocuments() {
   return (
     <>
       <Field label="Status">
-        <select className={`${input} max-w-xs`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <select className={`${input} max-w-xs`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); setPicked([]); }}>
           <option value="">All</option>
           <Options of={statusText} />
         </select>
       </Field>
-      <Problem error={query.error} text="The documents could not be loaded." />
+      <Problem error={query.error ?? approve.error} text="The documents could not be loaded." />
+      {!!chosen.length && <button className={button} disabled={approve.isPending} onClick={() => approve.mutate()}>Approve {chosen.length} I have read</button>}
+      {approve.data && (
+        <div role="status" className="text-sm">
+          <p>{approve.data.approved} approved.{!!approve.data.kept.length && ` ${approve.data.kept.length} kept for you to open:`}</p>
+          {approve.data.kept.map((k) => <p key={k.id} className="text-red-700">{query.data?.items.find((d) => d.id === k.id)?.title ?? "A document"}: {k.reason}</p>)}
+        </div>
+      )}
       <ul className="divide-y rounded-xl border bg-white text-sm">
         {query.data?.items.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-            <div className="min-w-0">
+            {d.review_status === "DRAFT" && <label className="flex min-h-11 min-w-11 items-center justify-center"><input type="checkbox" aria-label={`Choose ${d.title}`} checked={picked.includes(d.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, d.id] : picked.filter((x) => x !== d.id))} /></label>}
+            <div className="min-w-0 flex-1">
               <p className="break-words font-medium">{d.title}</p>
               <p className="mt-1 text-xs text-slate-500">
                 {d.level} · {d.subject} · {d.type.label} · {statusText[d.review_status]}
@@ -513,6 +538,12 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
       <Field label="Text">
         <textarea className={input} rows={16} maxLength={50000} value={body} onChange={(e) => setBody(e.target.value)} />
       </Field>
+      <Findings of={doc.quality} />
+      <details className="text-sm">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Preview as the customer sees it</summary>
+        <p className="text-xs text-slate-500">{AUDIENCES[profile] ?? "Audience not set"} · {placeName({ component: place.component ?? null, lab: place.lab ?? null })}</p>
+        <div className="mt-2 rounded-lg border p-4"><p className="font-medium">{title}</p><DocumentText body={body} /></div>
+      </details>
       {doc.provenance && (
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">Curriculum used (version {doc.provenance.curriculum_version})</summary>
@@ -532,6 +563,7 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
         <button className={button} disabled={dirty || busy || doc.review_status === "APPROVED"} onClick={() => review.mutate("APPROVED")}>Approve</button>
         <button className={button} disabled={dirty || busy || doc.review_status === "REJECTED"} onClick={() => review.mutate("REJECTED")}>Reject</button>
       </div>
+      {doc.provenance && !doc.publications.length && <WriteAgain kind="DOCUMENT" id={doc.id} onDone={refresh} />}
       {doc.review_status === "APPROVED" && <p className="text-xs text-slate-500">Saving changes removes approval and publication.</p>}
       <Problem error={save.error ?? review.error ?? publish.error ?? remove.error} text="This could not be saved." />
       {doc.review_status === "APPROVED" && (
@@ -681,8 +713,20 @@ export function PublishingSchedule() {
           </div>
         )}
       </form>
+      <Upcoming />
       <Calendar periods={calendar.data ?? []} />
     </>
+  );
+}
+
+function Upcoming() {
+  const soon = useQuery({ queryKey: ["library-documents", "upcoming"], queryFn: registryApi.upcoming });
+  if (!soon.data?.length) return null;
+  return (
+    <section className="rounded-xl border bg-white p-4">
+      <h2 className="font-semibold">Publishing in the next 90 days</h2>
+      <ul className="mt-2 divide-y text-sm">{soon.data.map((p) => <li key={p.id + p.publish_at + p.profile} className="py-2">{new Date(p.publish_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}: {p.title} <span className="text-xs text-slate-500">{p.level} {p.subject} · {AUDIENCES[p.profile]}</span></li>)}</ul>
+    </section>
   );
 }
 
@@ -710,7 +754,7 @@ function Calendar({ periods }: { periods: AcademicPeriod[] }) {
       </ul>
       <form className="grid gap-3 sm:grid-cols-2" aria-label="Academic period" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <Field label="Name"><input className={input} required minLength={3} maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-        <Field label="Kind"><select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as AcademicPeriod["kind"] })}><Options of={{ TERM: "School term", HOLIDAY: "Holiday" }} /></select></Field>
+        <Field label="Kind"><select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as AcademicPeriod["kind"] })}><Options of={{ TERM: "School term", HOLIDAY: "Holiday", EXAM: "Examinations" }} /></select></Field>
         <Field label="First day"><input className={input} type="date" required value={form.starts_on} onChange={(e) => setForm({ ...form, starts_on: e.target.value })} /></Field>
         <Field label="Last day"><input className={input} type="date" required value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} /></Field>
         <button className={button} disabled={save.isPending}>{form.id ? "Save dates" : "Add dates"}</button>

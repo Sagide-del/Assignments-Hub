@@ -1,3 +1,4 @@
+import { Findings, useQuestionChecks, WriteAgain } from "./ContentQuality";
 import { SavedQuestionLibrary } from "./SavedQuestionLibrary";
 import { CreateContentWorkspace } from "./CreateContentWorkspace";
 import { CurriculumIngestion } from "./CurriculumIngestion";
@@ -183,6 +184,8 @@ export function QuestionBankManagement() {
     enabled:
       view === "questions" && (batchFilter !== "LATEST" || batches.isSuccess),
   });
+  const pageIds = (list.data?.items ?? []).map((q) => q.id);
+  const checks = useQuestionChecks(pageIds);
   useEffect(() => {
     if (
       !selectAllApprovedRequested ||
@@ -1731,6 +1734,38 @@ export function QuestionBankManagement() {
                 </p>
               </div>
             )}
+            {!!pageIds.length && (
+              <div className="flex flex-wrap items-center gap-3 border-b p-4 text-sm">
+                <button
+                  className={control + " disabled:opacity-40"}
+                  disabled={checks.run.isPending}
+                  onClick={() => checks.run.mutate()}
+                >
+                  {checks.run.isPending ? "Checking…" : "Check this page"}
+                </button>
+                {checks.run.data && (
+                  <div role="status">
+                    <p>
+                      {checks.run.data.clear} of {checks.run.data.checked} have
+                      no findings. {checks.run.data.problems} must be fixed.
+                    </p>
+                    {checks.run.data.set.map((f) => (
+                      <p key={f.message} className="text-amber-800">
+                        {f.message}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {checks.run.error && (
+                  <p role="alert" className="text-red-700">
+                    {apiErrorMessage(
+                      checks.run.error,
+                      "The questions could not be checked.",
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
             {status === "APPROVED" && list.data?.selectionBefore && (
               <div className="flex flex-wrap items-center gap-4 border-b bg-slate-50/70 p-4 text-sm">
                 <label className="inline-flex items-center gap-2">
@@ -1973,6 +2008,24 @@ export function QuestionBankManagement() {
                           </p>
                         </div>
                       </details>
+                      {checks.of(item.id) && (
+                        <div className="mt-3 space-y-2">
+                          {checks.of(item.id)!.outcomes.map((o) => (
+                            <p key={o.sub_strand + o.text} className="text-xs text-slate-600">
+                              {o.sub_strand}: {o.text ?? "outcome withdrawn"}
+                            </p>
+                          ))}
+                          <Findings of={checks.of(item.id)!.findings} />
+                          {!!checks.of(item.id)!.outcomes.length &&
+                            item.status !== "REJECTED" && (
+                              <WriteAgain
+                                kind="QUESTION"
+                                id={String(item.id)}
+                                onDone={refresh}
+                              />
+                            )}
+                        </div>
+                      )}
                       <div className="mt-3 flex flex-wrap gap-4 text-xs">
                         <button
                           onClick={() =>

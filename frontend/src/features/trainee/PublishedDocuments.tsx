@@ -61,6 +61,18 @@ export function PublishedDocuments({ component, title = "From Assignment Hub", a
   );
 }
 
+/** A document as its readers see it. */
+export function DocumentText({ body }: { body: string }) {
+  return (
+    <div className="space-y-1 break-words text-sm">
+      {body.split("\n").map((line, i) => {
+        const heading = /^#{1,4}\s+(.*)$/.exec(line);
+        return heading ? <h3 key={i} className="pt-3 font-semibold">{heading[1]}</h3> : line.trim() ? <p key={i} className="whitespace-pre-wrap">{line}</p> : null;
+      })}
+    </div>
+  );
+}
+
 function Reader({ id }: { id: string }) {
   const me = useAuthStore((s) => s.user);
   const doc = useQuery({ queryKey: ["workspace-document", me?.id, id], queryFn: () => workspaceApi.published(id), retry: false });
@@ -69,12 +81,7 @@ function Reader({ id }: { id: string }) {
   const d = doc.data, tools = d.places.flatMap((p) => (p.open?.route ? [p.open] : []));
   return (
     <div className="mt-3 space-y-4">
-      <div className="space-y-1 break-words text-sm">
-        {d.body.split("\n").map((line, i) => {
-          const heading = /^#{1,4}\s+(.*)$/.exec(line);
-          return heading ? <h3 key={i} className="pt-3 font-semibold">{heading[1]}</h3> : line.trim() ? <p key={i} className="whitespace-pre-wrap">{line}</p> : null;
-        })}
-      </div>
+      <DocumentText body={d.body} />
       {!!d.curriculum?.sub_strands.length && (
         <details className="text-sm">
           <summary className="cursor-pointer font-medium">What this covers</summary>

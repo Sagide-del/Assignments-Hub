@@ -58,6 +58,7 @@ import { BrandingSettings } from '../../features/school-admin/Branding';
 import { SchoolAdminBilling } from '../../features/school-admin/Billing';
 import { SchoolAdminReports } from '../../features/school-admin/Reports';
 import { AiUsage } from '../../features/school-admin/AiUsage';
+import { SchoolCalendar } from '../../features/calendar/AcademicCalendar';
 import { MessagesOversight } from '../../features/school-admin/MessagesOversight';
 import { MathematicsPage } from '../../features/mathematics/MathematicsReconciliation';
 import { PersonalDocumentsPage } from '../../features/trainee/PersonalDocuments';
@@ -234,6 +235,7 @@ const schoolAdminNav = [
     to: '/school-admin',
     label: 'Dashboard',
   },
+  { to: '/school-admin/calendar', label: 'School calendar' },
   {
     to: '/school-admin/branding',
     label: 'Branding',
@@ -558,6 +560,7 @@ export const router = createBrowserRouter([
             path: '/school-admin/teaching-assignments',
             element: <TeacherAssignments />,
           },
+          { path: '/school-admin/calendar', element: <SchoolCalendar /> },
           {
             path: '/school-admin/branding',
             element: <BrandingSettings />,

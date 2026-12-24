@@ -18,6 +18,8 @@ export interface CreateQuestionInput {
 
 export interface CreateAssignmentInput {
   purpose?: string;
+  /** Only these learners get the work. */
+  learnerIds?: number[];
   /** The holiday in the academic calendar that holiday work belongs to. */
   periodId?: number;
   /** The published activity the questions were taken from. */

@@ -66,6 +66,8 @@ export interface Assignment {
     priority_focus?: boolean;
   };
   /** What the work is for, when the teacher said. */
+  /** For staff: how many chosen learners it was given to. Absent for a whole class. */
+  learnerCount?: number;
   purpose?: "HOMEWORK" | "TOPICAL" | "PRACTICAL" | "HOLIDAY" | "REVISION" | "REMEDIAL";
   periodName?: string;
   bankPractice?: {

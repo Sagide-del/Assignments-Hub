@@ -1,3 +1,4 @@
+import { ChosenLearners } from './ChosenLearners';
 import { teacherApi } from "../../api/teacher.api";
 import { useAuthStore } from "../../store/auth.store";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -390,6 +391,20 @@ export function CreateAssignmentRich({
   const [purpose, setPurpose] = useState('');
   const [periodId, setPeriodId] = useState('');
   const [params] = useSearchParams();
+  // Extra support opened from class results arrives with its learners already chosen.
+  const [learnerIds, setLearnerIds] = useState<number[] | null>(() => {
+    const ids = (params.get('learners') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    return ids.length && !initialAssignment ? ids : null;
+  });
+  useEffect(() => {
+    if (isEditing || !params.get('learners')) return;
+    setPurpose('REMEDIAL');
+    if (params.get('subject')) setSubject(params.get('subject')!);
+    if (params.get('grade')) setGrade(gradeValue(params.get('grade')!));
+    if (params.get('topic')) setTitle(`Extra support: ${params.get('topic')}`);
+    // Only when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const from = !isEditing && target === 'school' ? params.get('from') : null;
   const activity = useQuery({ queryKey: ['workspace-document', teacherUser?.id, from], queryFn: () => workspaceApi.published(from!), enabled: Boolean(from), retry: false, staleTime: Infinity });
   const writing = useQuery({ queryKey: ['workspace-writing', teacherUser?.id], queryFn: workspaceApi.writing, enabled: teacher && !isEditing, retry: false });
@@ -483,6 +498,7 @@ export function CreateAssignmentRich({
       setStatus('Add a title, subject, and grade before continuing.');
       return;
     }
+    if (learnerIds && !learnerIds.length) { setStatus('Choose at least one learner, or give the work to the whole class.'); return; }
     setStep(questionsLocked ? 2 : 1);
   }
 
@@ -632,7 +648,8 @@ export function CreateAssignmentRich({
         : assignmentsApi.create;
       return createAssignment({
         ...payload,
-        ...(purpose ? { purpose } : {}),
+        ...(purpose || learnerIds ? { purpose: purpose || 'REMEDIAL' } : {}),
+        ...(teacher && learnerIds ? { learnerIds } : {}),
         ...(purpose === 'HOLIDAY' && periodId ? { periodId: Number(periodId) } : {}),
         ...(activity.data ? { libraryResourceId: activity.data.id } : {}),
       });
@@ -713,6 +730,7 @@ export function CreateAssignmentRich({
           ) : null}
         </section>
       ) : null}
+      {step === 0 && !isEditing && teacher && target === 'school' && !teacherUser?.isIndependentTeacher ? <ChosenLearners grade={grade} stream={targetStream} subject={subject} value={learnerIds} onChange={setLearnerIds} /> : null}
       {step === 1 && writing.data?.assignments ? (
         <DraftWithAi grade={grade} subject={subject} onDraft={(drafts) => {
           const kept = questions.filter(questionHasContent);

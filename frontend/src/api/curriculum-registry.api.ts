@@ -183,6 +183,9 @@ export interface BatchRequest {
   quantity: number;
   profile: string;
   budget_usd?: number;
+  /** For the whole request, shared between sub-strands. */
+  total?: number;
+  per?: number;
   again?: boolean;
   component?: string;
   lab?: string;
@@ -192,7 +195,20 @@ export interface Places {
   components: { key: string; workspace: "LEARNER" | "TEACHER" | "TRAINEE"; label: string; types: string[] }[];
   labs: { key: string; label: string; grades: [number, number]; subjects: string[]; tools: { key: string; label: string; available: boolean; subjects?: string[] }[] }[];
 }
-export interface AcademicPeriod { id: number; name: string; kind: "TERM" | "HOLIDAY"; starts_on: string; ends_on: string }
+export interface AcademicPeriod { id: number; name: string; kind: "TERM" | "HOLIDAY" | "EXAM"; starts_on: string; ends_on: string }
+export interface QualityFinding { area: string; severity: "PROBLEM" | "CHECK"; message: string }
+export interface QuestionQuality { checked: number; clear: number; problems: number; set: QualityFinding[]; items: { id: number; outcomes: { sub_strand: string; text: string | null }[]; findings: QualityFinding[] }[] }
+export interface PilotPlan {
+  enabled: boolean; prices: { input: number; output: number; confirmed: boolean };
+  items: { key: string; label: string; request: Omit<BatchRequest, "budget_usd">; ready: boolean; resources: number; already_saved: number; ai_requests: number; missing: string | null }[];
+  totals: { asked: number; resources: number; ai_requests: number; expected_usd: number; highest_usd: number };
+}
+export interface ReviewBrief {
+  course: string; level: string; subject: string; outcomes: number; sub_strands: number; approved: number; ready: number; excluded: Record<string, number>; assessment: number;
+  sources: { id: string; title: string | null; version: string | null; publication: string | null; status: string; rights: boolean; outcomes: number }[];
+  missing: { field: string; outcomes: number }[]; opens: { type: string; label: string; sub_strands: number; of: number }[];
+}
+export interface UpcomingPublication { id: string; title: string; level: string; subject: string; publish_at: string; profile: string; component: string | null }
 export interface SchedulePlan {
   enabled: boolean;
   releases: { release: number; publish_at: string; expires_at: string | null; items: { id: string; title: string; subject: string; level: string; places: { profile: string; component: string; lab: string | null }[] }[] }[];
@@ -257,6 +273,7 @@ export interface Publication {
 }
 export interface LibraryDocumentDetail extends Omit<LibraryDocument, "type"> {
   body: string;
+  quality: QualityFinding[];
   type_code: string;
   type: { label: string; profiles: { profile: string }[] };
   publications: Publication[];
@@ -306,6 +323,7 @@ export const registryApi = {
     rightsScope?: string;
   }) => api.post<{ status: ReviewStatus; version: number }>("/platform/curriculum/review", body).then((r) => r.data),
   reviewBatches: (fingerprint: string, level: string) => get<ReviewBatch[]>("review/batches", { fingerprint, level }),
+  reviewBrief: (fingerprint: string, course: string) => get<ReviewBrief>("review/brief", { fingerprint, course }),
   subjectCount: (q: ReviewScope) =>
     get<{ ready: number; waiting: number; excluded: Record<string, number>; strands: ScopeCount[]; editions: ScopeCount[] }>("review/subject", q),
   reviewSubject: (body: ReviewScope & { expected: number; reason: string }) =>
@@ -316,6 +334,11 @@ export const registryApi = {
   batches: () => api.get<BatchJob[]>("/platform/curriculum-batches").then((r) => r.data),
   planBatch: (body: BatchRequest) => send<BatchPlan>("post", "curriculum-batches/preview", body),
   startBatch: (body: BatchRequest) => send<{ queued: string[]; reused: number }>("post", "curriculum-batches", body),
+  pilot: () => api.get<PilotPlan>("/platform/curriculum-batches/pilot").then((r) => r.data),
+  regenerate: (body: { kind: "QUESTION" | "DOCUMENT"; id: string; note: string; budget_usd: number }) => send<{ queued: string }>("post", "curriculum-batches/regenerate", body),
+  checkQuestions: (ids: number[]) => send<QuestionQuality>("post", "question-quality", { ids }),
+  reviewDocuments: (items: { id: string; updated_at: string }[]) => send<{ approved: number; kept: { id: string; reason: string }[] }>("post", "library-documents/review", { items }),
+  upcoming: () => api.get<UpcomingPublication[]>("/platform/academic-calendar/upcoming").then((r) => r.data),
   documents: (params: { status?: string; page: number }) =>
     api
       .get<RegistryPage<LibraryDocument> & { publishing_enabled: boolean }>("/platform/library-documents", { params })

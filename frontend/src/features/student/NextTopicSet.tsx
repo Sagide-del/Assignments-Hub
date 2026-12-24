@@ -48,13 +48,12 @@ export function NextTopicSet({
   const available = catalogue.data?.subjects
     ?.find((s) => catalogueKey(s.subject) === catalogueKey(subject))
     ?.topics.find((t) => catalogueKey(t.topic) === catalogueKey(topic ?? ""));
-  if (!available) return null;
   const active = catalogue.data?.active?.find(
     (a) =>
       catalogueKey(a.subject) === catalogueKey(subject) &&
       catalogueKey(a.coverage?.topic ?? "") === catalogueKey(topic ?? ""),
   );
-  const ready = !!active || (available.remainingCount ?? available.count) >= 30;
+  const ready = !!available && (!!active || (available.remainingCount ?? available.count) >= 30);
   // Completion allocates the following full set while the learner reviews
   // their result. It does not redirect them away from useful feedback; the
   // button below opens the already-created draft when they are ready.
@@ -63,6 +62,7 @@ export function NextTopicSet({
     allocated.current = true;
     next.mutate();
   }, [ready, active, next]);
+  if (!available) return null;
   return (
     <section
       aria-label="Next topic set"

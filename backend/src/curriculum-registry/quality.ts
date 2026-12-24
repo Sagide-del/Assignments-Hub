@@ -59,7 +59,7 @@ export function wrongSums(text: string): string[] {
     const a = evaluate(left), b = evaluate(right);
     if (a !== null && b !== null && !equal(a, b, right)) wrong.push(`${left} = ${right}`);
   }
-  return wrong;
+  return [...new Set(wrong)];
 }
 /** What a question asks to be worked out, when it is one plain sum and nothing else. */
 function asked(question: string): number | null {

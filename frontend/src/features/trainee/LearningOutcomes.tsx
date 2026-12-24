@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -40,6 +41,27 @@ export function Recommendations() {
   );
 }
 
+/** Learners of one class result who need more work, ready to be given an assignment of their own. */
+function ExtraSupport({ row }: { row: OutcomeProgress }) {
+  const [open, setOpen] = useState(false), grade = row.level.replace(/^G/, "Grade ");
+  const q = useQuery({ queryKey: ["weak-learners", row.level, row.subject, row.sub_strand], queryFn: () => workspaceApi.weakLearners(grade, row.subject, row.sub_strand), enabled: open, retry: false });
+  const weak = (q.data ?? []).filter((l) => l.state === "NEEDS_WORK" || l.state === "DEVELOPING");
+  return (
+    <details className="mt-1 text-xs" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="min-h-11 cursor-pointer py-3 font-medium underline" aria-label={`Extra support for ${row.sub_strand}`}>Extra support</summary>
+      {q.isLoading && <p role="status">Loading…</p>}
+      {q.error && <p role="alert" className="text-red-700">The learners could not be loaded.</p>}
+      {q.data && !weak.length && <p>No learner has enough answers to show a need yet.</p>}
+      {!!weak.length && (
+        <>
+          <ul className="list-disc pl-5">{weak.map((l) => <li key={l.id}>{l.name}{l.stream ? `, ${l.stream}` : ""}: {l.percent}%</li>)}</ul>
+          <Link className="inline-flex min-h-11 items-center font-semibold underline" to={`/teacher/assignments/new?${new URLSearchParams({ learners: weak.map((l) => l.id).join(","), subject: row.subject, grade, topic: row.sub_strand })}`}>Set work for these {weak.length} learner{weak.length === 1 ? "" : "s"}</Link>
+        </>
+      )}
+    </details>
+  );
+}
+
 /** Marked work grouped by the curriculum. `taught` shows a teacher their own classes. */
 export function LearningOutcomes({ taught = false, title = "Your learning outcomes" }: { taught?: boolean; title?: string }) {
   const me = useAuthStore((s) => s.user);
@@ -60,6 +82,7 @@ export function LearningOutcomes({ taught = false, title = "Your learning outcom
             <p className="mt-1 text-xs text-slate-500">
               {taught ? `${r.level} ` : ""}{r.subject} · {r.percent}% of marks · {r.answers} answer{r.answers === 1 ? "" : "s"}{taught ? ` · ${r.learners} learner${r.learners === 1 ? "" : "s"}` : ""}
             </p>
+            {taught && r.state !== "SECURE" && <ExtraSupport row={r} />}
             {!!r.outcomes.length && (
               <details className="mt-1 text-xs text-slate-600">
                 <summary className="cursor-pointer">Outcomes</summary>

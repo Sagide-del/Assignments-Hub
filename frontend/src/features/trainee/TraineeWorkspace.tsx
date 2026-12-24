@@ -5,11 +5,13 @@ import { api, apiErrorMessage } from "../../api/axios";
 import { workspaceApi, type TraineeChoices } from "../../api/workspace.api";
 import { PageHeader } from "../../components/ui/Saas";
 import { useAuthStore } from "../../store/auth.store";
+import { TraineeCoach } from "./TraineeCoach";
 import { PublishedDocuments, usePublished } from "./PublishedDocuments";
 import { PersonalDocuments } from "./PersonalDocuments";
 
 export function TraineeWorkspace() {
   const me = useAuthStore((s) => s.user?.id);
+  const client = useQueryClient();
   const [params, setParams] = useSearchParams(), asked = params.get("section");
   const section: Section = SECTIONS.find(([key]) => key === asked)?.[0] ?? "documents";
   const profile = useQuery({ queryKey: ["trainee-profile", me], queryFn: workspaceApi.trainee });
@@ -32,12 +34,12 @@ export function TraineeWorkspace() {
           <h2 className="text-lg font-semibold">My documents</h2>
           <PersonalDocuments />
         </>
-      ) : section === "choices" ? <Choices /> : <Resources of={section} />}
+      ) : section === "coach" ? <TraineeCoach onSaved={() => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); setParams({}, { replace: true }); }} /> : section === "choices" ? <Choices /> : <Resources of={section} />}
     </div>
   );
 }
 
-const SECTIONS = [["documents", "My documents"], ["study", "Study"], ["practice", "Teaching practice"], ["choices", "My learning areas"]] as const;
+const SECTIONS = [["documents", "My documents"], ["coach", "Learning coach"], ["study", "Study"], ["practice", "Teaching practice"], ["choices", "My learning areas"]] as const;
 type Section = (typeof SECTIONS)[number][0];
 const PARTS: Record<"study" | "practice", [string, string][]> = {
   study: [["trainee.study", "Notes and study guides"], ["trainee.assessment", "Practice questions and mock examinations"], ["trainee.methodology", "Subject methodology"], ["trainee.research", "Research and projects"]],

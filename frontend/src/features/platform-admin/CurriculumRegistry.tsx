@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
+import { SubjectBrief } from "./ContentQuality";
 import { AiSpending, BatchGeneration, CurriculumStatus, DesignImport, GeneratedDocuments, PublishingSchedule } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
 import {
@@ -841,7 +842,7 @@ function ReviewTogether({ levels }: { levels: string[] }) {
   const [level, setLevel] = useState("");
   const [course, setCourse] = useState("");
   const subjects = useQuery({ queryKey: ["curriculum-registry", "subjects", level], queryFn: () => registryApi.subjects({ level }), enabled: !!level });
-  const chosen = subjects.data?.find((s) => s.id === course);
+  const chosen = subjects.data?.find((s) => `${level}-${s.id}` === course);
   const fingerprint = chosen?.fingerprint ?? subjects.data?.[0]?.fingerprint;
   return (
     <>
@@ -858,12 +859,13 @@ function ReviewTogether({ levels }: { levels: string[] }) {
           Subject
           <select className={input} value={course} disabled={!subjects.data?.length} onChange={(e) => setCourse(e.target.value)}>
             <option value="">All subjects</option>
-            {subjects.data?.map((s) => <option key={s.fingerprint + s.id} value={s.id}>{s.label}</option>)}
+            {subjects.data?.map((s) => <option key={s.fingerprint + s.id} value={`${level}-${s.id}`}>{s.label}</option>)}
           </select>
         </label>
       </div>
       {subjects.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(subjects.error, "Could not load the subjects.")}</p>}
       {level && fingerprint && !course && <Batches fingerprint={fingerprint} level={level} onPick={setCourse} />}
+      {level && fingerprint && course && <SubjectBrief fingerprint={fingerprint} course={course} />}
       {level && fingerprint && <ApproveTogether key={`${level}:${course}`} scope={{ fingerprint, level, ...(course ? { course } : {}) }} />}
     </>
   );

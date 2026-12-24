@@ -1,3 +1,4 @@
+import { ComingUp } from "../calendar/AcademicCalendar";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -138,6 +139,7 @@ export function TeacherDashboard() {
           )}
           {ready && (
             <>
+              <ComingUp />
               <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center gap-3">
                   <span className="rounded-lg bg-slate-100 p-2.5">
@@ -254,6 +256,7 @@ export function TeacherDashboard() {
                               <p className="mt-1 text-xs text-slate-500">
                                 {a.subject} · {a.grade}
                                 {a.targetStream ? ` · ${a.targetStream}` : ""}
+                                {a.learnerCount ? ` · ${a.learnerCount} chosen learner${a.learnerCount === 1 ? "" : "s"}` : ""}
                               </p>
                             </div>
                             <span

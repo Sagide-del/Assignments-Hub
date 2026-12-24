@@ -97,16 +97,18 @@ export class TeacherController {
     });
   }
   @Get("assignments")
-  assignments(
+  async assignments(
     @CurrentUser() actor: AuthenticatedUser,
     @Query("schoolId", new OptionalParseIntPipe()) schoolId?: number,
   ) {
-    return this.db.assignment.findMany({
+    const rows = await this.db.assignment.findMany({
       where: {
         schoolId: this.school(actor, schoolId),
         ...(actor.role === Role.TEACHER ? { createdById: actor.id } : {}),
       },
       orderBy: { createdAt: "desc" },
+      include: { setting: { select: { individual: true } }, _count: { select: { recipients: true } } },
     });
+    return rows.map(({ setting, _count, ...a }) => ({ ...a, ...(setting?.individual ? { learnerCount: _count.recipients } : {}) }));
   }
 }

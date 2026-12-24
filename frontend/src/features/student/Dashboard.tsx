@@ -1,3 +1,4 @@
+import { ComingUp } from "../calendar/AcademicCalendar";
 import { Recommendations } from "../trainee/LearningOutcomes";
 import { useLabConfig } from "../../hooks/useLabConfig";
 import { useStudentContentScope, studentToolAvailable } from '../../hooks/useStudentContentScope';
@@ -412,6 +413,7 @@ export function StudentDashboard() {
             </section>
           )}
           <Recommendations />
+          <ComingUp />
           <section
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
             aria-label="Your assignments"

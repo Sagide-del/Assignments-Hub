@@ -244,7 +244,7 @@ export default function TitrationPractical({
       "Complete the preparation in order and use the correct reagent and receiving vessel.",
     );
   }
-  function useOn(target: string) {
+  function applyTo(target: string) {
     if (activeTool === "Pipette" && target === "HCl") return prepare("pipette");
     if (activeTool === "Pipette" && target === "Flask")
       return prepare("deliver");
@@ -478,7 +478,7 @@ export default function TitrationPractical({
                   }}
                   view={view}
                   activeTool={activeTool}
-                  onTarget={useOn}
+                  onTarget={applyTo}
                   onSelect={setSelected}
                   placements={draft.placements}
                   held={held}
@@ -529,7 +529,7 @@ export default function TitrationPractical({
                     <button
                       key={target}
                       className="min-h-10 rounded-lg border bg-white px-3 text-xs"
-                      onClick={() => useOn(target)}
+                      onClick={() => applyTo(target)}
                     >
                       {target === "Flask"
                         ? "Conical flask"
