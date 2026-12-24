@@ -13,8 +13,10 @@ import { labConfigFor } from "../student/lab-config.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherSubscriptionService } from "../teacher/subscription.service";
-import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
 import { PRACTICE_LEVELS } from "./explorer.service";
+import { schoolPeriod } from "./school-periods";
+import { checkWritten } from "../curriculum-registry/quality";
 import { clashes, periodWindow, planReleases } from "./publication-schedule";
 import { WorkspaceService } from "./workspace.service";
 
@@ -25,6 +27,9 @@ const SUMMARY = {
 } as const;
 
 /** A cycle repeats: week 2 of 4 shows a document every fourth week, starting in the second week after publish_at. */
+/** A lesson for a class belongs to the school curriculum, so its teaching methods are read as diploma study. */
+export const METHOD_TYPE = "STUDY_GUIDES";
+
 export function isLive(p: Pick<PersonalResourcePublication, "publish_at" | "expires_at" | "cycle_weeks" | "cycle_week">, now = new Date()) {
   if (p.publish_at > now || (p.expires_at && p.expires_at <= now)) return false;
   if (!p.cycle_weeks) return true;
@@ -64,7 +69,8 @@ export class LibraryDocumentService {
   async adminGet(id: string) {
     const row = await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, include: { type: { select: { label: true, profiles: { select: { profile: true } } } }, publications: { orderBy: { id: "asc" }, include: { period: { select: { name: true } } } } } });
     if (!row) throw new NotFoundException("Document not found.");
-    return { ...row, provenance: await this.curriculum.provenanceOf("document", id) };
+    const [provenance, traces] = await Promise.all([this.curriculum.provenanceOf("document", id), this.curriculum.traces("document", [id])]);
+    return { ...row, provenance, quality: checkWritten(row, traces.get(id)) };
   }
 
   /** A changed document needs review again, so it also stops being published. */
@@ -96,6 +102,24 @@ export class LibraryDocumentService {
     });
     this.log(dto.decision.toLowerCase(), id, actor, { note: dto.note });
     return this.adminGet(id);
+  }
+
+  /** Approves several documents that a reviewer has read. One that changed meanwhile, or has a certain fault, is kept back with the reason. */
+  async reviewMany(dto: ReviewManyDto, actor: AuthenticatedUser) {
+    const kept: { id: string; reason: string }[] = [];
+    let approved = 0;
+    for (const { id, updated_at } of dto.items) {
+      try {
+        const fault = (await this.adminGet(id)).quality.find((f) => f.severity === "PROBLEM");
+        if (fault) throw new BadRequestException(fault.message);
+        await this.review(id, { decision: "APPROVED", updated_at }, actor);
+        approved++;
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        kept.push({ id, reason: e.message });
+      }
+    }
+    return { approved, kept };
   }
 
   async publish(id: string, dto: PublishLibraryDto, actor: AuthenticatedUser) {
@@ -174,7 +198,7 @@ export class LibraryDocumentService {
       const result = await build(tx);
       await tx.personalResourcePublication.createMany({ data: result.releases.flatMap((r) => r.items.flatMap((i) => targets.get(i.id)!.map((t) => ({
         resource_id: i.id, profile: t.profile, school_id: dto.school_id ?? null, ...t.place, requires_subscription: dto.requires_subscription ?? false,
-        publish_at: r.publish_at, expires_at: r.expires_at, period_id: dto.period_id ?? null, series_id, created_by: actor.id,
+        publish_at: r.publish_at, expires_at: r.expires_at, period_id: window.period_id, series_id, created_by: actor.id,
       })))) });
       return result;
     }, { timeout: 30_000 });
@@ -198,10 +222,10 @@ export class LibraryDocumentService {
     if (dto.school_id && !(await this.db.school.findUnique({ where: { id: dto.school_id }, select: { id: true } }))) throw new NotFoundException("School not found.");
   }
 
-  private async window(dto: { period_id?: number; publish_at?: string; expires_at?: string }) {
+  private async window(dto: { period_id?: number; school_id?: number; publish_at?: string; expires_at?: string }) {
     if (dto.period_id) {
       if (dto.publish_at || dto.expires_at) throw new BadRequestException("Choose a term or holiday, or your own dates, not both.");
-      const period = await this.db.academicPeriod.findUnique({ where: { id: dto.period_id } });
+      const period = await schoolPeriod(this.db, dto.period_id, dto.school_id ?? null);
       if (!period) throw new NotFoundException("Period not found.");
       const { start, end } = periodWindow(period);
       if (end <= new Date()) throw new BadRequestException(`${period.name} has ended.`);
@@ -233,9 +257,18 @@ export class LibraryDocumentService {
     // A teacher may read what the same kind of learner account receives, in order to assign it.
     const profile = q.audience ? (own === "TI" ? "LI" : "LS") : own;
     const now = new Date();
+    // A publication that lasts a whole platform period follows this school's own dates for that period.
+    const own_dates = (await this.db.academicPeriod.findMany({ where: { school_id: actor.schoolId ?? -1, replaces_id: { not: null } }, include: { replaces: true } })).map((p) => {
+      const from = periodWindow(p.replaces!);
+      return { ...periodWindow(p), whole: { period_id: p.replaces_id!, publish_at: from.start, expires_at: from.end } };
+    });
+    const usual = { publish_at: { lte: now }, OR: [{ expires_at: null }, { expires_at: { gt: now } }] };
+    const timed: Prisma.PersonalResourcePublicationWhereInput = own_dates.length
+      ? { OR: [{ ...usual, AND: [{ OR: [{ period_id: null }, { NOT: { OR: own_dates.map((d) => d.whole) } }] }] }, ...own_dates.filter((d) => d.start <= now && now < d.end).map((d) => d.whole)] }
+      : usual;
     const live: Prisma.PersonalResourcePublicationWhereInput = {
-      profile, publish_at: { lte: now }, ...(q.component ? { component: q.component } : {}),
-      AND: [{ OR: [{ expires_at: null }, { expires_at: { gt: now } }] }, { OR: [{ school_id: null }, { school_id: actor.schoolId }] }],
+      profile, ...(q.component ? { component: q.component } : {}),
+      AND: [timed, { OR: [{ school_id: null }, { school_id: actor.schoolId }] }],
     };
     const scope = actor.role === Role.STUDENT ? await this.students.getStudentScope(actor.id, actor.schoolId) : null;
     const lab = scope && labOfRoute(labConfigFor(scope).route);
@@ -249,7 +282,10 @@ export class LibraryDocumentService {
     const visible = [];
     for (const { publications, progress, review_status: _, ...row } of rows) {
       if (scope && !allowedSubject(scope, row.subject!) && !allowedAssignmentSubject(scope, row.subject!)) continue;
-      let open = publications.filter((p) => isLive(p, now) && (!scope || !p.lab || p.lab === lab));
+      let open = publications.map((p) => {
+        const d = own_dates.find((x) => x.whole.period_id === p.period_id && x.whole.publish_at.getTime() === p.publish_at.getTime() && x.whole.expires_at.getTime() === p.expires_at?.getTime());
+        return d ? { ...p, publish_at: d.start, expires_at: d.end } : p;
+      }).filter((p) => isLive(p, now) && (!scope || !p.lab || p.lab === lab));
       if (!open.length) continue;
       if (open.some((p) => p.requires_subscription) && !(subscribed ??= await this.subscribed(actor, own))) open = open.filter((p) => !p.requires_subscription);
       if (!open.length) continue;
@@ -308,7 +344,7 @@ export class LibraryDocumentService {
     if (dto.method_area && (profile !== "DT" || course)) throw new BadRequestException("Teaching methods are added when a trainee writes for a class.");
     const grounding = await this.curriculum.require({ grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: dto.type_code, profile, detail: dto.type_code === "SCHEMES_OF_WORK" ? "OUTLINE" : "FULL" });
     // The class curriculum says what is taught; the diploma area says how the trainee is learning to teach it.
-    const method = dto.method_area ? await this.curriculum.require({ grade: "DTE", subject: dto.method_area, resourceType: dto.type_code, profile, detail: "OUTLINE" }) : null;
+    const method = dto.method_area ? await this.curriculum.require({ grade: "DTE", subject: dto.method_area, resourceType: METHOD_TYPE, profile, detail: "OUTLINE" }) : null;
     const text = method ? `${grounding.text}\nTeach the class outcomes above. Use the diploma course below only for teaching methods, and do not teach its content to the class.${method.text}` : grounding.text;
     const doc = await this.writer.write(dto.type_code, { ...grounding, text }, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId });
     const row = await this.workspace.createPersonal({ type_code: dto.type_code, title: doc.title, body: doc.body }, actor);

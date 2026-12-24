@@ -387,6 +387,7 @@ model School {
   sbaEvidence               StudentSbaEvidence[]
   presenceSessions          UserPresenceSession[]
   resourcePublications      PersonalResourcePublication[]
+  academicPeriods           AcademicPeriod[]
 
   @@map("schools")
 }
@@ -560,6 +561,7 @@ model User {
   resourceProgress                 PersonalResourceProgress[]
   mathematicsSelection             SeniorMathematicsSelection?
   mathematicsEvents                SeniorMathematicsEvent[]
+  assignmentsForMe                 AssignmentRecipient[]
 
   @@unique([id, schoolId])
   @@unique([schoolId, email])
@@ -1148,6 +1150,7 @@ model Assignment {
   studentVariants            StudentAssignmentVariant[]
   outcomeLinks               CurriculumFeatureLink[]
   setting                    AssignmentSetting?
+  recipients                 AssignmentRecipient[]
 
   @@index([schoolId])
   @@index([createdById])
@@ -4166,6 +4169,8 @@ model TeacherTraineeProfile {
   learning_areas    String[]  @default([])
   practice_levels   String[]  @default([])
   practice_subjects String[]  @default([])
+  /// Sub-strand to "HELP", "PARTLY" or "SURE", as the trainee rates it.
+  self_ratings      Json      @default("{}")
   created_at        DateTime  @default(now())
   updated_at        DateTime  @updatedAt
   user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -4244,7 +4249,15 @@ model AcademicPeriod {
   created_at   DateTime                      @default(now())
   publications PersonalResourcePublication[]
   assignments  AssignmentSetting[]
+  /// No school: the platform calendar, used by every school without its own dates.
+  school_id    Int?
+  school       School?                       @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  /// The platform period these school dates stand in for.
+  replaces_id  Int?
+  replaces     AcademicPeriod?               @relation("PeriodOverride", fields: [replaces_id], references: [id], onDelete: SetNull)
+  overrides    AcademicPeriod[]              @relation("PeriodOverride")
 
+  @@unique([school_id, replaces_id])
   @@index([starts_on])
   @@map("academic_period")
 }
@@ -4330,11 +4343,25 @@ model AssignmentSetting {
   purpose       String
   period_id     Int?
   resource_id   String?
+  /// Only the listed learners get this work.
+  individual    Boolean           @default(false)
   assignment    Assignment        @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
   period        AcademicPeriod?   @relation(fields: [period_id], references: [id], onDelete: SetNull)
   resource      PersonalResource? @relation(fields: [resource_id], references: [id], onDelete: SetNull)
 
   @@map("assignment_setting")
+}
+
+/// A learner chosen for an assignment whose setting is individual.
+model AssignmentRecipient {
+  assignment_id Int
+  student_id    Int
+  assignment    Assignment @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  student       User       @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@id([assignment_id, student_id])
+  @@index([student_id])
+  @@map("assignment_recipient")
 }
 
 /// One AI request: what it was for and what it cost. Budgets are kept from these rows.

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Injectable, Post, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpException, Injectable, Post, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma, QuestionType, WorkspaceProfile } from "@prisma/client";
 import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { createHash, randomUUID } from "crypto";
@@ -13,6 +13,7 @@ import { DIFFICULTIES, Difficulty, DocumentWriterService, DOCUMENTS, MAX_OUTPUT_
 import { Destination, destination } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { PILOT } from "./curriculum-pilot";
 import { QuestionBankService } from "./question-bank.service";
 
 export const CURRICULUM_RESOURCE = "CURRICULUM_RESOURCE";
@@ -37,6 +38,9 @@ export class CurriculumBatchDto {
   @IsIn(DIFFICULTIES) difficulty!: Difficulty;
   /** For each sub-strand: questions, or documents. */
   @IsInt() @Min(1) @Max(60) quantity!: number;
+  /** For the whole request instead: shared evenly between sub-strands. `per` puts that many together, such as ten questions for one assignment. */
+  @IsOptional() @IsInt() @Min(1) @Max(300) total?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(60) per?: number;
   @IsEnum(WorkspaceProfile) profile!: WorkspaceProfile;
   /** The most this request may cost, in US dollars. Needed to start; a job stops once the request has spent it. */
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(1000) budget_usd?: number;
@@ -47,7 +51,14 @@ export class CurriculumBatchDto {
   /** Generate again even if the repository already holds enough. */
   @IsOptional() @IsBoolean() again?: boolean;
 }
-type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd" | "component" | "lab" | "tool"> & { strand: string; subStrand: string; outcomes: string[]; destination: Destination };
+export class RegenerateDto {
+  @IsIn(["QUESTION", "DOCUMENT"]) kind!: "QUESTION" | "DOCUMENT";
+  @IsString() @MinLength(1) @MaxLength(60) id!: string;
+  /** What to change. The writer is given it. */
+  @IsString() @MinLength(5) @MaxLength(500) note!: string;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(5) budget_usd!: number;
+}
+type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd" | "component" | "lab" | "tool" | "total" | "per"> & { strand: string; subStrand: string; outcomes: string[]; destination: Destination; feedback?: string };
 type Input = Job & { key: string; request: string; budget_usd: number };
 
 @Injectable()
@@ -73,9 +84,12 @@ export class CurriculumBatchService {
     // Only the shortfall is generated: what the repository already holds for the same outcomes counts first.
     const jobs: Job[] = [];
     let already_saved = 0, input_tokens = 0, output_tokens = 0, ai_requests = 0;
-    for (const w of wanted) {
-      const held = dto.again ? 0 : Math.min(dto.quantity, await this.held(questions, plan.subject, dto, w.versions));
-      const quantity = dto.quantity - held;
+    const shares = dto.total ? shareOut(wanted.length, dto.total, dto.per) : wanted.map(() => dto.quantity);
+    if (shares.some((n) => n > (questions ? 60 : 10))) throw new BadRequestException("That is too many for each sub-strand. Ask for fewer, or include more sub-strands.");
+    for (const [i, w] of wanted.entries()) {
+      if (!shares[i]) continue;
+      const held = dto.again ? 0 : Math.min(shares[i], await this.held(questions, plan.subject, dto, w.versions));
+      const quantity = shares[i] - held;
       already_saved += held;
       if (!quantity) continue;
       jobs.push({ ...base, quantity, strand: w.strand, subStrand: w.subStrand, outcomes: w.outcomes });
@@ -133,6 +147,57 @@ export class CurriculumBatchService {
     }, { timeout: 30_000 });
   }
 
+  /** A reviewer asks for another version of one draft. The draft is rejected, with their note, once the new one is queued. */
+  async regenerate(dto: RegenerateDto, actor: AuthenticatedUser) {
+    this.assertEnabled();
+    const id = dto.id, kind = dto.kind === "QUESTION" ? ("question" as const) : ("document" as const);
+    const p = await this.curriculum.provenanceOf(kind, id);
+    const row = kind === "question"
+      ? /^\d{1,9}$/.test(id) ? await this.db.questionBank.findUnique({ where: { id: Number(id) }, select: { status: true, difficulty: true, publishedAssignmentId: true } }) : null
+      : await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, select: { review_status: true, difficulty: true, _count: { select: { publications: true } } } });
+    if (!row || !p) throw new BadRequestException("Only a generated curriculum resource can be written again.");
+    if ("publishedAssignmentId" in row ? row.publishedAssignmentId : row._count.publications) throw new BadRequestException("This is published. Withdraw it first.");
+    const outcomes = p.outcomes.map((o) => o.id), [first] = p.outcomes, difficulty = (row.difficulty ?? "MIXED") as Difficulty;
+    // Refuses here when the outcomes are no longer approved.
+    await this.curriculum.require({ grade: p.level, subject: p.subject, outcomes, resourceType: p.resource_type, profile: p.intended_profile });
+    const job: Job = {
+      level: p.level, subject: p.subject, resourceType: p.resource_type, difficulty, quantity: 1, profile: p.intended_profile, strand: first.strand, subStrand: first.sub_strand, outcomes, feedback: dto.note,
+      destination: (p.destination as Destination | undefined) ?? destination({}, p.resource_type, p.intended_profile, p.level, p.subject),
+    };
+    const needed = Math.ceil(aiCost(PROMPT_TOKENS + 15_000, MAX_OUTPUT_TOKENS) * 100) / 100;
+    if (dto.budget_usd < needed) throw new BadRequestException(`Writing it again needs a budget of $${needed.toFixed(2)}.`);
+    return this.db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('content-generation-queue'))`;
+      const key = createHash("sha256").update(`again:${kind}:${id}`).digest("hex");
+      if (await tx.contentLibraryJob.findFirst({ where: { kind: CURRICULUM_RESOURCE, input: { path: ["key"], equals: key }, status: { in: ["QUEUED", "RUNNING"] } }, select: { id: true } })) throw new BadRequestException("A new version is already on its way.");
+      const input = { ...job, key, request: randomUUID(), budget_usd: dto.budget_usd } as unknown as Prisma.InputJsonObject;
+      const queued = await tx.contentLibraryJob.create({ data: { kind: CURRICULUM_RESOURCE, input, createdById: actor.id } });
+      const reviewed = { at: new Date(), by: actor.id };
+      if (kind === "question") await tx.questionBank.update({ where: { id: Number(id) }, data: { status: "REJECTED", reviewedAt: reviewed.at, reviewedById: reviewed.by } });
+      else await tx.personalResource.update({ where: { id }, data: { review_status: "REJECTED", reviewed_at: reviewed.at, reviewed_by: reviewed.by } });
+      return { queued: queued.id };
+    });
+  }
+
+  /** The pilot, checked item by item. It uses no AI and starts nothing. */
+  async pilot() {
+    const items: { key: string; label: string; request: Omit<CurriculumBatchDto, "budget_usd">; ready: boolean; resources: number; already_saved: number; ai_requests: number; estimate: Awaited<ReturnType<CurriculumBatchService["preview"]>>["estimate"] | null; missing: string | null }[] = [];
+    for (const { key, label, ...dto } of PILOT) {
+      try {
+        const p = await this.preview(dto);
+        items.push({ key, label, request: dto, ready: p.resources + p.already_saved >= dto.total!, resources: p.resources, already_saved: p.already_saved, ai_requests: p.ai_requests, estimate: p.estimate, missing: null });
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        items.push({ key, label, request: dto, ready: false, resources: 0, already_saved: 0, ai_requests: 0, estimate: null, missing: e.message });
+      }
+    }
+    const sum = (f: (i: (typeof items)[number]) => number) => items.reduce((n, i) => n + f(i), 0);
+    return {
+      enabled: this.curriculum.flag("CURRICULUM_GENERATION_ENABLED"), items, prices: aiPrices(),
+      totals: { asked: sum((i) => i.request.total!), resources: sum((i) => i.resources), ai_requests: sum((i) => i.ai_requests), expected_usd: Math.round(sum((i) => i.estimate?.cost_usd ?? 0) * 10000) / 10000, highest_usd: Math.ceil(sum((i) => (i.estimate ? aiCost(i.estimate.input_tokens, i.ai_requests * MAX_OUTPUT_TOKENS) : 0)) * 100) / 100 },
+    };
+  }
+
   jobs() {
     return this.db.contentLibraryJob.findMany({
       where: { kind: CURRICULUM_RESOURCE }, orderBy: { createdAt: "desc" }, take: 100,
@@ -169,7 +234,7 @@ export class CurriculumBatchService {
           questionCount: Math.min(PER_REQUEST, input.quantity - offset), difficulty: input.difficulty, autoTagTopic: false,
           questionTypes: input.resourceType === "ASSIGNMENTS"
             ? [QuestionType.MULTIPLE_CHOICE, QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY] : [QuestionType.MULTIPLE_CHOICE],
-        }, actor, `${job.id}:${offset}`, undefined, grounding, paid, { destination: input.destination, cost: cost(String(offset), Math.min(PER_REQUEST, input.quantity - offset)) });
+        }, actor, `${job.id}:${offset}`, undefined, grounding, paid, { destination: input.destination, cost: cost(String(offset), Math.min(PER_REQUEST, input.quantity - offset)), feedback: input.feedback });
         ids.push(...rows.map((r) => r.id));
       }
       return { ...spend, count: ids.length, questionIds: ids };
@@ -178,7 +243,7 @@ export class CurriculumBatchService {
     const ids = saved.map((r) => r.id);
     let duplicates = 0;
     for (let i = ids.length; i < input.quantity; i++) {
-      const doc = await this.writer.write(input.resourceType, grounding, { profile: input.profile, difficulty: input.difficulty, variant: i + 1 }, { userId: actor.id, cost: cost(String(i), 1) }, paid);
+      const doc = await this.writer.write(input.resourceType, grounding, { profile: input.profile, difficulty: input.difficulty, variant: i + 1, feedback: input.feedback }, { userId: actor.id, cost: cost(String(i), 1) }, paid);
       if (await this.db.personalResource.findFirst({ where: { content_hash: doc.hash, review_status: { not: null } }, select: { id: true } })) { duplicates++; continue; }
       ids.push(await this.db.$transaction(async (tx) => {
         const row = await tx.personalResource.create({
@@ -200,11 +265,25 @@ export class CurriculumBatchService {
   }
 }
 
+/** How many for each of n sub-strands, spread along the whole subject rather than taken from its start. */
+export function shareOut(n: number, total: number, per?: number): number[] {
+  const out = new Array<number>(n).fill(0);
+  if (!n) return out;
+  const groups = Math.max(1, Math.ceil(total / (per ?? 1))), used = Math.min(n, groups);
+  for (let i = 0; i < used; i++) {
+    const share = per ? Math.min(per, total - i * per) + (i < used - 1 ? 0 : Math.max(0, total - used * per)) : Math.floor(total / used) + (i < total % used ? 1 : 0);
+    out[Math.floor((i * n) / used)] = share;
+  }
+  return out;
+}
+
 @Controller("platform/curriculum-batches")
 @Roles(Role.PLATFORM_ADMIN)
 export class CurriculumBatchController {
   constructor(private readonly batches: CurriculumBatchService) {}
   @Get() list() { return this.batches.jobs(); }
+  @Get("pilot") pilot() { return this.batches.pilot(); }
+  @Post("regenerate") regenerate(@Body() dto: RegenerateDto, @CurrentUser() actor: AuthenticatedUser) { return this.batches.regenerate(dto, actor); }
   @Post("preview") @HttpCode(200) preview(@Body() dto: CurriculumBatchDto) { return this.batches.preview(dto); }
   @Post() start(@Body() dto: CurriculumBatchDto, @CurrentUser() actor: AuthenticatedUser) { return this.batches.start(dto, actor); }
 }

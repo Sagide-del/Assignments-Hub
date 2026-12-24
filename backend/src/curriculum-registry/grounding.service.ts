@@ -23,6 +23,11 @@ export interface GroundingRequest {
 }
 export interface Grounding { text: string; provenance: CurriculumProvenance; subStrands: { strand: string; subStrand: string; outcomes: string[]; ids: string[] }[] }
 
+export interface ConfirmedSubject {
+  level: string; subject: string; version: string | null; source: string | null;
+  sub_strands: { strand: string; sub_strand: string; ids: string[]; outcomes: string[]; competencies: string | null; lessons: string | null; inquiry: string | null; experiences: string | null }[];
+}
+
 export const OUTDATED = "A learning outcome behind this content was withdrawn or changed. Review it against the current curriculum first.";
 /** Asks for the one outcome each question assesses, so every question can be traced. */
 export const outcomeRequest = (g: Grounding) => `\nAdd "outcome" to every question: the number of the one learning outcome it assesses.\n${g.subStrands.flatMap((s) => s.outcomes).map((o, i) => `${i + 1}. ${o}`).join("\n")}`;
@@ -81,11 +86,11 @@ export class CurriculumGroundingService {
   courses(levels: string[]) { return this.alignment.courses(levels); }
 
   /** Confirmed outcomes of one subject, in order, for a teacher or trainee to read. Nothing confirmed gives an empty list. */
-  async browse(level: string, subject: string) {
+  async browse(level: string, subject: string): Promise<ConfirmedSubject> {
     try {
       const c = await this.alignment.context({ audience: level === TEACHER_EDUCATION_LEVEL ? "TEACHER_EDUCATION" : "SCHOOL", level, subject });
       const [source] = c.outcomes.map((o) => o.source);
-      return { level, subject: c.subject, version: c.version, source: source.title, sub_strands: bySubStrand(c.outcomes).map((g) => ({ strand: g.strand, sub_strand: g.subStrand, outcomes: g.outcomes, lessons: g.guidance.lessonAllocation ?? null, inquiry: g.guidance.inquiryQuestions ?? null, experiences: g.guidance.learningExperiences ?? null })) };
+      return { level, subject: c.subject, version: c.version, source: source.title, sub_strands: bySubStrand(c.outcomes).map((g) => ({ strand: g.strand, sub_strand: g.subStrand, ids: g.ids, outcomes: g.outcomes, competencies: g.guidance.coreCompetencies ?? null, lessons: g.guidance.lessonAllocation ?? null, inquiry: g.guidance.inquiryQuestions ?? null, experiences: g.guidance.learningExperiences ?? null })) };
     } catch (e) {
       if (e instanceof CurriculumCoverageError) return { level, subject, version: null, source: null, sub_strands: [] };
       throw e;

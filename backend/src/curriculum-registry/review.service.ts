@@ -4,7 +4,8 @@ import { randomUUID } from "crypto";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
-import { GUIDANCE_FIELDS, SCOPE_FIELD } from "./alignment.policy";
+import { CORE_GUIDANCE, Guidance, GUIDANCE_FIELDS, guidanceGaps, SCOPE_FIELD, unsuitable } from "./alignment.policy";
+import { DOCUMENTS } from "./document-writer.service";
 import { effectiveDetails, openProblems } from "./eligibility.service";
 import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, RightsHolder, RightsRecordDto, SubjectDecisionDto, SubjectScopeDto } from "./registry.dto";
 
@@ -266,6 +267,41 @@ export class CurriculumReviewService {
       if (!rows) return [];
       return [{ course: c.id, level: c.level, subject: c.subject_ref.label, ready: rows.filter((f) => !f.excluded).length, waiting: rows.length, excluded: this.tally(rows) }];
     }).sort((a, b) => b.ready - a.ready || a.course.localeCompare(b.course));
+  }
+
+  /** What a reviewer needs before deciding on one subject: its sources, what is printed for each outcome, what is missing, and what approval would open. */
+  async brief(fingerprint: string, course: string) {
+    const [subject, waiting, editions, rows, types] = await Promise.all([
+      this.db.curriculumImportCourse.findUnique({ where: { fingerprint_id: { fingerprint, id: course } }, select: { level: true, subject_ref: { select: { label: true } } } }),
+      this.together(this.db, { fingerprint, course, action: "APPROVE", sources: "yes" }),
+      this.db.$queryRaw<{ id: string; title: string | null; version: string | null; publication: string | null; status: string; rights: boolean; outcomes: number }[]>`
+        SELECT e.id, coalesce(er.details->>'title', e.drive_title) AS title, coalesce(er.details->>'version', e.version) AS version, coalesce(er.details->>'publication', e.publication) AS publication,
+          coalesce(er.status::text, 'PENDING') AS status, coalesce(er.rights_confirmed, FALSE) AS rights, count(c.id)::int AS outcomes
+        FROM curriculum_import_candidate c JOIN curriculum_import_edition e ON e.fingerprint = c.fingerprint AND e.id = c.edition
+        LEFT JOIN curriculum_review er ON er.fingerprint = e.fingerprint AND er.edition_id = e.id
+        WHERE c.fingerprint = ${fingerprint} AND c.course = ${course} GROUP BY 1, 2, 3, 4, 5, 6 ORDER BY outcomes DESC`,
+      this.db.$queryRaw<{ id: string; status: string; sub_strand: string | null; has: string[] }[]>`
+        SELECT c.id, coalesce(r.status::text, 'PENDING') AS status, c.sub_strand, ARRAY(SELECT k FROM jsonb_each_text(${effectiveDetails("r")}) AS g(k, v) WHERE v <> '') AS has
+        FROM curriculum_import_candidate c LEFT JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
+        LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
+        WHERE c.fingerprint = ${fingerprint} AND c.course = ${course}`,
+      this.db.curriculumResourceType.findMany({ where: { code: { in: [...Object.keys(DOCUMENTS), "PRACTICE_QUESTIONS", "ASSIGNMENTS"] } }, select: { code: true, label: true, curriculum_scope: true }, orderBy: { sort_order: "asc" } }),
+    ]);
+    if (!subject) throw new NotFoundException("Subject not found.");
+    const { level } = subject, ready = new Set(waiting.filter((f) => !f.excluded).map((f) => f.id)), opened = rows.filter((r) => ready.has(r.id) || r.status === "APPROVED");
+    const guidance = (r: { has: string[] }) => Object.fromEntries(r.has.map((k) => [k, "x"])) as Guidance;
+    const strands = new Set(opened.map((r) => r.sub_strand));
+    return {
+      course, level, subject: subject.subject_ref.label, sources: editions,
+      outcomes: rows.length, sub_strands: new Set(rows.flatMap((r) => r.sub_strand ?? [])).size, approved: rows.filter((r) => r.status === "APPROVED").length,
+      ready: ready.size, excluded: this.tally(waiting),
+      assessment: rows.filter((r) => r.has.includes("assessmentRubric") || r.has.includes("assessmentGuidance")).length,
+      /** Printed details, and how many of the outcomes lack each. */
+      missing: CORE_GUIDANCE.map((field) => ({ field, outcomes: rows.filter((r) => !r.has.includes(field)).length })).filter((m) => m.outcomes),
+      /** Content types this approval would open, and for how many sub-strands. */
+      opens: types.filter((t) => !unsuitable(t.code, level) && (t.curriculum_scope === "TEACHER_EDUCATION") === (level === "DTE") && (t.curriculum_scope !== "TEACHING_PRACTICE" || /^(PP\d|G[1-6])$/.test(level)))
+        .map(({ code: type, label }) => ({ type, label, sub_strands: new Set(opened.filter((r) => !guidanceGaps(type, guidance(r)).required.length).map((r) => r.sub_strand)).size, of: strands.size })),
+    };
   }
 
   /** Every waiting outcome in the scope, with the first reason it cannot be decided together, or null when it can. */

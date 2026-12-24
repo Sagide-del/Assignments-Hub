@@ -1,6 +1,6 @@
 import { WorkspaceProfile } from "@prisma/client";
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { DIFFICULTIES, Difficulty } from "../curriculum-registry/document-writer.service";
 import { EVERY, Every, ROTATE, Rotate } from "./publication-schedule";
 
@@ -22,6 +22,13 @@ export class ReviewLibraryDto {
   @IsIn(["APPROVED", "REJECTED"]) decision!: "APPROVED" | "REJECTED";
   @IsDateString() updated_at!: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(2000) note?: string;
+}
+class ReviewedItemDto {
+  @IsUUID() id!: string;
+  @IsDateString() updated_at!: string;
+}
+export class ReviewManyDto {
+  @IsArray() @ArrayNotEmpty() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => ReviewedItemDto) items!: ReviewedItemDto[];
 }
 /** Where it appears. Without a component, its usual place for the audience. */
 class PlaceDto {

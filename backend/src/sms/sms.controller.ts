@@ -52,7 +52,7 @@ export class SmsController {
     }
 
     if (actor.role === Role.TEACHER && assignment.createdById !== actor.id) throw new ForbiddenException("You can only notify your own assignments.");
-    const recipients = await this.smsService.getStudentRecipients(assignment.schoolId, assignment.grade, assignment.targetClass, assignment.targetStream, actor);
+    const recipients = await this.smsService.getStudentRecipients(assignment.schoolId, assignment.grade, assignment.targetClass, assignment.targetStream, actor, assignment.id);
     const summary = await this.smsService.notifyNewAssignment({
       schoolId: assignment.schoolId,
       assignmentId: assignment.id,

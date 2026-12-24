@@ -69,6 +69,8 @@ export class OpenaiService implements AiProviderService {
                 ),
               }
             : {}),
+          // DeepSeek's own field, unknown to the SDK's types.
+          ...(limits?.thinking === false ? ({ thinking: { type: "disabled" } } as object) : {}),
           temperature: 0.7,
           response_format: { type: "json_object" },
           messages: [
@@ -85,7 +87,7 @@ export class OpenaiService implements AiProviderService {
         },
         limits
           ? {
-              timeout: Math.min(60000, Math.max(10000, limits.timeoutMs)),
+              timeout: Math.min(180000, Math.max(10000, limits.timeoutMs)),
               maxRetries: Math.min(1, Math.max(0, limits.maxRetries)),
             }
           : undefined,

@@ -1,4 +1,4 @@
-import { resultScope } from "../teacher-scope/scope";
+import { openToLearner, resultScope } from "../teacher-scope/scope";
 import {
   BadRequestException,
   ForbiddenException,
@@ -176,6 +176,7 @@ export class AcademicResultsService {
     const practiceAssignments = await this.prisma.assignment.findMany({
       where: {
         schoolId: actor.schoolId,
+        AND: [openToLearner(actor.id)],
         isPublished: true,
         grade: actor.grade ?? undefined,
         subject: { in: weakSubjects.map((subject) => subject.subject), mode: 'insensitive' },

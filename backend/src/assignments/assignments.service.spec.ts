@@ -1,3 +1,4 @@
+import { openToLearner } from '../teacher-scope/scope';
 import { NotFoundException } from '@nestjs/common';
 import { Role } from '../common/enums/role.enum';
 import { AssignmentsService } from './assignments.service';
@@ -40,6 +41,7 @@ describe('AssignmentsService academic scoping', () => {
           kind: AssignmentKind.STANDARD,
           isPublished: true,
           AND: [
+            openToLearner(42),
             { OR: [{ targetClass: null }, { targetClass: 'Form 1' }] },
             { OR: [{ targetStream: null }, { targetStream: 'East' }] },
           ],

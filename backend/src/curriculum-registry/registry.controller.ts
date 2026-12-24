@@ -18,7 +18,7 @@ import { DesignImportService } from "./design-import.service";
 import { validateRun } from "./import-baseline";
 import {
   AlignmentQueryDto, AssessLinkDto, ContextQueryDto, DesignImportDto, DesignUploadDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
-  ReviewDecisionDto, ReviewTargetDto, RightsRecordDto, SubjectDecisionDto, ReviewBatchesDto, SubjectScopeDto, SuggestionQueryDto, SupplementImportDto,
+  ReviewDecisionDto, ReviewTargetDto, RightsRecordDto, SubjectDecisionDto, ReviewBatchesDto, ReviewBriefDto, SubjectScopeDto, SuggestionQueryDto, SupplementImportDto,
 } from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
 import { SupplementService } from "./supplement.service";
@@ -429,6 +429,13 @@ export class CurriculumRegistryController {
   @Header("Cache-Control", "private, no-store")
   reviewBatches(@Query() q: ReviewBatchesDto) {
     return this.reviews.batches(q.fingerprint, q.level);
+  }
+
+  /** One subject's batch in full, for the person who decides it. */
+  @Get("review/brief")
+  @Header("Cache-Control", "private, no-store")
+  reviewBrief(@Query() q: ReviewBriefDto) {
+    return this.reviews.brief(q.fingerprint, q.course);
   }
 
   @Post("review/subject")

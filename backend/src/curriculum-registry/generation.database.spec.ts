@@ -334,7 +334,7 @@ suite("From curriculum design to published resource", () => {
     expect(await db.personalResourceProgress.count({ where: { resource_id: id, user_id: learner.id } })).toBe(1);
 
     // A holiday from the calendar gives both dates; moving the holiday moves its publications.
-    const calendar = new AcademicCalendarService(db as any);
+    const calendar = new AcademicCalendarService(db as any, students);
     await db.personalResourcePublication.deleteMany({ where: { period: { name: { startsWith: "Fixture" } } } });
     await db.academicPeriod.deleteMany({ where: { name: { startsWith: "Fixture" } } });
     const holiday = { name: `Fixture holiday ${tag}`, kind: "HOLIDAY" as const, starts_on: "2091-04-05", ends_on: "2091-04-25" };

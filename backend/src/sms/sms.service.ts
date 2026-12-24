@@ -293,7 +293,10 @@ export class SmsService {
     targetClass?: string | null,
     targetStream?: string | null,
     actor?: AuthenticatedUser,
+    /** Work for chosen learners is announced to their parents only. */
+    assignmentId?: number,
   ): Promise<SmsRecipient[]> {
+    const individual = assignmentId && (await this.prisma.assignmentSetting.findFirst({ where: { assignment_id: assignmentId, individual: true }, select: { assignment_id: true } }));
     const students = await this.prisma.user.findMany({
       where: {
         schoolId,
@@ -301,6 +304,7 @@ export class SmsService {
         isActive: true,
         parentPhone: { not: null },
         ...(actor?.role === Role.TEACHER ? { AND: [await studentScope(this.prisma, actor)] } : {}),
+        ...(individual ? { assignmentsForMe: { some: { assignment_id: assignmentId } } } : {}),
         ...(grade ? { grade } : {}),
         ...(targetClass || targetStream
           ? {

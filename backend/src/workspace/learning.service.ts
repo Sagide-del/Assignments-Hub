@@ -1,4 +1,4 @@
-import { Controller, Get, Injectable, Query } from "@nestjs/common";
+import { Controller, Get, Header, Injectable, Query } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { IsOptional, IsString, MaxLength } from "class-validator";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
@@ -25,6 +25,13 @@ class ClassOutcomesDto {
   @IsOptional() @IsString() @MaxLength(120) subject?: string;
 }
 
+class WeakLearnersDto {
+  @IsString() @MaxLength(20) grade!: string;
+  @IsString() @MaxLength(120) subject!: string;
+  @IsString() @MaxLength(300) sub_strand!: string;
+}
+const percent = (s: number[]) => Math.round((s.reduce((n, x) => n + x, 0) / s.length) * 100);
+
 /** Progress on learning outcomes, read from marked work whose questions name the outcome they assess. Marks are never changed. */
 @Injectable()
 export class LearningProgressService {
@@ -36,38 +43,56 @@ export class LearningProgressService {
     private readonly students: StudentScopeService,
   ) {}
 
-  private async progress(where: Prisma.SubmissionWhereInput): Promise<SubStrandProgress[]> {
+  /** Marked answers whose question assesses one sub-strand, each as a share of its marks. */
+  private async scored(where: Prisma.SubmissionWhereInput) {
     const answers = await this.db.answer.findMany({
       where: { submission: where, OR: [{ pointsAwarded: { not: null } }, { isCorrect: { not: null } }] },
       select: { questionId: true, isCorrect: true, pointsAwarded: true, question: { select: { points: true } }, submission: { select: { studentId: true } } },
       orderBy: { id: "desc" }, take: 20_000,
     });
-    if (!answers.length) return [];
-    const traces = await this.curriculum.traces("assignment_question", [...new Set(answers.map((a) => String(a.questionId)))]);
-    type Group = Omit<SubStrandProgress, "percent" | "learners" | "state" | "outcomes" | "answers"> & { scores: number[]; learners: Set<number>; outcomes: Map<string, { text: string; scores: number[] }> };
-    const groups = new Map<string, Group>();
-    for (const a of answers) {
+    const traces = answers.length ? await this.curriculum.traces("assignment_question", [...new Set(answers.map((a) => String(a.questionId)))]) : new Map();
+    return answers.flatMap((a) => {
       const t = traces.get(String(a.questionId));
       // A question about several sub-strands says nothing certain about one of them.
-      if (!t || new Set(t.outcomes.map((o) => o.sub_strand)).size !== 1) continue;
-      const { strand, sub_strand } = t.outcomes[0], key = [t.level, t.subject, strand, sub_strand].join("|");
-      const score = a.pointsAwarded !== null ? Math.min(1, Math.max(0, a.pointsAwarded / Math.max(1, a.question.points))) : a.isCorrect ? 1 : 0;
-      const g = groups.get(key) ?? { level: t.level, subject: t.subject, strand, sub_strand, scores: [], learners: new Set<number>(), outcomes: new Map<string, { text: string; scores: number[] }>() };
+      if (!t || new Set(t.outcomes.map((o: { sub_strand: string }) => o.sub_strand)).size !== 1) return [];
+      return [{
+        level: t.level as string, subject: t.subject as string, strand: t.outcomes[0].strand as string, sub_strand: t.outcomes[0].sub_strand as string, learner: a.submission.studentId,
+        outcome: (t.outcomes.length === 1 ? t.outcomes[0] : null) as { id: string; text: string | null } | null,
+        score: a.pointsAwarded !== null ? Math.min(1, Math.max(0, a.pointsAwarded / Math.max(1, a.question.points))) : a.isCorrect ? 1 : 0,
+      }];
+    });
+  }
+
+  async progress(where: Prisma.SubmissionWhereInput): Promise<SubStrandProgress[]> {
+    type Group = Pick<SubStrandProgress, "level" | "subject" | "strand" | "sub_strand"> & { scores: number[]; learners: Set<number>; outcomes: Map<string, { text: string; scores: number[] }> };
+    const groups = new Map<string, Group>();
+    for (const { level, subject, strand, sub_strand, learner, outcome, score } of await this.scored(where)) {
+      const key = [level, subject, strand, sub_strand].join("|");
+      const g = groups.get(key) ?? { level, subject, strand, sub_strand, scores: [], learners: new Set<number>(), outcomes: new Map<string, { text: string; scores: number[] }>() };
       groups.set(key, g);
       g.scores.push(score);
-      g.learners.add(a.submission.studentId);
-      const only = t.outcomes.length === 1 ? t.outcomes[0] : null;
-      if (only?.text) {
-        const o = g.outcomes.get(only.id) ?? { text: only.text, scores: [] as number[] };
-        g.outcomes.set(only.id, o);
+      g.learners.add(learner);
+      if (outcome?.text) {
+        const o = g.outcomes.get(outcome.id) ?? { text: outcome.text, scores: [] as number[] };
+        g.outcomes.set(outcome.id, o);
         o.scores.push(score);
       }
     }
-    const percent = (s: number[]) => Math.round((s.reduce((n, x) => n + x, 0) / s.length) * 100);
     return [...groups.values()].map(({ scores, learners, outcomes, ...g }) => ({
       ...g, answers: scores.length, percent: percent(scores), learners: learners.size, state: masteryState(scores.length, percent(scores)),
       outcomes: [...outcomes.values()].map((o) => ({ text: o.text, answers: o.scores.length, percent: percent(o.scores) })).sort((a, b) => a.percent - b.percent),
     })).sort((a, b) => a.subject.localeCompare(b.subject) || a.percent - b.percent);
+  }
+
+  /** Which of a teacher's own learners need more work on one sub-strand, weakest first, to set extra support for them. */
+  async learners(actor: AuthenticatedUser, q: WeakLearnersDto) {
+    const scope = await submissionScope(this.db, actor), level = levelCode(q.grade);
+    const by = new Map<number, number[]>();
+    for (const r of await this.scored({ AND: [scope, { assignment: { schoolId: actor.schoolId } }] }))
+      if (r.level === level && r.sub_strand === q.sub_strand && subjectKey(r.subject) === subjectKey(q.subject)) by.set(r.learner, [...(by.get(r.learner) ?? []), r.score]);
+    const people = await this.db.user.findMany({ where: { id: { in: [...by.keys()] }, schoolId: actor.schoolId, isActive: true }, select: { id: true, name: true, studentProfile: { select: { stream: true } } } });
+    return people.map((p) => { const s = by.get(p.id)!; return { id: p.id, name: p.name, stream: p.studentProfile?.stream ?? null, answers: s.length, percent: percent(s), state: masteryState(s.length, percent(s)) }; })
+      .sort((a, b) => a.percent - b.percent || a.name.localeCompare(b.name));
   }
 
   /** A learner's own progress, from results already released to them. */
@@ -113,5 +138,6 @@ export class LearningProgressController {
   constructor(private readonly learning: LearningProgressService) {}
   @Get("workspace/recommendations") @Roles(Role.STUDENT) recommendations(@CurrentUser() actor: AuthenticatedUser) { return this.learning.recommendations(actor); }
   @Get("workspace/outcomes") @Roles(Role.STUDENT) mine(@CurrentUser() actor: AuthenticatedUser) { return this.learning.mine(actor); }
+  @Get("teacher/outcomes/learners") @Roles(Role.TEACHER) @Header("Cache-Control", "private, no-store") learners(@Query() q: WeakLearnersDto, @CurrentUser() actor: AuthenticatedUser) { return this.learning.learners(actor, q); }
   @Get("teacher/outcomes") @Roles(Role.TEACHER) taught(@Query() q: ClassOutcomesDto, @CurrentUser() actor: AuthenticatedUser) { return this.learning.taught(actor, q); }
 }

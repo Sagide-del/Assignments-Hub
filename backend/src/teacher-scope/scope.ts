@@ -111,6 +111,46 @@ export async function assertStudentScope(
       "This learner is outside your assigned classes.",
     );
 }
+/** Work given to chosen learners is open to them alone. Everything else follows its class and stream, as before. */
+export const openToLearner = (id: number): Prisma.AssignmentWhereInput => ({
+  OR: [
+    { setting: { is: null } },
+    { setting: { is: { individual: false } } },
+    { recipients: { some: { student_id: id } } },
+  ],
+});
+/** The chosen learners, checked: active, in this school, grade and stream, and taught this subject by the teacher who asks. */
+export async function chosenLearners(
+  db: PrismaService,
+  actor: AuthenticatedUser,
+  ids: number[],
+  work: { schoolId: number; grade: string; subject: string; targetClass?: string | null; targetStream?: string | null },
+) {
+  const wanted = [...new Set(ids)];
+  if (!([Role.TEACHER, Role.SCHOOL_ADMIN] as string[]).includes(actor.role) || actor.schoolId !== work.schoolId)
+    throw new ForbiddenException("Only a school can give work to chosen learners.");
+  const scope = await studentScope(db, actor);
+  const pairs = actor.role === Role.TEACHER
+    ? (await teacherPairs(db, actor)).filter((p) => p.subject.toLowerCase() === work.subject.trim().toLowerCase())
+    : null;
+  const found = await db.user.findMany({
+    where: {
+      AND: [
+        scope,
+        {
+          id: { in: wanted }, schoolId: work.schoolId, role: Role.STUDENT, isActive: true, grade: work.grade,
+          ...(pairs ? { OR: pairs.map((p) => ({ grade: p.stream.grade, studentProfile: { is: { stream: p.stream.name } } })) } : {}),
+        },
+        work.targetClass?.trim() ? { studentProfile: { is: { className: work.targetClass.trim() } } } : {},
+        work.targetStream?.trim() ? { studentProfile: { is: { stream: work.targetStream.trim() } } } : {},
+      ],
+    },
+    select: { id: true },
+  });
+  if (found.length !== wanted.length)
+    throw new ForbiddenException("Choose learners from the class this work is for.");
+  return wanted;
+}
 export async function assignmentStream(
   db: PrismaService,
   actor: AuthenticatedUser,

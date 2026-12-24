@@ -1,5 +1,6 @@
+import { schoolPeriod } from "../workspace/school-periods";
 import { periodWindow } from "../workspace/publication-schedule";
-import { assignmentStream, submissionScope } from "../teacher-scope/scope";
+import { assignmentStream, chosenLearners, openToLearner, submissionScope } from "../teacher-scope/scope";
 import { BadRequestException, ForbiddenException, Injectable, Optional, Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
@@ -71,7 +72,7 @@ export class AssignmentsService {
     const rubricTotal = dto.rubric?.reduce((sum, c) => sum + (c.points || 0), 0) ?? 0;
     const traced = (dto.questions ?? []).flatMap((q) => q.curriculumReference ?? []);
     if (traced.length) await this.curriculum?.assertNoneOutdated("form_question", traced);
-    const setting = await this.setting(dto, actor);
+    const setting = await this.setting(dto, actor, schoolId);
     if (setting?.due && !dto.dueDate) dto = { ...dto, dueDate: setting.due };
     // Normalize free-text grade input ("12", "grade12") to the canonical
     // "Grade 12" format that AssignmentsService.findAll's exact-match
@@ -79,9 +80,13 @@ export class AssignmentsService {
     // published assignment can silently never show up for any student.
     const grade = normalizeGrade(dto.grade) ?? dto.grade;
 
+    const learners = dto.learnerIds ? await chosenLearners(this.prisma, actor, dto.learnerIds, { ...dto, grade, schoolId }) : null;
     const assignment = await tx.assignment.create({
       data: {
         schoolId,
+        // Saved together with the assignment, so it is never open to the whole class for a moment.
+        ...(setting ? { setting: { create: { purpose: setting.purpose, period_id: setting.period_id, resource_id: dto.libraryResourceId, individual: !!learners } } } : {}),
+        ...(learners ? { recipients: { create: learners.map((student_id) => ({ student_id })) } } : {}),
         title: dto.title,
         description: dto.description,
         subject: dto.subject,
@@ -135,7 +140,6 @@ export class AssignmentsService {
       );
     if (dto.libraryResourceId)
       await this.curriculum?.carry(assignment.questions.flatMap((q) => (dto.questions!.some((d, i) => d.curriculumReference && (d.order ?? i) === q.order) ? [] : [{ kind: "document" as const, id: dto.libraryResourceId!, to: q.id }])), actor.id, tx);
-    if (setting) await tx.assignmentSetting.create({ data: { assignment_id: assignment.id, purpose: setting.purpose, period_id: dto.periodId, resource_id: dto.libraryResourceId } });
 
     if (dto.notifyParents && assignment.isPublished) {
       this.notifyParentsOfNewAssignment(assignment, actor.id);
@@ -145,7 +149,7 @@ export class AssignmentsService {
   }
 
   /** Checks what the work is for, and that a published activity is one this account could have opened. */
-  private async setting(dto: CreateAssignmentDto, actor: AuthenticatedUser) {
+  private async setting(dto: CreateAssignmentDto, actor: AuthenticatedUser, schoolId: number) {
     if (dto.libraryResourceId) {
       const now = new Date();
       const found = await this.prisma.personalResource.findFirst({
@@ -160,11 +164,14 @@ export class AssignmentsService {
     }
     if (dto.periodId && dto.purpose !== 'HOLIDAY') throw new BadRequestException('Only holiday work belongs to a holiday.');
     const purpose = dto.purpose ?? (dto.libraryResourceId ? 'PRACTICAL' : undefined);
-    if (!purpose) return null;
-    const period = dto.periodId ? await this.prisma.academicPeriod.findUnique({ where: { id: dto.periodId } }) : null;
+    if (!purpose) {
+      if (dto.learnerIds) throw new BadRequestException('Say what this work for chosen learners is for.');
+      return null;
+    }
+    const period = dto.periodId ? await schoolPeriod(this.prisma, dto.periodId, schoolId) : null;
     if (dto.periodId && period?.kind !== 'HOLIDAY') throw new BadRequestException('Choose a holiday from the academic calendar.');
     // The end of the last day in Kenya.
-    return { purpose, due: period ? new Date(periodWindow(period).end.getTime() - 1000).toISOString() : undefined };
+    return { purpose, period_id: period?.id, due: period ? new Date(periodWindow(period).end.getTime() - 1000).toISOString() : undefined };
   }
 
   private getIndependentSchool() {
@@ -247,6 +254,8 @@ export class AssignmentsService {
         assignment.grade,
         assignment.targetClass,
         assignment.targetStream,
+        undefined,
+        assignment.id,
       )
       .then((recipients) =>
         this.smsService.notifyNewAssignment({
@@ -304,6 +313,7 @@ export class AssignmentsService {
               isPublished: true,
               OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
               AND: [
+                openToLearner(actor.id),
                 {
                   OR: [
                     { targetClass: null },
@@ -340,8 +350,8 @@ export class AssignmentsService {
         })
       : assignments;
     const visibleAssignments = actor.isIndependentTrial ? scopedAssignments.slice(0, 1) : scopedAssignments;
-    const settings = new Map((visibleAssignments.length ? await this.prisma.assignmentSetting.findMany({ where: { assignment_id: { in: visibleAssignments.map((a) => a.id) } }, include: { period: { select: { name: true } } } }) : [])
-      .map((s) => [s.assignment_id, { purpose: s.purpose, ...(s.period ? { periodName: s.period.name } : {}) }]));
+    const settings = new Map((visibleAssignments.length ? await this.prisma.assignmentSetting.findMany({ where: { assignment_id: { in: visibleAssignments.map((a) => a.id) } }, include: { period: { select: { name: true } }, assignment: { select: { _count: { select: { recipients: true } } } } } }) : [])
+      .map((s) => [s.assignment_id, { purpose: s.purpose, ...(s.individual && !isStudent ? { learnerCount: s.assignment._count.recipients } : {}), ...(s.period ? { periodName: s.period.name } : {}) }]));
     return visibleAssignments.map((assignment) => ({
       ...assignment,
       ...settings.get(assignment.id),
@@ -356,7 +366,7 @@ export class AssignmentsService {
   }
 
   async findOne(id: number, actor: AuthenticatedUser) {
-    const assignment = await this.prisma.assignment.findUnique({
+    const found = await this.prisma.assignment.findUnique({
       where: { id },
       // `sections` is metadata only (id/name/description/order) — NOT a
       // nested `questions` include, deliberately, so there is exactly one
@@ -371,10 +381,13 @@ export class AssignmentsService {
         sections: { orderBy: { order: 'asc' } },
         rubric: true,
         deliveryConfig: true,
+        setting: { select: { individual: true } },
+        recipients: { select: { student: { select: { id: true, name: true } } } },
         _count: { select: { questions: true, submissions: actor.role === Role.TEACHER ? { where: await submissionScope(this.prisma, actor) } : true } },
       },
     });
-    if (!assignment) throw new NotFoundException('Assignment not found');
+    if (!found) throw new NotFoundException('Assignment not found');
+    const { setting, recipients, ...assignment } = found;
     this.assertSameTenant(assignment.schoolId, actor);
 
     if (actor.role === Role.TEACHER && assignment.createdById !== actor.id) {
@@ -390,6 +403,7 @@ export class AssignmentsService {
         !assignment.isPublished ||
         (assignment.publishDate && assignment.publishDate > new Date()) ||
         (actor.grade && assignment.grade !== actor.grade) ||
+        (setting?.individual && !recipients.some((r) => r.student.id === actor.id)) ||
         !this.matchesStudentScope(assignment, studentProfile) ||
         ((assignment.rawJson as Record<string, unknown> | null)?.cms_mastery === true &&
           (assignment.rawJson as Record<string, unknown> | null)?.cms_student_id !== actor.id);
@@ -404,7 +418,7 @@ export class AssignmentsService {
       });
     }
 
-    return assignment;
+    return setting?.individual ? { ...assignment, learners: recipients.map((r) => r.student) } : assignment;
   }
 
   private async assertIndependentTrialCanAccess(assignmentId: number, actor: AuthenticatedUser) {
@@ -415,6 +429,7 @@ export class AssignmentsService {
         schoolId: actor.schoolId,
         grade: actor.grade ?? undefined,
         kind: AssignmentKind.STANDARD,
+        AND: [openToLearner(actor.id)],
         isPublished: true,
         OR: [{ publishDate: null }, { publishDate: { lte: new Date() } }],
       },

@@ -4,7 +4,9 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { evidenceFor, PathwayEvidence, PathwayEvidenceService } from "./pathway-evidence.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import {
@@ -25,7 +27,7 @@ import {
 } from "./matcher.dto";
 @Injectable()
 export class MatcherService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly evidence?: PathwayEvidenceService) {}
   async assertStudent(actor: AuthenticatedUser) {
     const student = await this.prisma.user.findUnique({
       where: { id: actor.id },
@@ -283,6 +285,8 @@ export class MatcherService {
         (career && titles.some((c) => normalized(c).includes(career)) ? 100 : 0)
       );
     };
+    const own = await this.evidence?.load(actor, catalog.flatMap((c) => c.subjects)).catch(() => null);
+    const strength = (m: { curriculum?: PathwayEvidence }) => m.curriculum?.practice?.percent ?? -1, shared = (m: { curriculum?: PathwayEvidence }) => m.curriculum?.competencies.length ?? 0;
     const matches = catalog
       .map((item) => {
         const related = tracks.filter(
@@ -308,8 +312,10 @@ export class MatcherService {
         const reason = hits.length
           ? `Connects with your stated interests: ${hits.join(", ")}.`
           : "Explore this reviewed subject set against your interests and school advice.";
+        const curriculum = own ? evidenceFor(item.subjects, prep.indicators.map((i) => i.area), own) : null;
         return {
           ...item,
+          ...(curriculum ? { curriculum } : {}),
           careers,
           preparation: prep,
           interest_matches: rank(item, careers),
@@ -317,13 +323,16 @@ export class MatcherService {
             reason +
             (prep.average === null
               ? " Add junior results to see preparation indicators."
-              : ` Available junior preparation indicators average ${prep.average}%.`),
+              : ` Available junior preparation indicators average ${prep.average}%.`) +
+            (curriculum?.strengths.length ? ` Your marked work is strong in ${curriculum.strengths.join(", ")}.` : ""),
         };
       })
       .sort(
         (a, b) =>
           b.interest_matches - a.interest_matches ||
           (b.preparation.average ?? -1) - (a.preparation.average ?? -1) ||
+          strength(b) - strength(a) ||
+          shared(b) - shared(a) ||
           a.code.localeCompare(b.code),
       );
     const pathways = tracks

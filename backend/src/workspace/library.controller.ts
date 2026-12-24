@@ -4,7 +4,7 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
-import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
 import { COMPONENTS, LABS, toolsOf } from "../curriculum-registry/destinations";
 import { LibraryDocumentService } from "./library.service";
 
@@ -33,6 +33,7 @@ export class PlatformLibraryController {
   @Post("schedule/preview") @HttpCode(200) preview(@Body() dto: ScheduleLibraryDto) { return this.library.schedule(dto); }
   @Post("schedule") start(@Body() dto: ScheduleLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.schedule(dto, actor); }
   @Delete("schedule/:series") cancel(@Param("series", ParseUUIDPipe) series: string, @CurrentUser() actor: AuthenticatedUser) { return this.library.cancelSeries(series, actor); }
+  @Post("review") @HttpCode(200) reviewMany(@Body() dto: ReviewManyDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.reviewMany(dto, actor); }
   @Get(":id") get(@Param("id", ParseUUIDPipe) id: string) { return this.library.adminGet(id); }
   @Patch(":id") edit(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.edit(id, dto, actor); }
   @Post(":id/review") @HttpCode(200) review(@Param("id", ParseUUIDPipe) id: string, @Body() dto: ReviewLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.review(id, dto, actor); }

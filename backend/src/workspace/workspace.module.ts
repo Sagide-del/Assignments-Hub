@@ -6,7 +6,9 @@ import { ProvisionalTestingController, ProvisionalTestingService } from "../curr
 import { LearningCoachModule } from "../learning-coach/learning-coach.module";
 import { TeacherModule } from "../teacher/teacher.module";
 import { PlatformLibraryController, WorkspaceLibraryController } from "./library.controller";
-import { AcademicCalendarService, PlatformCalendarController, WorkspaceCalendarController } from "./calendar.service";
+import { AcademicCalendarService, PlatformCalendarController, SchoolCalendarController, WorkspaceCalendarController } from "./calendar.service";
+import { CoverageController, CoverageService } from "./coverage.service";
+import { TraineeCoachController, TraineeCoachService } from "./trainee-coach.service";
 import { CurriculumExplorerController, CurriculumExplorerService } from "./explorer.service";
 import { LearningProgressController, LearningProgressService } from "./learning.service";
 import { LibraryDocumentService } from "./library.service";
@@ -15,7 +17,8 @@ import { WorkspaceService } from "./workspace.service";
 
 @Module({
   imports: [AuthModule, AiModule, LearningCoachModule, TeacherModule],
-  controllers: [ProvisionalTestingController, WorkspaceLibraryController, PlatformLibraryController, PlatformCalendarController, WorkspaceCalendarController, LearningProgressController, CurriculumExplorerController, WorkspaceController, TraineeController],
-  providers: [ProvisionalTestingService, WorkspaceService, CurriculumExplorerService, AcademicCalendarService, LearningProgressService, LibraryDocumentService, DocumentWriterService],
+  controllers: [CoverageController, TraineeCoachController, ProvisionalTestingController, WorkspaceLibraryController, PlatformLibraryController, PlatformCalendarController, SchoolCalendarController, WorkspaceCalendarController, LearningProgressController, CurriculumExplorerController, WorkspaceController, TraineeController],
+  providers: [CoverageService, TraineeCoachService, ProvisionalTestingService, WorkspaceService, CurriculumExplorerService, AcademicCalendarService, LearningProgressService, LibraryDocumentService, DocumentWriterService],
+  exports: [LearningProgressService],
 })
 export class WorkspaceModule {}

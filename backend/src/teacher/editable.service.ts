@@ -13,7 +13,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
+import { CurriculumGroundingService, levelCode } from "../curriculum-registry/grounding.service";
 import { TeacherProductivityAccess } from "./productivity-access.service";
 import { SchemeOfWorkService, validateWeeks } from "./sow.service";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
@@ -32,6 +32,8 @@ import {
   plainNotes,
   timetable,
 } from "./editable-validation";
+export const OUTCOME_WORDS = { PLANNED: "Planned", TAUGHT: "Taught", PARTIAL: "Partly taught", RETEACH: "To reteach" };
+const OUTCOME_STATES = Object.keys(OUTCOME_WORDS);
 export const EVIDENCE_KINDS = [
   "TIMETABLE",
   "CURRICULUM",
@@ -314,8 +316,10 @@ export class TeacherEditableService {
     if (!Array.isArray(input.entries_json) || input.entries_json.length > 100)
       throw new BadRequestException("At most 100 work entries.");
     const pairs = await this.classes(id);
+    const saved = await this.records(id, week, p);
+    const outcomes = this.recordedOutcomes((saved?.entries_json as any[]) ?? []);
     const entryIds = new Set<string>();
-    const entries = input.entries_json.map((e: any) => {
+    const entries = await Promise.all(input.entries_json.map(async (e: any) => {
       if (!e || typeof e !== "object" || Array.isArray(e))
         throw new BadRequestException("Invalid work entry.");
       const entryId = text(e.id, 80);
@@ -341,9 +345,10 @@ export class TeacherEditableService {
           e.source === "PLATFORM_SUGGESTION"
             ? "PLATFORM_SUGGESTION"
             : "TEACHER_RECORDED",
+        ...(await outcomes(e.outcomes, entryId, pair)),
       };
-    });
-    const row = await this.records(id, week, p);
+    }));
+    const row = saved;
     if (row)
       return this.change(this.db.records_Of_Work, row.id, id, input.revision, {
         entries_json: entries,
@@ -361,6 +366,32 @@ export class TeacherEditableService {
         throw new ConflictException("Record created elsewhere. Reload.");
       throw e;
     }
+  }
+  /**
+   * What the teacher says about each learning outcome of an entry. Only they can say it: a plan, an assignment or a
+   * mark never does. New outcomes must be confirmed ones for that class; what was already recorded always stays valid.
+   */
+  private recordedOutcomes(before: any[]) {
+    const known = new Map<string, any[]>(before.map((e) => [e.id, e.outcomes ?? []]));
+    const curriculum = new Map<string, Promise<Map<string, string>>>();
+    return async (value: unknown, entry: string, pair: { subject: string; stream: { grade: string } }) => {
+      if (value === undefined || (Array.isArray(value) && !value.length)) return {};
+      if (!Array.isArray(value) || value.length > 40) throw new BadRequestException("At most 40 learning outcomes for one entry.");
+      const level = levelCode(pair.stream.grade) ?? "", key = level + "|" + pair.subject;
+      if (!curriculum.has(key))
+        curriculum.set(key, (this.curriculum?.browse(level, pair.subject) ?? Promise.resolve({ sub_strands: [] as { ids: string[]; outcomes: string[] }[] })).then(
+          (c) => new Map(c.sub_strands.flatMap((s) => s.ids.map((i, n) => [i, s.outcomes[n]] as const)))));
+      const confirmed = await curriculum.get(key)!, seen = new Set<string>();
+      return {
+        outcomes: value.map((o: any) => {
+          const id = text(o?.id, 200), wording = confirmed.get(id) ?? known.get(entry)?.find((k) => k.id === id)?.text;
+          if (!OUTCOME_STATES.includes(o?.status)) throw new BadRequestException("Say whether the outcome was planned, taught, partly taught or needs reteaching.");
+          if (!wording || seen.has(id)) throw new BadRequestException("Choose confirmed learning outcomes for this class, each once.");
+          seen.add(id);
+          return { id, status: o.status, text: wording };
+        }),
+      };
+    };
   }
   async reportHod(id: number, week: number, input: any) {
     const row = await this.records(id, week, input);
@@ -603,7 +634,7 @@ export class TeacherEditableService {
           e.date,
           e.subject,
           e.class,
-          e.topic,
+          [e.topic, ...(e.outcomes ?? []).map((o: any) => `${OUTCOME_WORDS[o.status as keyof typeof OUTCOME_WORDS]}: ${o.text}`)].join("\n"),
         ]),
         note: row.hod_review_reported
           ? "HOD review reported by teacher on " +

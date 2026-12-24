@@ -33,7 +33,7 @@ describe("Curriculum registry isolation", () => {
   it("does not use curriculum resource types to decide access to any feature", () => {
     const readers = files(root).map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => /curriculum_?resource_?type/i.test(readFileSync(join(root, f), "utf8")));
-    expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "workspace/workspace.service.ts"]);
+    expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "curriculum-registry/review.service.ts", "workspace/workspace.service.ts"]);
   });
 
   it("reaches generation only through the grounding service, from this list of pipelines", () => {
@@ -41,10 +41,10 @@ describe("Curriculum registry isolation", () => {
       .filter((f) => !f.startsWith("curriculum-registry/") && readFileSync(join(root, f), "utf8").includes("curriculum-registry/grounding.service"));
     // Extend this list on purpose (docs/alignment/8-ai-generation.md).
     expect(users.sort()).toEqual([
-      "ai-content/ai-publish.service.ts", "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "assignments/assignments.service.ts", "cms/cms.service.ts", "csl/csl-tagging.service.ts", "early-years/early-years.service.ts",
-      "kjsea/kjsea.service.ts", "learning-coach/lesson.service.ts", "mnemonic-cards/mnemonic-cards.service.ts", "question-bank/collection.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/question-bank.service.ts",
+      "ai-content/ai-publish.service.ts", "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "assignments/assignments.service.ts", "career/pathway-evidence.service.ts", "cms/cms.service.ts", "csl/csl-tagging.service.ts", "early-years/early-years.service.ts",
+      "kjsea/kjsea.service.ts", "learning-coach/lesson.service.ts", "mnemonic-cards/mnemonic-cards.service.ts", "question-bank/collection.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/quality.service.ts", "question-bank/question-bank.service.ts",
       "report-book/report-book.service.ts", "skills/skills.service.ts", "study-hub/timetable.service.ts",
-      "teacher/editable.service.ts", "teacher/sow.service.ts", "workspace/explorer.service.ts", "workspace/learning.service.ts", "workspace/library.service.ts",
+      "teacher/editable.service.ts", "teacher/sow.service.ts", "workspace/coverage.service.ts", "workspace/explorer.service.ts", "workspace/learning.service.ts", "workspace/library.service.ts", "workspace/trainee-coach.service.ts",
     ]);
   });
 

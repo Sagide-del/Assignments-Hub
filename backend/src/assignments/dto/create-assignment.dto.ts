@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -112,6 +114,14 @@ export class CreateAssignmentDto {
   @IsOptional()
   @IsIn(ASSIGNMENT_PURPOSES)
   purpose?: (typeof ASSIGNMENT_PURPOSES)[number];
+
+  /** Only these learners get the work. Leave out for the whole class or stream. */
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(200)
+  @IsInt({ each: true })
+  learnerIds?: number[];
 
   /** With holiday work: the holiday in the academic calendar. Its last day becomes the due date unless one is given. */
   @IsOptional()

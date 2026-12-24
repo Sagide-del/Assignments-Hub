@@ -31,5 +31,7 @@ export interface AiProviderService {
 export interface AiRequestLimits {
   maxOutputTokens: number;
   timeoutMs: number;
+  /** False: answer directly. Hidden reasoning is on by default at the provider and is paid for as output. */
+  thinking?: boolean;
   maxRetries: number;
 }

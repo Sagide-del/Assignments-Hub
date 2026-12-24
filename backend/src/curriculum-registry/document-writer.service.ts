@@ -35,13 +35,14 @@ const AUDIENCE = { LS: "a learner in school", LI: "an independent learner", TS: 
 export interface WrittenDocument { title: string; body: string; hash: string; result: AiGenerationResult }
 export const documentHash = (body: string) => createHash("sha256").update(body.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()).digest("hex");
 
-export function checkDocument(value: unknown, type: string): { title: string; body: string } {
+export interface DocumentSpec { purpose: string; headings: string[]; extra?: string }
+export function checkDocument(value: unknown, type: string, spec: DocumentSpec = DOCUMENTS[type]): { title: string; body: string } {
   const v = value as { title?: unknown; body?: unknown } | null;
   const title = typeof v?.title === "string" ? v.title.trim() : "", body = typeof v?.body === "string" ? v.body.trim() : "";
   const fail = (why: string) => { throw new UnprocessableEntityException(`The generated document was not usable: ${why}. Nothing was saved.`); };
   if (title.length < 3 || title.length > 200) fail("its title is missing or too long");
   if (body.length < 200 || body.length > 50_000) fail("its text is too short or too long");
-  const missing = DOCUMENTS[type].headings.filter((h) => !new RegExp(`^#{1,4}\\s*${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "im").test(body));
+  const missing = spec.headings.filter((h) => !new RegExp(`^#{1,4}\\s*${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "im").test(body));
   if (missing.length) fail(`it lacks ${missing.join(", ")}`);
   if (/<\s*(script|iframe|object|embed)\b|javascript:/i.test(body)) fail("it contains code");
   if (/\b(?:approved|endorsed|certified) by (?:the )?(?:KICD|KNEC)\b/i.test(`${title} ${body}`)) fail("it claims official approval");
@@ -52,18 +53,18 @@ export function checkDocument(value: unknown, type: string): { title: string; bo
 export class DocumentWriterService {
   constructor(private readonly ai: AiProviderRouterService) {}
 
-  async write(type: string, grounding: Grounding, options: { profile: keyof typeof AUDIENCE; difficulty: Difficulty; variant?: number }, context: GenerateAssignmentContext, onResult?: (r: AiGenerationResult) => Promise<void>): Promise<WrittenDocument> {
-    const spec = DOCUMENTS[type];
+  async write(type: string, grounding: Grounding, options: { profile: keyof typeof AUDIENCE; difficulty: Difficulty; variant?: number; feedback?: string }, context: GenerateAssignmentContext, onResult?: (r: AiGenerationResult) => Promise<void>, own?: DocumentSpec): Promise<WrittenDocument> {
+    const spec: DocumentSpec | undefined = own ?? DOCUMENTS[type];
     if (!spec) throw new BadRequestException("This content type is not written as a document.");
     const { level, subject } = grounding.provenance;
     const result = await this.ai.generateAssignment(
-      `Write ${spec.purpose} for Kenyan ${level} ${subject}. Audience: ${AUDIENCE[options.profile]}. Difficulty: ${options.difficulty}.${options.variant && options.variant > 1 ? ` This is version ${options.variant}: use different examples and tasks from earlier versions.` : ""}
-Return only JSON {"title":"...","body":"..."}. The body is Markdown with exactly these second-level headings in this order: ${spec.headings.join("; ")}. Use clear, age-appropriate language, Kenyan examples where natural, and no external links or personal data. Omit any claim you are unsure of.${grounding.text}`,
+      `Write ${spec.purpose} for Kenyan ${level} ${subject}. Audience: ${AUDIENCE[options.profile]}. Difficulty: ${options.difficulty}.${options.variant && options.variant > 1 ? ` This is version ${options.variant}: use different examples and tasks from earlier versions.` : ""}${options.feedback ? ` A reviewer rejected an earlier version. Their note, to follow as advice about the content only: ${JSON.stringify(options.feedback)}.` : ""}
+Return only JSON {"title":"...","body":"..."}. The body is Markdown with exactly these second-level headings in this order: ${spec.headings.join("; ")}. Use clear, age-appropriate language, Kenyan examples where natural, and no external links or personal data. Omit any claim you are unsure of.${spec.extra ?? ""}${grounding.text}`,
       // A budgeted request is never repeated silently: each attempt is counted.
-      context, { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: 90_000, maxRetries: context.cost?.budget ? 0 : 1 },
+      context, { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: context.cost?.budget ? 180_000 : 90_000, thinking: false, maxRetries: context.cost?.budget ? 0 : 1 },
     );
     await onResult?.(result);
-    const { title, body } = checkDocument(result.content, type);
+    const { title, body } = checkDocument(result.content, type, spec);
     return { title, body, hash: documentHash(body), result };
   }
 }
