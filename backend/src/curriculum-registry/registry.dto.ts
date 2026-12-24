@@ -86,11 +86,13 @@ export class ReadinessDto extends ContextQueryDto {
 }
 
 /** One decision for the complete outcomes of a subject, or of one strand in it. */
-export class SubjectDecisionDto {
+export class SubjectScopeDto {
   @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
   @IsString() @IsNotEmpty() @MaxLength(300) course!: string;
   @IsIn(["APPROVE", "WITHDRAW"]) action!: "APPROVE" | "WITHDRAW";
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) strand?: string;
+}
+export class SubjectDecisionDto extends SubjectScopeDto {
   /** How many outcomes the reviewer was shown. A different number means the list changed. */
   @IsInt() @Min(1) @Max(2000) expected!: number;
   @IsString() @MinLength(5) @MaxLength(2000) reason!: string;

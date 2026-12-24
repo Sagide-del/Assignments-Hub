@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import {
   AiArtifactType,
@@ -22,6 +23,7 @@ import { GenerateTopicAssignmentDto } from "./dto/generate-topic-assignment.dto"
 import { ListAiGenerationsDto } from "./dto/list-ai-generations.dto";
 import { AiExtractionService } from "./ai-extraction.service";
 import { AiFeatureConfigService } from "./ai-feature-config.service";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { AiQuotaService } from "./ai-quota.service";
 import {
   AI_ASSIGNMENT_PROMPT_VERSION,
@@ -62,6 +64,7 @@ export class AiTopicAssignmentService {
     private readonly extractionService: AiExtractionService,
     private readonly providerRouter: AiProviderRouterService,
     private readonly audit: AuditService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   async createJob(
@@ -180,7 +183,11 @@ export class AiTopicAssignmentService {
       if (!topic)
         throw new NotFoundException("The source topic no longer exists");
       const subtopics = this.selectSubtopics(topic, parameters.subtopicIds);
-      const prompt = this.buildGenerationPrompt(topic, subtopics, parameters);
+      const grounding = await this.curriculum?.find({
+        grade: parameters.grade, subject: parameters.subject, topic: subtopics.length === 1 ? subtopics[0].name : topic.name,
+        resourceType: "ASSIGNMENTS", profile: "TS",
+      });
+      const prompt = this.buildGenerationPrompt(topic, subtopics, parameters) + (grounding?.text ?? "");
       const result = await this.providerRouter.generateAssignment(prompt, {
         schoolId: job.schoolId,
         userId: job.requestedById,
@@ -234,6 +241,7 @@ export class AiTopicAssignmentService {
           },
         }),
       ]);
+      await this.curriculum?.record("ai_artifact", [artifact.id], grounding, job.requestedById);
 
       void this.audit.record({
         action: "ai.assignment_job.succeeded",

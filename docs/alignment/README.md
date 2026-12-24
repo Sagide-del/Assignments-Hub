@@ -1,8 +1,8 @@
 # Curriculum alignment
 
-Phase 2A, branch `feature/master-curriculum-database`. Not merged and not deployed.
+Branch `feature/master-curriculum-database`. Not merged and not deployed.
 
-**The system can now align content with the curriculum, but it has no approved curriculum to align with.** Entering and approving outcomes is the next step.
+**142 grade-subject designs can now be imported with their outcomes and guidance. None is approved, so nothing uses them yet.** Reviewing them is the next step. See [data completeness](2-data-completeness.md) and [missing content](6-missing-content.md).
 
 The official Grade 10 Music and Dance design was compared with the Music Studio: 11 of 15 sub-strands are partly covered, 4 are not, and none is complete.
 

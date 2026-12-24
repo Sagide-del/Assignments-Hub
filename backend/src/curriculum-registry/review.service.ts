@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
 import { GUIDANCE_FIELDS } from "./alignment.policy";
 import { effectiveDetails } from "./eligibility.service";
-import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, SubjectDecisionDto } from "./registry.dto";
+import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, SubjectDecisionDto, SubjectScopeDto } from "./registry.dto";
 
 /** Metadata an administrator may correct. Source rows themselves never change. */
 export const CORRECTABLE: Record<ReviewEntity, readonly string[]> = {
@@ -137,15 +137,7 @@ export class CurriculumReviewService {
         if (!(await this.approved(tx, dto.fingerprint, "course_id", [dto.course])))
           throw new BadRequestException("Approve this subject first.");
       }
-      const found = await tx.$queryRaw<{ id: string }[]>`
-        SELECT c.id FROM curriculum_import_candidate c
-        JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
-        LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
-        WHERE c.fingerprint = ${dto.fingerprint} AND c.course = ${dto.course} AND coalesce(r.status::text, 'PENDING') = ${from}
-          AND (${dto.action} = 'WITHDRAW' OR (cardinality(n.problems) = 0
-            AND EXISTS (SELECT 1 FROM curriculum_review er WHERE er.fingerprint = c.fingerprint AND er.edition_id = c.edition AND er.status = 'APPROVED')
-            AND ${effectiveDetails("r")}->>'strand' <> '' AND ${effectiveDetails("r")}->>'subStrand' <> '' AND length(${effectiveDetails("r")}->>'outcome') >= 8))
-          AND (${dto.strand ?? null}::text IS NULL OR ${effectiveDetails("r")}->>'strand' = ${dto.strand ?? null})`;
+      const found = await this.together(tx, dto);
       if (found.length !== dto.expected)
         throw new ConflictException(`This now covers ${found.length} outcomes, not ${dto.expected}. Reload the list before deciding.`);
       const ids = found.map((f) => f.id), where = { fingerprint: dto.fingerprint, candidate_id: { in: ids }, status: from };
@@ -173,6 +165,28 @@ export class CurriculumReviewService {
     }, { timeout: 30_000 });
   }
 
+  /** How many outcomes one subject decision would cover, and how many wait in all. */
+  async subjectCount(q: SubjectScopeDto) {
+    const [ready, waiting] = await Promise.all([
+      this.together(this.db, q),
+      this.db.curriculumImportCandidate.count({ where: { fingerprint: q.fingerprint, course: q.course, OR: [{ review: null }, { review: { status: "PENDING" } }] } }),
+    ]);
+    return { ready: ready.length, waiting };
+  }
+
+  /** Outcomes of a subject that may be decided together: complete, without a reading problem, and from an approved source. */
+  private together(db: Tx | PrismaService, q: SubjectScopeDto): Promise<{ id: string }[]> {
+    return db.$queryRaw<{ id: string }[]>`
+      SELECT c.id FROM curriculum_import_candidate c
+      JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
+      LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
+      WHERE c.fingerprint = ${q.fingerprint} AND c.course = ${q.course} AND coalesce(r.status::text, 'PENDING') = ${q.action === "APPROVE" ? "PENDING" : "APPROVED"}
+        AND (${q.action} = 'WITHDRAW' OR (cardinality(n.problems) = 0
+          AND EXISTS (SELECT 1 FROM curriculum_review er WHERE er.fingerprint = c.fingerprint AND er.edition_id = c.edition AND er.status = 'APPROVED')
+          AND ${effectiveDetails("r")}->>'strand' <> '' AND ${effectiveDetails("r")}->>'subStrand' <> '' AND length(${effectiveDetails("r")}->>'outcome') >= 8))
+        AND (${q.strand ?? null}::text IS NULL OR ${effectiveDetails("r")}->>'strand' = ${q.strand ?? null})`;
+  }
+
   private async source(db: Tx | PrismaService, { type, fingerprint, id }: ReviewTargetDto): Promise<any> {
     const where = { fingerprint_id: { fingerprint, id } };
     const row =
@@ -192,8 +206,8 @@ export class CurriculumReviewService {
     for (const [field, value] of entries) {
       if (!CORRECTABLE[dto.type].includes(field))
         throw new BadRequestException(`"${field}" cannot be corrected on this record.`);
-      if (typeof value !== "string" || value.length > 4000)
-        throw new BadRequestException(`"${field}" must be text of at most 4000 characters.`);
+      if (typeof value !== "string" || value.length > 20000)
+        throw new BadRequestException(`"${field}" must be text of at most 20000 characters.`);
       const text = value.trim();
       if (text) next[field] = text;
       else delete next[field];

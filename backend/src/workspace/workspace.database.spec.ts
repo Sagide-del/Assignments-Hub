@@ -140,8 +140,8 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
   it("derives each profile and gives learners no teacher-only content types", async () => {
     const expected = { social: "LS", solo: "LI", teacher: "TS", platform: null, head: null } as const;
     for (const [who, profile] of Object.entries(expected)) expect((await ok("GET", "workspace/profile", users[who])).profile).toBe(profile);
-    expect((await ok("GET", "workspace/resource-types", users.social)).map((t: any) => t.code)).toEqual(["LEARNER_NOTES", "PRACTICE_QUESTIONS", "REVISION_LOOPS", "ASSIGNMENTS"]);
-    expect(await ok("GET", "workspace/resource-types", users.teacher)).toHaveLength(11);
+    expect((await ok("GET", "workspace/resource-types", users.social)).map((t: any) => t.code)).toEqual(["LEARNER_NOTES", "PRACTICE_QUESTIONS", "REVISION_LOOPS", "ASSIGNMENTS", "LABORATORY_ACTIVITY", "PRACTICAL_ACTIVITY"]);
+    expect(await ok("GET", "workspace/resource-types", users.teacher)).toHaveLength(13);
     await expect(db.curriculumResourceTypeProfile.create({ data: { type_code: "MARKING_GUIDES", teacher_only: true, profile: "LS" } })).rejects.toThrow(/learner_safe/);
     await expect(db.curriculumResourceTypeProfile.create({ data: { type_code: "MARKING_GUIDES", teacher_only: false, profile: "LS" } })).rejects.toThrow();
     await expect(db.curriculumResourceType.update({ where: { code: "LEARNER_NOTES" }, data: { generation_enabled: true } })).rejects.toThrow(/no_generation/);
@@ -309,8 +309,8 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
       expect((await get(`courses?fingerprint=${fp}&search=physics`)).total).toBe(0);
       expect((await get(`gaps?fingerprint=${fp}&kind=DOCUMENT_NOT_LISTED`)).total).toBe(1);
       const types = await get("resource-types");
-      expect(types).toHaveLength(43);
-      expect(types.filter((t: any) => t.status === "ACTIVE")).toHaveLength(22);
+      expect(types).toHaveLength(44);
+      expect(types.filter((t: any) => t.status === "ACTIVE")).toHaveLength(24);
       expect(types.some((t: any) => t.generation_enabled || (t.teacher_only && t.profiles.some((p: string) => p.startsWith("L"))))).toBe(false);
       await db.curriculumImportRun.create({ data: { ...f, counts: { level: 1 } } });
       expect((await get(`import-runs?fingerprint=${fp}`)).items[0].validation.result).toBe("UNKNOWN_PACKAGE");

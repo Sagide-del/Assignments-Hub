@@ -35,6 +35,15 @@ const fp = 'a'.repeat(64);
         if (path === '/mathematics/learners/9') { state.maths = route.request().postDataJSON(); value = {}; }
         if (name === 'gaps') value = list([{ fingerprint: fp, kind: 'COURSE_WITHOUT_SOURCE', id: 'c1', label: 'G10 Essential Mathematics' }]);
         if (name === 'issues') value = list([]);
+        if (name === 'designs') value = [{ level: 'G10', subject: 'Biology', title: 'Biology', version: 'July 2025', publication: 'UNCONFIRMED', origin: 'TRANSCRIPTION', url: 'https://example.test/b', imported: !!state.imported }];
+        if (name === 'designs/import') { state.imported = route.request().postDataJSON(); value = { imported: [{}], failed: [], remaining: 0 }; }
+        if (path === '/platform/curriculum-batches') { if (route.request().method() === 'POST') { state.batch = route.request().postDataJSON(); value = { queued: ['j1'], reused: 0, skipped: [] }; } else value = state.batch ? [{ id: 'j1', status: 'COMPLETED', input: state.batch, result: { count: 10 }, error: null, createdAt: '2026-12-24T00:00:00Z' }] : []; }
+        if (path === '/platform/curriculum-batches/preview') value = { enabled: true, jobs: [{ strand: 'S', subStrand: 'Cells', outcomes: ['a'] }], skipped: [{ strand: 'S', subStrand: 'Tissues', missing: ['learningExperiences'] }], resources: 10, ai_requests: 1 };
+        const doc = { id: 'd1', title: 'Cells lesson plan', body: 'Body text', level: 'G10', subject: 'Biology', strand: 'S', difficulty: 'MIXED', review_status: state.docStatus ?? 'DRAFT', updated_at: state.docStatus ? '2026-12-24T00:00:02.000Z' : '2026-12-24T00:00:01.000Z', type: { label: 'Lesson plans', profiles: [{ profile: 'TS' }] }, _count: { publications: 0 }, publications: state.published ? [{ id: 3, profile: 'TS', school_id: null, requires_subscription: true, publish_at: '2027-01-04T00:00:00Z', expires_at: null, cycle_weeks: 4, cycle_week: 2 }] : [], provenance: { curriculum_version: 'July 2025', outcomes: [{ id: 'a', strand: 'S', sub_strand: 'Cells' }], sources: [{ title: 'Biology design', url: 'https://example.test/b', pages: '6' }] } };
+        if (path === '/platform/library-documents') value = { ...list([doc]), pageSize: 25, publishing_enabled: true };
+        if (path === '/platform/library-documents/d1') value = doc;
+        if (path === '/platform/library-documents/d1/review') { state.docStatus = route.request().postDataJSON().decision; value = doc; }
+        if (path === '/platform/library-documents/d1/publications') { state.published = route.request().postDataJSON(); value = {}; }
         if (name === 'history') value = { events: state.events };
         if (name === 'review') {
           const body = route.request().postDataJSON();
@@ -88,6 +97,33 @@ const fp = 'a'.repeat(64);
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-links-${viewport.width}.png` });
       await button('Remove link to Pure Sciences lab').click();
       await page.getByText('No content is linked yet.').waitFor();
+      await button('Import designs').click();
+      await button('Import next designs (1 waiting)').click();
+      await page.getByText('1 imported, 0 left.').waitFor();
+      assert.deepEqual(state.imported, { level: 'G10' });
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-designs-${viewport.width}.png`, fullPage: true });
+      await button('Generate content').click();
+      await page.getByLabel('Subject').fill('Biology');
+      await button('Check this request').click();
+      await page.getByText('1 job(s), 10 resource(s), 1 AI request(s).').waitFor();
+      await page.getByText(/Skipped Tissues/).waitFor();
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-generate-${viewport.width}.png`, fullPage: true });
+      await button('Start generation').click();
+      await page.getByText('completed · 10 saved').waitFor();
+      assert.deepEqual(state.batch, { level: 'G10', subject: 'Biology', resourceType: 'PRACTICE_QUESTIONS', difficulty: 'MIXED', quantity: 10, profile: 'LS' });
+      await button('Generated documents').click();
+      await button('Open Cells lesson plan').click();
+      assert.equal(await button('Publish').count(), 0, 'a draft cannot be published');
+      await button('Approve').click();
+      await page.getByLabel('Repeat every (weeks, optional)').fill('4');
+      await page.getByLabel('Show in week (optional)').fill('2');
+      await page.getByLabel('Subscribers only').check();
+      await button('Publish').click();
+      await page.getByText(/week 2 of every 4/).waitFor();
+      assert.deepEqual(state.published, { profile: 'TS', requires_subscription: true, cycle_weeks: 4, cycle_week: 2 });
+      await page.getByText('Curriculum used (version July 2025)').click();
+      await page.getByText('Biology design, pages 6').waitFor();
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-document-${viewport.width}.png`, fullPage: true });
       await button('Import history').click();
       await page.getByText('courses: 279 instead of 280').waitFor();
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-imports-${viewport.width}.png` });

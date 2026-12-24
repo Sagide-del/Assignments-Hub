@@ -1,3 +1,4 @@
+import { CURRICULUM_RESOURCE, CurriculumBatchService } from "./curriculum-batch.service";
 import {
   enqueueGeneration,
   generationConcurrency,
@@ -46,6 +47,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
     private readonly retrieval: QuestionBankRetrievalService,
     private readonly ai: AiProviderRouterService,
     @Optional() private readonly collections?: CollectionService,
+    @Optional() private readonly curriculumBatch?: CurriculumBatchService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.work(), 4000);
@@ -631,6 +633,9 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
       ) {
         if (!this.collections) throw Error("Collection worker is unavailable.");
         result = await this.collections.process(job as any, actor);
+      } else if (job.kind === CURRICULUM_RESOURCE) {
+        if (!this.curriculumBatch) throw Error("Curriculum batch worker is unavailable.");
+        result = await this.curriculumBatch.process(job, actor);
       } else if (job.kind === "PUBLISH_CONTENT") {
         result = await this.bank.publishContent(input, actor, job.id);
       } else if (job.kind === "IMPORT") {

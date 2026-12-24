@@ -1,3 +1,5 @@
+import { DESIGN_SNAPSHOT } from "./design-import.service";
+
 /** Counts of the master package, confirmed independently against the original file. */
 export const VALIDATED_PACKAGE = {
   fingerprint: "6ec39270d34a3b9fb1fdda332a71a06ccaf628c3fe2d2bf529ba48e4881b09b8",
@@ -10,6 +12,8 @@ export const VALIDATED_PACKAGE = {
 
 /** Compares one import run with the validated package. A match says nothing about academic review. */
 export function validateRun(run: { fingerprint: string; package_sha256: string | null; counts: Record<string, number> }) {
+  // Designs arrive in steps, each checked against its own checksum, so there is no single package to compare.
+  if (run.fingerprint === DESIGN_SNAPSHOT) return { result: "DESIGNS" as const, differences: [] };
   if (run.fingerprint !== VALIDATED_PACKAGE.fingerprint) return { result: "UNKNOWN_PACKAGE" as const, differences: [] };
   const differences = Object.entries(VALIDATED_PACKAGE.counts)
     .filter(([name, count]) => run.counts?.[name] !== count)

@@ -18,7 +18,7 @@ import { DesignImportService } from "./design-import.service";
 import { validateRun } from "./import-baseline";
 import {
   AlignmentQueryDto, AssessLinkDto, ContextQueryDto, DesignImportDto, DesignUploadDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
-  ReviewDecisionDto, ReviewTargetDto, SubjectDecisionDto, SuggestionQueryDto,
+  ReviewDecisionDto, ReviewTargetDto, SubjectDecisionDto, SubjectScopeDto, SuggestionQueryDto,
 } from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
 
@@ -396,6 +396,12 @@ export class CurriculumRegistryController {
   }
 
   /** One decision for the complete outcomes of a subject or strand that the administrator has read. */
+  @Get("review/subject")
+  @Header("Cache-Control", "private, no-store")
+  subjectCount(@Query() q: SubjectScopeDto) {
+    return this.reviews.subjectCount(q);
+  }
+
   @Post("review/subject")
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")

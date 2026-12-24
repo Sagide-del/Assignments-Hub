@@ -25,6 +25,10 @@ Base path `/platform/curriculum`, under the global API prefix. Every route requi
 | `GET alignment/context`, `alignment/gaps`, `alignment/suggestions` | Approved context, uncovered outcomes, possible matches; need `audience`, `level`, `subject` |
 | `POST alignment/readiness` | Whether a resource could be grounded. Generates nothing |
 | `POST review` | Record a decision |
+| `GET`, `POST review/subject` | Count, or approve or withdraw together, the clearly read outcomes of a subject |
+| `GET designs` | Designs that can be imported |
+| `POST designs/import` | Import the next designs, unreviewed; `level`, `limit` |
+| `POST designs/upload` | Read a design supplied by an administrator (PDF or Markdown, 25 MB) |
 
 Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `edition`, `status`, `search`, `area`, `kind`.
 
@@ -56,6 +60,10 @@ No endpoint above is open to other roles, and nothing here starts AI generation 
 | `GET /trainee/profile`, `POST /trainee/transition` | Trainee | Own profile; become an independent teacher |
 | `GET /workspace/profile`, `GET /workspace/resource-types` | Signed in | Own profile and its content types |
 | `/workspace/personal-resources` | Teacher, trainee | Own private documents |
+| `GET /workspace/writing`, `POST /workspace/personal-resources/generate` | Teacher, trainee | Write a private document from the approved curriculum |
+| `GET /workspace/library`, `/workspace/library/:id` | Learner, teacher, trainee | Documents published to this account |
+| `GET`, `POST /platform/curriculum-batches`; `POST /platform/curriculum-batches/preview` | Platform admin | Batch jobs; check a request without AI |
+| `/platform/library-documents` | Platform admin | List, edit, review, publish and unpublish generated documents |
 | `GET`, `POST /student/mathematics` | Learner | Read the mathematics subject; independent learners can choose it |
 | `GET /mathematics/reconciliation` | School admin (own school), platform admin | Report; writes nothing |
 | `POST /mathematics/bulk` | Same | Record one subject for up to 200 learners |

@@ -12,6 +12,14 @@ export interface PersonalDocument {
   updated_at: string;
   type?: { label: string };
 }
+export interface PublishedDocument {
+  id: string;
+  title: string;
+  level: string;
+  subject: string;
+  strand: string | null;
+  type: { label: string };
+}
 export const workspaceApi = {
   types: () => api.get<ResourceType[]>("/workspace/resource-types").then((r) => r.data),
   documents: () => api.get<PersonalDocument[]>("/workspace/personal-resources").then((r) => r.data),
@@ -22,6 +30,11 @@ export const workspaceApi = {
       ? api.patch(`/workspace/personal-resources/${d.id}`, { title: d.title, body: d.body })
       : api.post("/workspace/personal-resources", d),
   remove: (id: string) => api.delete(`/workspace/personal-resources/${id}`),
+  writing: () => api.get<{ types: ResourceType[] }>("/workspace/writing").then((r) => r.data),
+  write: (d: { type_code: string; grade: string; subject: string; topic: string; difficulty: string }) =>
+    api.post<PersonalDocument & { body: string }>("/workspace/personal-resources/generate", d).then((r) => r.data),
+  library: () => api.get<PublishedDocument[]>("/workspace/library").then((r) => r.data),
+  published: (id: string) => api.get<PublishedDocument & { body: string }>(`/workspace/library/${id}`).then((r) => r.data),
   trainee: () =>
     api
       .get<{ name: string; institution: string | null; year_of_study: number | null }>("/trainee/profile")

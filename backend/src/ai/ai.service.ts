@@ -1,17 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { AiProviderRouterService } from './ai-provider-router.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { GenerateAssignmentDto } from './dto/generate-assignment.dto';
 
 @Injectable()
 export class AiService {
   constructor(
     private readonly aiProviderRouter: AiProviderRouterService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   async generateAssignment(dto: GenerateAssignmentDto, user: AuthenticatedUser) {
     const questionTypes = dto.questionTypes.join(', ');
 
+    const grounding = await this.curriculum?.find({
+      grade: dto.grade, subject: dto.subject, topic: dto.topic, strand: dto.strand, subStrand: dto.subStrand, resourceType: 'ASSIGNMENTS', profile: 'TS',
+    });
     const prompt = `
 Create a school assessment assignment.
 
@@ -76,7 +81,7 @@ Rules:
 - Assign reasonable marks.
 - Do not include explanations.
 - Do not include markdown.
-`;
+${grounding?.text ?? ''}`;
 
     const result = await this.aiProviderRouter.generateAssignment(prompt, {
       schoolId: user.schoolId,

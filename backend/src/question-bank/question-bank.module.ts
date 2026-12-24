@@ -1,5 +1,7 @@
 import { GitHubCurriculumService } from "./github-curriculum.service";
 import { GitHubCurriculumController } from "./github-curriculum.controller";
+import { DocumentWriterService } from "../curriculum-registry/document-writer.service";
+import { CurriculumBatchController, CurriculumBatchService } from "./curriculum-batch.service";
 import { CollectionService } from "./collection.service";
 import { CollectionController } from "./collection.controller";
 import { UploadsModule } from "../uploads/uploads.module";
@@ -26,6 +28,7 @@ import { DocumentOcrModule } from "../document-processing/document-ocr.module";
 @Module({
   imports: [UploadsModule, AiModule, AssignmentsModule, DocumentOcrModule],
   controllers: [
+    CurriculumBatchController,
     CollectionController,
     GitHubCurriculumController,
     ContentCapabilitiesController,
@@ -35,6 +38,8 @@ import { DocumentOcrModule } from "../document-processing/document-ocr.module";
     QuestionBankBrowseController,
   ],
   providers: [
+    CurriculumBatchService,
+    DocumentWriterService,
     CollectionService,
     GitHubCurriculumService,
     PracticeService,

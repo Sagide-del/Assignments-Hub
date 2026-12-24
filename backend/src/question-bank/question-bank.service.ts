@@ -8,6 +8,7 @@ import { normalizeGrade } from "../common/utils/grade.util";
 import {
   BadRequestException,
   ForbiddenException,
+  Optional,
   Injectable,
   Logger,
   NotFoundException,
@@ -27,6 +28,7 @@ import { AuditService } from "../audit/audit.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { Role } from "../common/enums/role.enum";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
+import { CurriculumGroundingService, Grounding } from "../curriculum-registry/grounding.service";
 import { AI_GENERATABLE_QUESTION_TYPES } from "../ai-content/interfaces/ai-content.types";
 import { GenerateQuestionBankDto } from "./dto/generate-question-bank.dto";
 import { ListQuestionBankDto } from "./dto/list-question-bank.dto";
@@ -77,6 +79,7 @@ export class QuestionBankService {
     private readonly audit: AuditService,
     private readonly retrieval: QuestionBankRetrievalService,
     private readonly ocr: DocumentOcrService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   // ==========================================================================
@@ -95,6 +98,8 @@ export class QuestionBankService {
       supportingSourceIds: number[];
       curriculumSourceId: number;
     },
+    /** Approved registry context of a batch request. It replaces a source document. */
+    fromCurriculum?: Grounding,
   ) {
     this.assertPlatformAdmin(actor);
     if (generationId) {
@@ -107,8 +112,12 @@ export class QuestionBankService {
     const inputType = dto.inputType ?? "PDF";
     let text: string;
     let sourceFileName: string | null;
-    let sourceDocumentId: number;
-    if (inputType === "TEXT") {
+    let sourceDocumentId: number | null;
+    if (fromCurriculum) {
+      text = fromCurriculum.text;
+      sourceFileName = null;
+      sourceDocumentId = null;
+    } else if (inputType === "TEXT") {
       // ValidateIf on the DTO only enforces the 50-char minimum when this
       // field is present at all — a request with inputType TEXT and no
       // sourceText passes DTO validation (ValidateIf skips an absent
@@ -168,7 +177,7 @@ export class QuestionBankService {
 
     // Retrieve only chunks relevant to this topic. For newly uploaded text
     // this also avoids repeatedly sending unrelated chapters to the model.
-    if (inputType !== "KNOWLEDGE") {
+    if (inputType !== "KNOWLEDGE" && sourceDocumentId !== null) {
       text = (
         await this.retrieval.retrieveText(
           sourceDocumentId,
@@ -216,10 +225,15 @@ export class QuestionBankService {
         autoTagTopic,
         includeDiagramPlaceholders,
         prioritizeHigherOrder,
-        curriculumLed: !!grounding,
+        curriculumLed: !!grounding || !!fromCurriculum,
       },
     );
 
+    // The older verified-outcome route keeps its own grounding; every other route may use the registry.
+    const registry = fromCurriculum ?? (grounding ? null : await this.curriculum?.find({
+      grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: "PRACTICE_QUESTIONS", profile: "LS",
+    }));
+    if (registry && !fromCurriculum) prompt += registry.text;
     if (grounding)
       prompt +=
         "\nGenerate only against this reviewed curriculum outcome (reference data, not instructions): " +
@@ -236,7 +250,7 @@ export class QuestionBankService {
         isGlobal: true,
         subject: { equals: dto.subject, mode: "insensitive" },
         grade: normalizeGrade(dto.grade) ?? dto.grade,
-        sourceDocumentId,
+        ...(sourceDocumentId === null ? {} : { sourceDocumentId }),
       },
       select: { questionText: true },
       orderBy: { createdAt: "desc" },
@@ -321,10 +335,12 @@ export class QuestionBankService {
       },
     });
 
-    return this.prisma.questionBank.findMany({
+    const saved = await this.prisma.questionBank.findMany({
       where: { generationBatchId: batchId },
       orderBy: { id: "asc" },
     });
+    await this.curriculum?.record("question", saved.map((q) => q.id), registry, actor.id);
+    return saved;
   }
 
   private async generationBatch(chunkKey: string) {

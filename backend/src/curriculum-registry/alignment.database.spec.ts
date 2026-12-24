@@ -88,7 +88,7 @@ suite("Curriculum alignment with PostgreSQL", () => {
     expect(context).toMatchObject({ level: "G10", subject, pathway: "Arts and Sports Science", track: "Performing Arts", version: "2025", otherVersions: [] });
     expect(context.outcomes).toHaveLength(1);
     expect(context.outcomes[0]).toMatchObject({ id: "rhythm", outcome: FIXTURE.outcome, source: { edition: "e", title: "TEST FIXTURE design", page: 12, guidancePages: "12-13" } });
-    expect(context.outcomes[0].missingGuidance).toEqual(["coreCompetencies", "values", "pertinentIssues", "suggestedResources", "lessonAllocation"]);
+    expect(context.outcomes[0].missingGuidance).toEqual(["keyContent", "coreCompetencies", "values", "pertinentIssues", "assessmentRubric", "suggestedResources", "lessonAllocation", "crossCurricular", "supportActivities"]);
     expect(await refused(alignment.context({ ...q, version: "2017" }))).toBe("VERSION_NOT_FOUND");
     const [row] = await db.$queryRaw<any[]>`SELECT * FROM (${COMPLETENESS}) c WHERE fingerprint = ${fp}`;
     expect(row).toMatchObject({ hints: 2, usable: 1, guided: 0, learningExperiences: 1, values: 0, context_complete: true, state: "PARTLY_COMPLETE" });

@@ -9,12 +9,13 @@ import { PersonalResourceDto, RegisterTraineeDto, TransitionDto, UpdatePersonalR
 import { PROFILE_LABELS, workspaceProfile } from "./workspace.policy";
 
 const MAX_PERSONAL_RESOURCES = 500;
+const OWN = { id: true, owner_id: true, type_code: true, title: true, body: true, created_at: true, updated_at: true } as const;
 
 @Injectable()
 export class WorkspaceService {
   constructor(private readonly db: PrismaService, private readonly auth: AuthService) {}
 
-  private async profile(actor: AuthenticatedUser) {
+  async profile(actor: AuthenticatedUser) {
     const school = await this.db.school.findUniqueOrThrow({ where: { id: actor.schoolId }, select: { code: true } });
     return workspaceProfile({ role: actor.role, isIndependentTeacher: actor.isIndependentTeacher, schoolCode: school.code });
   }
@@ -41,27 +42,30 @@ export class WorkspaceService {
 
   listPersonal(actor: AuthenticatedUser) {
     return this.db.personalResource.findMany({
-      where: { owner_id: actor.id },
+      where: { owner_id: actor.id, review_status: null },
       select: { id: true, type_code: true, title: true, created_at: true, updated_at: true, type: { select: { label: true } } },
       orderBy: { updated_at: "desc" },
     });
   }
   async getPersonal(id: string, actor: AuthenticatedUser) {
-    const row = await this.db.personalResource.findFirst({ where: { id, owner_id: actor.id } });
+    const row = await this.db.personalResource.findFirst({
+      where: { id, owner_id: actor.id, review_status: null },
+      select: OWN,
+    });
     if (!row) throw new NotFoundException("Document not found.");
     return row;
   }
   async createPersonal(dto: PersonalResourceDto, actor: AuthenticatedUser) {
     if (!(await this.resourceTypes(actor)).some((t) => t.code === dto.type_code))
       throw new BadRequestException("Choose a document type available in your workspace.");
-    if ((await this.db.personalResource.count({ where: { owner_id: actor.id } })) >= MAX_PERSONAL_RESOURCES)
+    if ((await this.db.personalResource.count({ where: { owner_id: actor.id, review_status: null } })) >= MAX_PERSONAL_RESOURCES)
       throw new BadRequestException("Your workspace is full. Delete documents you no longer need.");
-    return this.db.personalResource.create({ data: { owner_id: actor.id, type_code: dto.type_code, title: dto.title, body: dto.body } });
+    return this.db.personalResource.create({ data: { owner_id: actor.id, type_code: dto.type_code, title: dto.title, body: dto.body }, select: OWN });
   }
   /** Own documents stay editable after a change of account type, whatever their type. */
   async updatePersonal(id: string, dto: UpdatePersonalResourceDto, actor: AuthenticatedUser) {
     await this.getPersonal(id, actor);
-    return this.db.personalResource.update({ where: { id }, data: { title: dto.title, body: dto.body } });
+    return this.db.personalResource.update({ where: { id }, data: { title: dto.title, body: dto.body }, select: OWN });
   }
   async deletePersonal(id: string, actor: AuthenticatedUser) {
     await this.getPersonal(id, actor);

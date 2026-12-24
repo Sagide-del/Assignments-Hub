@@ -4,7 +4,7 @@ All runs used synthetic records in local databases. **No production data, and no
 
 | Check | Result |
 | --- | --- |
-| Backend tests | 870 passed, 0 failed, 0 skipped (122 suites) |
+| Backend tests | 893 passed, 0 failed (124 suites) |
 | Frontend tests | 214 passed, 0 failed (16 groups) |
 | Importer tests | 10 passed |
 | Browser suites | 27 passed, plus the trainee and mathematics journeys on a real API |
@@ -19,6 +19,7 @@ All runs used synthetic records in local databases. **No production data, and no
 | Comparison | Identical | Different |
 | --- | --- | --- |
 | `main` and this branch | 1,792 | 26 |
+| This branch before and after the generation work, switches off | 1,818 | 0 |
 | Phase 1B and this branch | 1,575 | 243 |
 | Empty registry and full unverified registry | 1,818 | 0 |
 | `main` code on the old and the new database | 1,818 | 0 |
@@ -37,6 +38,7 @@ All runs used synthetic records in local databases. **No production data, and no
 | Music Studio projects | `music-production.spec.ts`, `music-studio.spec.ts`, four music browser suites |
 | Assignments and grades | `assignments.spec.ts`, `report-book.database.spec.ts` |
 | Empty, unverified and approved registry; withdrawn outcomes | `alignment.database.spec.ts`, `registry.database.spec.ts` |
+| Design reading, import, subject approval, AI context, batches, review, publishing | `design.spec.ts`, `generation.database.spec.ts` |
 | Mathematics transition | `workspace.database.spec.ts`, `workspace-journeys.browser.cjs` |
 
 Spec files are under `backend/src/`.
@@ -48,5 +50,6 @@ Spec files are under `backend/src/`.
 
 ## Not tested
 
+- Real AI output. No paid call was made, so the quality of generated resources is unknown.
 - The real curriculum package and a copy of production.
 - Real payments, SMS and AI providers.

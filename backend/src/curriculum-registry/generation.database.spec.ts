@@ -1,0 +1,268 @@
+import { PrismaClient } from "@prisma/client";
+import { randomUUID } from "crypto";
+import { CmsService } from "../cms/cms.service";
+import { LessonService } from "../learning-coach/lesson.service";
+import { AiService } from "../ai/ai.service";
+import { CurriculumBatchService } from "../question-bank/curriculum-batch.service";
+import { QuestionBankService } from "../question-bank/question-bank.service";
+import { StudentScopeService } from "../student/student-scope.service";
+import { TeacherEditableService } from "../teacher/editable.service";
+import { SchemeOfWorkService, WEEK_FIELDS } from "../teacher/sow.service";
+import { isLive, LibraryDocumentService } from "../workspace/library.service";
+import { WorkspaceService } from "../workspace/workspace.service";
+import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
+import { DESIGN_SNAPSHOT, DesignImportService } from "./design-import.service";
+import { designFixture } from "./design.fixture";
+import { DocumentWriterService, DOCUMENTS } from "./document-writer.service";
+import { CurriculumEligibilityService } from "./eligibility.service";
+import { CurriculumGroundingService } from "./grounding.service";
+import { CurriculumReviewService } from "./review.service";
+
+/** A supplied Music and Dance design through the whole path. All text is an invented TEST FIXTURE and the AI is a fake. */
+const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
+const suite = DATABASE ? describe : describe.skip;
+jest.setTimeout(60000);
+
+suite("From curriculum design to published resource", () => {
+  const tag = randomUUID().slice(0, 8), subject = "Music and Dance", fingerprint = DESIGN_SNAPSHOT, course = "G10-music-and-dance";
+  const flags: Record<string, string> = {}, config = { get: (k: string) => flags[k] ?? "false" } as any;
+  const file = { buffer: Buffer.from(designFixture() + `\n\nTEST FIXTURE ${tag}\n`), originalname: "fixture.md" };
+  const upload = { level: "G10", subject, version: `fixture ${tag}`, publication: "UNCONFIRMED" as const, usageNote: "Invented fixture for a test database." };
+  const prompts: string[] = [];
+  let n = 0, db: PrismaClient, designs: DesignImportService, reviews: CurriculumReviewService, grounding: CurriculumGroundingService, batches: CurriculumBatchService, library: LibraryDocumentService;
+  let admin: any, learner: any, otherGrade: any, teacher: any, schoolId: number, otherSchool: number, edition: string;
+  let reply: (prompt: string) => unknown;
+  const ai = { generateAssignment: jest.fn(async (prompt: string) => { prompts.push(prompt); return { content: reply(prompt), model: "fake", usage: { totalTokens: 1 } }; }) } as any;
+  const audit = { record: jest.fn() } as any;
+  const questions = () => ({ questions: Array.from({ length: 15 }, () => ({ questionText: `Fixture question ${tag} ${++n}?`, questionType: "MULTIPLE_CHOICE", options: ["A1", "B2", "C3", "D4"], correctAnswer: "A1", explanation: "A1 is the fixture answer.", points: 1, bloomLevel: "APPLY" })) });
+  const written = (type: string) => ({ title: `Fixture ${type} ${++n}`, body: DOCUMENTS[type].headings.map((h) => `## ${h}\n\nFixture ${tag} ${n} ${"text ".repeat(20)}`).join("\n\n") });
+  const decide = async (type: "COURSE" | "EDITION" | "CANDIDATE", id: string, action: any, extra: object = {}) =>
+    reviews.decide({ type, id, action, fingerprint, expectedVersion: (await reviews.history({ type, id, fingerprint })).version, ...extra }, admin);
+  const request = { level: "G10", subject, resourceType: "LESSON_PLANS", difficulty: "MEDIUM" as const, quantity: 1, profile: "TS" as const };
+  const code = (p: Promise<unknown>) => p.then(() => "OK", (e) => (e instanceof CurriculumCoverageError ? e.code : e.message));
+  const run = async (id: string) => batches.process(await db.contentLibraryJob.findUniqueOrThrow({ where: { id } }), admin);
+
+  beforeAll(async () => {
+    const url = new URL(DATABASE!);
+    if (url.hostname !== "127.0.0.1" || !/^\/curriculum_\w*test$/.test(url.pathname)) throw Error("Use a disposable local curriculum_*test database");
+    db = new PrismaClient({ datasources: { db: { url: DATABASE! } } });
+    designs = new DesignImportService(db as any); reviews = new CurriculumReviewService(db as any);
+    grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)), config);
+    const bank = new QuestionBankService(db as any, ai, {} as any, audit, {} as any, {} as any, grounding), writer = new DocumentWriterService(ai);
+    batches = new CurriculumBatchService(db as any, grounding, bank, writer);
+    library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), new StudentScopeService(db as any),
+      { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit);
+    schoolId = (await db.school.create({ data: { name: "Generation", code: `GN${tag}` } })).id;
+    otherSchool = (await db.school.create({ data: { name: "Other", code: `GO${tag}` } })).id;
+    const user = (name: string, role: any, extra: object = {}) => db.user.create({ data: { name, role, schoolId, ...extra } });
+    admin = await user("Admin", "PLATFORM_ADMIN"); teacher = await user("Teacher", "TEACHER");
+    learner = await user("Learner", "STUDENT", { grade: "Grade 10", admissionNumber: `A${tag}`, elective_subjects: [subject] });
+    otherGrade = await user("Other", "STUDENT", { grade: "Grade 9", admissionNumber: `B${tag}` });
+    // Clears what an earlier run on this database left.
+    await db.personalResource.deleteMany({ where: { review_status: { not: null }, subject, body: { contains: "Fixture" } } });
+    const old = { fingerprint, status: "APPROVED" as const }, left = await db.curriculumReview.count({ where: { ...old, candidate: { course } } });
+    if (left) await reviews.decideSubject({ fingerprint, course, action: "WITHDRAW", expected: left, reason: "New fixture run" }, admin);
+    for (const r of await db.curriculumReview.findMany({ where: { ...old, OR: [{ course_id: course }, { edition: { ranges: { some: { course } } } }] } }))
+      await decide(r.entity_type as any, (r.course_id ?? r.edition_id)!, "WITHDRAW", { reason: "New fixture run" });
+  });
+  afterAll(async () => {
+    if (await db.curriculumReview.findFirst({ where: { fingerprint, course_id: course, status: "APPROVED" } })) await decide("COURSE", course, "WITHDRAW", { reason: "Test finished" });
+    await db?.$disconnect();
+  });
+
+  it("imports a supplied design once, unreviewed, and offers nothing to generation yet", async () => {
+    expect(await designs.importSupplied(file, upload)).toMatchObject({ subStrands: 2, outcomes: 4 });
+    await expect(designs.importSupplied(file, upload)).rejects.toThrow(/already imported/);
+    await expect(designs.importSupplied({ ...file, buffer: Buffer.from(`no tables ${tag}`) }, upload)).rejects.toThrow();
+    const ranges = await db.curriculumImportSourceRange.findMany({ where: { fingerprint, course } });
+    edition = (await db.curriculumImportEdition.findFirstOrThrow({ where: { fingerprint, id: { in: ranges.map((r) => r.edition) }, version: upload.version } })).id;
+    expect(await db.curriculumImportCandidate.count({ where: { fingerprint, edition } })).toBe(4);
+    expect(await code(grounding.require({ grade: 10, subject, resourceType: "LESSON_PLANS", profile: "TS" }))).not.toBe("OK");
+  });
+
+  it("approves a subject's outcomes together only after its source and subject", async () => {
+    const all = { fingerprint, course, action: "APPROVE" as const, expected: 4, reason: "Fixture checked against its source" };
+    await expect(reviews.decideSubject(all, admin)).rejects.toThrow(/source edition/);
+    await decide("EDITION", edition, "APPROVE", { reason: "Invented fixture", rightsConfirmed: true });
+    const before = await reviews.history({ type: "COURSE", id: course, fingerprint });
+    if (before.status !== "APPROVED") {
+      if (before.status !== "PENDING") await decide("COURSE", course, "REOPEN", { reason: "New fixture run" });
+      await expect(reviews.decideSubject(all, admin)).rejects.toThrow(/Approve this subject/);
+      await decide("COURSE", course, "APPROVE");
+    }
+    expect(await reviews.subjectCount({ fingerprint, course, action: "APPROVE" })).toMatchObject({ ready: 4 });
+    await expect(reviews.decideSubject({ ...all, expected: 3 }, admin)).rejects.toThrow(/covers 4/);
+    expect(await reviews.decideSubject(all, admin)).toMatchObject({ status: "APPROVED", outcomes: 4 });
+    const [one] = await db.curriculumImportCandidate.findMany({ where: { fingerprint, edition }, take: 1 });
+    expect((await reviews.history({ type: "CANDIDATE", id: one.id, fingerprint })).events).toHaveLength(1);
+  });
+
+  it("changes no prompt while switched off, and adds the matching sub-strand when on", async () => {
+    reply = () => ({ questions: [] });
+    const dto = { grade: "10", subject, topic: "Fixture Rhythm", numberOfQuestions: 1, questionTypes: ["MULTIPLE_CHOICE"] } as any;
+    const ask = async (service: AiService, d = dto) => { await service.generateAssignment(d, admin); return prompts[prompts.length - 1]; };
+    const plain = await ask(new AiService(ai)), wired = new AiService(ai, grounding);
+    expect(await ask(wired)).toBe(plain);
+    flags.CURRICULUM_CONTEXT_ENABLED = "true";
+    const guided = await ask(wired);
+    expect(guided.startsWith(plain)).toBe(true);
+    expect(guided).toMatch(/clap a four-beat fixture pattern/i);
+    expect(guided).not.toMatch(/fixture dance phrase/i);
+    // A topic or subject the registry does not cover works exactly as before.
+    for (const d of [{ ...dto, topic: "Trigonometry" }, { ...dto, subject: "Basket Weaving" }]) expect(await ask(wired, d)).toBe(await ask(new AiService(ai), d));
+  });
+
+  it("gives a scheme of work the subject outline and records where it came from", async () => {
+    await db.curriculumTaxonomy.deleteMany({ where: { subject, grade: 10, source: "TEST FIXTURE" } });
+    await db.curriculumTaxonomy.create({ data: { id: `fixture-${tag}`, subject, grade: 10, level: "Senior", pathway: "Fixture pathway", track: "Fixture track", source: "TEST FIXTURE", topics: ["Fixture Rhythm"] } as any });
+    const access = { teacher: async () => ({ ...teacher }), classes: async () => [{ id: 1, subject, stream: { grade: "Grade 10" } }] } as any;
+    const sow = new SchemeOfWorkService(db as any, ai, access, grounding);
+    reply = () => ({ weeks: Array.from({ length: 13 }, (_, w) => ({ week: w + 1, ...Object.fromEntries(WEEK_FIELDS.map((k) => [k, k === "sub_strand" ? "Fixture Rhythm" : "Fixture text"])) })) });
+    const scheme = await sow.generate(teacher.id, { subject, grade_level: 10, term: "Term 1", year: 2027 } as any);
+    expect(prompts[prompts.length - 1]).toMatch(/fixture dance phrase[\s\S]*<\/curriculum>$/i);
+    expect(await grounding.provenanceOf("scheme", scheme.id)).toMatchObject({ resource_type: "SCHEMES_OF_WORK", intended_profile: "TS" });
+    reply = () => ({ topic: "Fixture", outcomes: "Fixture", activities: "Fixture", assessment: "Fixture" });
+    const plan = await new TeacherEditableService(db as any, access, sow, ai, grounding).generatePlan(teacher.id, { scheme_id: scheme.id, week: 1 });
+    expect(prompts[prompts.length - 1]).toMatch(/clap a four-beat/i);
+    // The scheme and the lesson plan written from it name the same outcomes.
+    const from = async (kind: any, id: string) => (await grounding.provenanceOf(kind, id))!.outcomes.map((o) => o.id);
+    expect(await from("scheme", scheme.id)).toEqual(expect.arrayContaining(await from("lesson_plan", plan.id)));
+
+    reply = () => ({});
+    const ask = async (run: () => Promise<unknown>) => { await run().catch(() => undefined); return prompts[prompts.length - 1]; };
+    const topic = { grade: 10, subject, topic: "Fixture Rhythm" };
+    expect(await ask(() => new CmsService(db as any, ai, undefined, undefined, grounding).generateAiContent({ ...topic, batch_number: 1 } as any, admin))).toMatch(/clap a four-beat/i);
+    expect(await ask(() => (new LessonService(db as any, ai, audit, {} as any, {} as any, grounding) as any).generate(subject, topic.topic, 10, learner))).toMatch(/clap a four-beat/i);
+  });
+
+  it("records where a resource came from once, replacing an earlier version", async () => {
+    const g = await grounding.find({ grade: 10, subject, resourceType: "SCHEMES_OF_WORK", profile: "TS", detail: "OUTLINE" });
+    expect(g!.subStrands.length).toBeGreaterThanOrEqual(2);
+    expect(g!.text).not.toContain("Respect");
+    await grounding.record("scheme", [`fixture-${tag}`], g, teacher.id);
+    await grounding.record("scheme", [`fixture-${tag}`], g, teacher.id);
+    expect(await grounding.provenanceOf("scheme", `fixture-${tag}`)).toMatchObject({ level: "G10", resource_type: "SCHEMES_OF_WORK", publication_status: "UNPUBLISHED" });
+  });
+
+  it("plans a batch without AI and refuses to run it while switched off", async () => {
+    const calls = ai.generateAssignment.mock.calls.length;
+    const plan = await batches.preview(request);
+    expect(plan).toMatchObject({ enabled: false, skipped: [] });
+    expect(plan.jobs.length).toBe(plan.ai_requests);
+    await expect(batches.start(request, admin)).rejects.toThrow(/switched off/);
+    await expect(batches.preview({ ...request, resourceType: "LESSON_PLANS", profile: "LS" as any })).rejects.toMatchObject({ code: "RESOURCE_TYPE_NOT_AVAILABLE" });
+    await expect(batches.preview({ ...request, quantity: 11 })).rejects.toThrow(/at most 10/);
+    expect(ai.generateAssignment.mock.calls.length).toBe(calls);
+  });
+
+  let documentId: string;
+  it("writes drafts, skips a repeated request, continues after an interruption and drops duplicates", async () => {
+    flags.CURRICULUM_GENERATION_ENABLED = "true";
+    const q = { ...request, subStrand: "Fixture Rhythm", quantity: 2, outcomes: (await grounding.plan({ grade: 10, subject, subStrand: "Fixture Rhythm", resourceType: "LESSON_PLANS", profile: "TS" })).subStrands[0].outcomes };
+    const { queued } = await batches.start(q, admin);
+    expect(queued).toHaveLength(1);
+    expect(await batches.start(q, admin)).toMatchObject({ queued: [], reused: 1 });
+    let calls = 0;
+    reply = () => { if (++calls === 2) throw Error("Provider stopped"); return written("LESSON_PLANS"); };
+    await expect(run(queued[0])).rejects.toThrow(/Provider stopped/);
+    reply = () => written("LESSON_PLANS");
+    const done: any = await run(queued[0]);
+    expect(done).toMatchObject({ count: 2, duplicates: 0 });
+    documentId = done.documentIds[0];
+    const row = await library.adminGet(documentId);
+    expect(row).toMatchObject({ review_status: "DRAFT", level: "G10", type_code: "LESSON_PLANS", publications: [], provenance: { academic_review_status: "DRAFT", outcomes: [expect.anything(), expect.anything()] } });
+    // The same text again is not stored twice.
+    const again = await batches.start({ ...q, again: true, quantity: 1 }, admin);
+    reply = () => ({ title: "Same text", body: row.body.toUpperCase().replace(/^## (.+)$/gm, (_, h) => `## ${h}`) });
+    expect(await run(again.queued[0])).toMatchObject({ count: 0, duplicates: 1 });
+  });
+
+  it("stores questions in the existing question bank as unapproved rows", async () => {
+    reply = questions;
+    const { queued } = await batches.start({ ...request, resourceType: "PRACTICE_QUESTIONS", profile: "LS", strand: "Fixture Performing", subStrand: "Fixture Movement", quantity: 20, again: true }, admin);
+    const out: any = await run(queued[0]);
+    const rows = await db.questionBank.findMany({ where: { id: { in: out.questionIds } } });
+    expect(rows.length).toBe(out.count);
+    expect(rows.every((r) => r.status === "GENERATED" && r.grade === "Grade 10" && r.subject === subject && r.explanation)).toBe(true);
+    expect(await grounding.provenanceOf("question", rows[0].id)).toMatchObject({ resource_type: "PRACTICE_QUESTIONS" });
+    const calls = ai.generateAssignment.mock.calls.length;
+    expect(((await run(queued[0])) as any).questionIds).toEqual(out.questionIds);
+    expect(ai.generateAssignment.mock.calls.length).toBe(calls);
+  });
+
+  it("publishes only an approved, unchanged document to the chosen accounts", async () => {
+    const pub = { profile: "TS" as const, school_id: schoolId };
+    await expect(library.publish(documentId, pub, admin)).rejects.toThrow(/switched off/);
+    flags.CURRICULUM_PUBLISHING_ENABLED = "true";
+    await expect(library.publish(documentId, pub, admin)).rejects.toThrow(/Approve this document/);
+    const draft = await library.adminGet(documentId);
+    const approve = { decision: "APPROVED" as const, updated_at: draft.updated_at.toISOString() };
+    await library.review(documentId, approve, admin);
+    await expect(library.review(documentId, approve, admin)).rejects.toThrow(/changed/);
+    expect(await library.list(teacher)).toEqual([]);
+    await expect(library.publish(documentId, { profile: "LS" }, admin)).rejects.toThrow(/not for that audience/);
+    await expect(library.publish(documentId, { ...pub, cycle_weeks: 4 }, admin)).rejects.toThrow(/cycle/);
+    await library.publish(documentId, { ...pub, publish_at: new Date(Date.now() + 86_400_000).toISOString() }, admin);
+    expect(await library.list(teacher)).toEqual([]);
+    const live = await library.publish(documentId, pub, admin);
+    expect((await library.list(teacher)).map((d) => d.id)).toEqual([documentId]);
+    expect((await library.get(documentId, teacher)).body).toContain(tag);
+    expect(await library.list({ ...teacher, schoolId: otherSchool })).toEqual([]);
+    expect(await library.list(learner)).toEqual([]);
+    await library.unpublish(documentId, live.id, admin);
+    expect(await library.list(teacher)).toEqual([]);
+    await library.publish(documentId, { ...pub, requires_subscription: true }, admin);
+    expect(await library.list(teacher)).toEqual([]);
+    await db.school.update({ where: { id: schoolId }, data: { subscriptionStatus: "ACTIVE" } });
+    expect(await library.list(teacher)).toHaveLength(1);
+    // Editing sends it back to review and takes it down.
+    const now = await library.adminGet(documentId);
+    await library.edit(documentId, { title: "Edited fixture", body: `${now.body}\n\nEdited.`, updated_at: now.updated_at.toISOString() }, admin);
+    expect(await library.adminGet(documentId)).toMatchObject({ review_status: "DRAFT", publications: [] });
+    expect(await library.list(teacher)).toEqual([]);
+  });
+
+  it("shows learners only their own grade and subjects", async () => {
+    reply = () => written("LEARNER_NOTES");
+    const { queued } = await batches.start({ ...request, resourceType: "LEARNER_NOTES", profile: "LS", subStrand: "Fixture Rhythm", again: true }, admin);
+    const id = ((await run(queued[0])) as any).documentIds[0], row = await library.adminGet(id);
+    await library.review(id, { decision: "APPROVED", updated_at: row.updated_at.toISOString() }, admin);
+    await library.publish(id, { profile: "LS" }, admin);
+    expect(await library.list(otherGrade)).toEqual([]);
+    expect((await library.list(learner)).map((d) => d.id)).toContain(id);
+    await db.user.update({ where: { id: learner.id }, data: { elective_subjects: ["Biology"] } });
+    expect(await library.list(learner)).toEqual([]);
+    await db.user.update({ where: { id: learner.id }, data: { elective_subjects: [subject] } });
+    flags.CURRICULUM_PUBLISHING_ENABLED = "false";
+    expect(await library.list(learner)).toEqual([]);
+    flags.CURRICULUM_PUBLISHING_ENABLED = "true";
+  });
+
+  it("lets a teacher write a private document only for what they teach", async () => {
+    reply = () => written("LESSON_PLANS");
+    const dto = { type_code: "LESSON_PLANS", grade: "Grade 10", subject, topic: "Fixture Rhythm" };
+    const row = await library.generateOwn(dto, teacher);
+    expect(await grounding.provenanceOf("document", row.id)).toMatchObject({ intended_profile: "TS" });
+    await expect(library.adminGet(row.id)).rejects.toThrow(/not found/i);
+    await expect(library.generateOwn({ ...dto, grade: "Grade 9" }, teacher)).rejects.toThrow(/you teach/);
+    await expect(library.generateOwn(dto, learner)).rejects.toThrow(/Teacher or trainee/);
+    flags.CURRICULUM_GENERATION_ENABLED = "false";
+    await expect(library.generateOwn(dto, teacher)).rejects.toThrow(/switched off/);
+    flags.CURRICULUM_GENERATION_ENABLED = "true";
+  });
+
+  it("stops using outcomes whose approval is withdrawn", async () => {
+    const draft = await library.adminGet(documentId);
+    const count = await db.curriculumReview.count({ where: { fingerprint, status: "APPROVED", candidate: { course } } });
+    await reviews.decideSubject({ fingerprint, course, action: "WITHDRAW", expected: count, reason: "Fixture withdrawn" }, admin);
+    expect(await code(library.review(documentId, { decision: "APPROVED", updated_at: draft.updated_at.toISOString() }, admin))).toBe("OUTCOME_NOT_AVAILABLE");
+    expect(await grounding.find({ grade: 10, subject, resourceType: "LESSON_PLANS", profile: "TS" })).toBeNull();
+  });
+
+  it("repeats a publishing cycle by week", () => {
+    const start = new Date("2027-01-04T00:00:00Z"), week = (w: number) => new Date(start.getTime() + w * 7 * 86_400_000 + 1000);
+    const p = { publish_at: start, expires_at: null, cycle_weeks: 4, cycle_week: 2 };
+    expect([0, 1, 2, 3, 4, 5].map((w) => isLive(p, week(w)))).toEqual([false, true, false, false, false, true]);
+    expect(isLive({ ...p, cycle_weeks: null, cycle_week: null, expires_at: week(1) }, week(2))).toBe(false);
+  });
+});

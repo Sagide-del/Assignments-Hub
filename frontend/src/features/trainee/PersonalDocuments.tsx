@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { workspaceApi } from "../../api/workspace.api";
 import { useAuthStore } from "../../store/auth.store";
+import { PublishedDocuments } from "./PublishedDocuments";
 import { PageHeader } from "../../components/ui/Saas";
 
 const button =
@@ -115,6 +116,7 @@ export function PersonalDocuments() {
           <button className={button} onClick={() => setDraft({ type_code: "", title: "", body: "" })}>
             New document
           </button>
+          <GuidedWriting onWritten={(d) => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); setDraft(d); }} />
           {documents.data?.length ? (
             <ul className="divide-y rounded-xl border bg-white">
               {documents.data.map((d) => (
@@ -139,8 +141,61 @@ export function PersonalDocuments() {
           ) : (
             <p className="text-sm text-slate-500">{documents.isLoading ? "Loading…" : "No documents yet."}</p>
           )}
+          <PublishedDocuments />
         </>
       )}
     </section>
+  );
+}
+
+/** Shown only when the platform has switched guided writing on. The result is a private draft to edit. */
+function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void }) {
+  const me = useAuthStore((s) => s.user);
+  const trainee = me?.role === "TEACHER_TRAINEE";
+  const [form, setForm] = useState({ type_code: "", grade: trainee ? "DTE" : "Grade 10", subject: "", topic: "", difficulty: "MIXED" });
+  const options = useQuery({ queryKey: ["workspace-writing", me?.id], queryFn: workspaceApi.writing });
+  const write = useMutation({
+    mutationFn: () => workspaceApi.write(form),
+    onSuccess: ({ id, type_code, title, body }) => onWritten({ id, type_code, title, body }),
+  });
+  if (!options.data?.types?.length) return null;
+  const grades = Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`);
+  return (
+    <form
+      aria-label="Write from the curriculum"
+      className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        write.mutate();
+      }}
+    >
+      <h2 className="font-semibold sm:col-span-2">Write from the curriculum</h2>
+      <label className="block text-sm">
+        Document type
+        <select className={input} required value={form.type_code} onChange={(e) => setForm({ ...form, type_code: e.target.value })}>
+          <option value="">Choose a type</option>
+          {options.data.types.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm">
+        Grade
+        <select className={input} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })}>
+          {trainee && <option value="DTE">Diploma course</option>}
+          {grades.map((g) => <option key={g}>{g}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm">
+        Subject
+        <input className={input} required maxLength={120} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+      </label>
+      <label className="block text-sm">
+        Sub-strand or topic
+        <input className={input} required maxLength={200} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} />
+      </label>
+      <button className={button} disabled={write.isPending}>{write.isPending ? "Writing…" : "Write a draft"}</button>
+      {write.error && (
+        <p role="alert" className="text-sm text-red-700 sm:col-span-2">{apiErrorMessage(write.error, "The draft could not be written.")}</p>
+      )}
+    </form>
   );
 }

@@ -32,6 +32,6 @@ import { PaywallGuard } from "./paywall.guard";
     PdfService,
     TeacherEditableService,
   ],
-  exports: [TeacherSubscriptionService, PaywallGuard],
+  exports: [TeacherSubscriptionService, PaywallGuard, TeacherProductivityAccess],
 })
 export class TeacherModule {}

@@ -20,7 +20,7 @@ describe("Curriculum registry isolation", () => {
 
   it("reaches learner features only through the optional link table, which no learner code reads", () => {
     const models = Prisma.dmmf.datamodel.models.filter((m) => /^Curriculum(Import|Review)/.test(m.name));
-    expect(models).toHaveLength(15);
+    expect(models).toHaveLength(16);
     const names = new Set([...models.map((m) => m.name), "CurriculumFeatureLink"]);
     for (const m of models)
       for (const f of m.fields.filter((x) => x.kind === "object")) expect(names).toContain(f.type);
@@ -36,12 +36,22 @@ describe("Curriculum registry isolation", () => {
     expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "workspace/workspace.service.ts"]);
   });
 
+  it("reaches generation only through the grounding service, from this list of pipelines", () => {
+    const users = files(root).map((f) => relative(root, f).split(sep).join("/"))
+      .filter((f) => !f.startsWith("curriculum-registry/") && readFileSync(join(root, f), "utf8").includes("curriculum-registry/grounding.service"));
+    // Extend this list on purpose (docs/alignment/8-ai-generation.md).
+    expect(users.sort()).toEqual([
+      "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "cms/cms.service.ts", "early-years/early-years.service.ts",
+      "learning-coach/lesson.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/question-bank.service.ts",
+      "teacher/editable.service.ts", "teacher/sow.service.ts", "workspace/library.service.ts",
+    ]);
+  });
+
   it("does not let alignment decide who can open anything", () => {
     const guarded = files(root).map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => !f.startsWith("curriculum-registry/"))
       .filter((f) => /alignment\.(service|policy)|curriculum-registry\/capabilities|CurriculumAlignment/.test(readFileSync(join(root, f), "utf8")));
-    // Pipelines will import the service one at a time (docs/alignment/8-ai-generation.md); extend this list on purpose.
-    expect(guarded).toEqual([]);
+expect(guarded).toEqual([]);
   });
 });
 

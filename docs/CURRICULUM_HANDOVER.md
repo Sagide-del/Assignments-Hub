@@ -1,6 +1,6 @@
 # Curriculum integration handover
 
-## Current state (2026-12-23)
+## Current state (2026-12-24)
 
 Branch: `feature/master-curriculum-database`. Production has not received this work. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.
 
@@ -25,7 +25,7 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 - Outcomes are eligible only while the outcome, its subject and its edition are all approved. Withdrawing an edition removes them at once.
 - Correcting an approved record returns it to "not approved".
 - `curriculum_review_event` rejects update, delete and truncate through database triggers. A database owner can still disable triggers.
-- No other module reads the registry; `isolation.spec.ts` fails if one starts to. The existing question-bank curriculum (`CurriculumScope`, `CurriculumOutcome`) is separate and unchanged.
+- Generation pipelines read approved records only through `CurriculumGroundingService`; `isolation.spec.ts` lists them and fails on any other use. The existing question-bank curriculum (`CurriculumScope`, `CurriculumOutcome`) is separate and unchanged.
 - Practice links are suggestions. No learner feature reads a registry table.
 
 ### Mathematics
@@ -45,13 +45,15 @@ Package inventory, staging migration `20261224010000_curriculum_source_staging`,
 
 ### Migrations
 
-All five are additive. The fifth adds columns to a table created by the fourth; no table from `main` changes:
+All seven are additive. No table from `main` changes:
 
 1. `20261224010000_curriculum_source_staging`: 12 staging tables.
 2. `20261224020000_curriculum_review`: 2 review tables.
 3. `20261224030000_teacher_trainee_role`: one new role value.
 4. `20261224040000_curriculum_completion`: 8 tables for import runs, content links, resource types, trainee profiles, personal documents and mathematics selections.
 5. `20261224050000_curriculum_alignment`: alignment columns on content links.
+6. `20261225010000_curriculum_design_content`: sub-strands with their guidance; version and source notes on editions.
+7. `20261225020000_curriculum_generated_resources`: provenance, review state on platform documents, publications and two document types.
 
 Rehearsed on synthetic data only; see `CURRICULUM_RELEASE_READINESS.md`.
 
@@ -59,7 +61,7 @@ Rehearsed on synthetic data only; see `CURRICULUM_RELEASE_READINESS.md`.
 
 ### Environment
 
-Node 22, PostgreSQL 16, Python 3.11 or later and `psql` for the importer. No new runtime environment variables.
+Node 22, PostgreSQL 16, Python 3.11 or later and `psql` for the importer. Three optional switches, all off by default: `CURRICULUM_CONTEXT_ENABLED`, `CURRICULUM_GENERATION_ENABLED`, `CURRICULUM_PUBLISHING_ENABLED`.
 
 ### Test results
 
@@ -81,7 +83,7 @@ See `CURRICULUM_RELEASE_READINESS.md`.
 
 ### Outstanding academic verification
 
-All outcomes are extracted cues and need a reviewer to write and approve the actual outcome. All editions need a rights decision. Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
+The cues from `Curriculum.zip` are not outcomes. The imported designs hold full outcomes and need a reviewer to compare and approve them. All editions need a rights decision. Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
 
 ---
 

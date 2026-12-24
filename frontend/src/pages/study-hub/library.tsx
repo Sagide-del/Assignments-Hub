@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { api, apiErrorMessage } from "../../api/axios";
 import { useAuthStore } from "../../store/auth.store";
+import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import { TheoryCheatsheet } from "../../features/student/TheoryCheatsheet";
 import { parseConceptMap } from "../../../../backend/src/cms/theory-cheatsheet";
 import { filterLibrary, LibraryModule, LibrarySubject } from "./library-model";
@@ -311,6 +312,7 @@ export default function StudentLibrary() {
               </section>
             ))
           )}
+          <PublishedDocuments />
         </>
       )}
     </div>

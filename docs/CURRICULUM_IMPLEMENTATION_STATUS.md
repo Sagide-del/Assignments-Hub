@@ -1,17 +1,20 @@
 # Curriculum implementation status
 
-Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`. Updated 2026-12-23. Release decision: `CURRICULUM_RELEASE_READINESS.md`.
+Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`. Updated 2026-12-24. Release decision: `CURRICULUM_RELEASE_READINESS.md`.
 
 | Area | Status | Notes |
 | --- | --- | --- |
 | Staging, importer, review and audit | Done | Every import run is now recorded and compared with the validated package |
 | Customer profiles (LS, LI, TS, TI, DT) | Done | Derived from the signed-in account; never sent by the browser |
 | Teacher trainee account | Done | Own workspace only. Can become an independent teacher and keeps its documents |
-| Resource types | Done | 22 in use, 21 planned. No generation |
+| Resource types | Done | 24 in use, 20 planned |
+| Structured curriculum designs | Importer done | 142 grade-subjects available; none reviewed. Many senior subjects have no open source (`alignment/6-missing-content.md`) |
+| Curriculum context in AI pipelines | Done, switched off | `alignment/8-ai-generation.md` |
+| Batch generation, document review, publishing | Done, switched off | Tested with a fake AI only |
 | Mathematics enrolment | Done | Schools record it, singly or in bulk; independent learners choose |
 | Admin dashboard | Done | Coverage, teacher education, gaps, resource types, mathematics, linked content, import history |
 | Links to existing learner content | Done | Optional, with a judged alignment; none created |
-| Alignment service | Done | See `alignment/README.md`. No pipeline uses it yet |
+| Alignment service | Done | See `alignment/README.md` |
 | Grade 10 Music and Dance pilot | **Test data only** | Needs approved outcomes |
 | Learner features | Preserved | See `LEARNER_COMPATIBILITY_MATRIX.md` |
 | Lint | Restored | Error-finding rules only |
@@ -23,4 +26,6 @@ Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`.
 - [ ] Ask schools to record senior mathematics. Confirm official policy (`MATHEMATICS_SELECTION.md`).
 - [ ] Review academic content and usage rights. Nothing has been approved.
 - [ ] Resolve Grade 9 Arabic (blocked) and Grade 9 CRE (no separate listing) with KICD.
-- [ ] Connect AI generation to `CurriculumAlignmentService` when generation is authorised.
+- [ ] Import the designs into production, then review and approve them.
+- [ ] Find permitted copies of the missing senior and diploma designs.
+- [ ] Authorise paid AI and check real output before switching generation on.

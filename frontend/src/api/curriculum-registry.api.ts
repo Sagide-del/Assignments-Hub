@@ -22,14 +22,22 @@ export interface RegistryEdition extends RegistryRecord {
   source_state: string;
   preview_url: string;
   listings: { label: string; url: string; category: string }[];
+  source_version?: string | null;
+  publication?: string | null;
+  usage_note?: string | null;
 }
 export interface RegistryCandidate extends RegistryRecord {
   level: string;
   subject: string;
   edition: string;
-  page_no: number;
+  page_no: number | null;
   action_hint: string;
   preview_url: string;
+  course: string;
+  extracted: null | {
+    number: string | null; strand: string; subStrand: string; outcome: string; guidance: Record<string, string>;
+    firstPage: number | null; lastPage: number | null; problems: string[];
+  };
 }
 export interface RegistryGap {
   fingerprint: string;
@@ -79,7 +87,7 @@ export interface ImportRun {
   fingerprint: string;
   counts: Record<string, number>;
   ran_at: string;
-  validation: { result: "MATCHES" | "DIFFERENT" | "UNKNOWN_PACKAGE"; differences: string[] };
+  validation: { result: "MATCHES" | "DIFFERENT" | "UNKNOWN_PACKAGE" | "DESIGNS"; differences: string[] };
 }
 export type LinkAlignment = "VERIFIED_ALIGNED" | "PARTIALLY_ALIGNED" | "ENRICHMENT" | "REQUIRES_REVIEW";
 export interface FeatureLink {
@@ -138,6 +146,78 @@ export interface RegistryPage<T> {
 export type RegistryFilters = Partial<
   Record<"fingerprint" | "level" | "subject" | "course" | "edition" | "status" | "search" | "area" | "kind", string>
 > & { page?: number };
+export interface CurriculumDesign {
+  level: string;
+  subject: string;
+  title: string;
+  version: string;
+  publication: string;
+  origin: string;
+  url: string;
+  imported: boolean;
+}
+export interface DesignImportResult {
+  imported: { level: string; subject: string; subStrands: number; outcomes: number }[];
+  failed: { level: string; subject: string; reason: string }[];
+  remaining: number;
+}
+export interface BatchRequest {
+  level: string;
+  subject: string;
+  strand?: string;
+  subStrand?: string;
+  resourceType: string;
+  difficulty: string;
+  quantity: number;
+  profile: string;
+  again?: boolean;
+}
+export interface BatchPlan {
+  enabled: boolean;
+  jobs: { strand: string; subStrand: string; outcomes: string[] }[];
+  skipped: { strand: string; subStrand: string; missing: string[] }[];
+  resources: number;
+  ai_requests: number;
+}
+export interface BatchJob {
+  id: string;
+  status: string;
+  input: BatchRequest;
+  result: { count?: number; duplicates?: number } | null;
+  error: string | null;
+  createdAt: string;
+}
+export type DocumentStatus = "DRAFT" | "APPROVED" | "REJECTED";
+export interface LibraryDocument {
+  id: string;
+  title: string;
+  level: string;
+  subject: string;
+  strand: string | null;
+  difficulty: string | null;
+  review_status: DocumentStatus;
+  updated_at: string;
+  type: { label: string };
+  _count: { publications: number };
+}
+export interface Publication {
+  id: number;
+  profile: string;
+  school_id: number | null;
+  requires_subscription: boolean;
+  publish_at: string;
+  expires_at: string | null;
+  cycle_weeks: number | null;
+  cycle_week: number | null;
+}
+export interface LibraryDocumentDetail extends Omit<LibraryDocument, "type"> {
+  body: string;
+  type: { label: string; profiles: { profile: string }[] };
+  publications: Publication[];
+  provenance: null | { curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
+}
+const send = <T>(method: "post" | "patch" | "delete", path: string, data?: unknown) =>
+  api.request<T>({ method, url: `/platform/${path}`, data }).then((r) => r.data);
 const get = <T>(path: string, params?: object) =>
   api.get<T>(`/platform/curriculum/${path}`, { params }).then((r) => r.data);
 export const registryApi = {
@@ -171,4 +251,25 @@ export const registryApi = {
     corrections?: Record<string, string>;
     rightsConfirmed?: boolean;
   }) => api.post<{ status: ReviewStatus; version: number }>("/platform/curriculum/review", body).then((r) => r.data),
+  subjectCount: (q: { fingerprint: string; course: string; action: "APPROVE" | "WITHDRAW" }) =>
+    get<{ ready: number; waiting: number }>("review/subject", q),
+  reviewSubject: (body: { fingerprint: string; course: string; action: "APPROVE" | "WITHDRAW"; expected: number; reason: string }) =>
+    send<{ outcomes: number }>("post", "curriculum/review/subject", body),
+  designs: () => get<CurriculumDesign[]>("designs"),
+  importDesigns: (body: { level?: string; limit?: number }) => send<DesignImportResult>("post", "curriculum/designs/import", body),
+  uploadDesign: (body: FormData) => send<{ subStrands: number; outcomes: number }>("post", "curriculum/designs/upload", body),
+  batches: () => api.get<BatchJob[]>("/platform/curriculum-batches").then((r) => r.data),
+  planBatch: (body: BatchRequest) => send<BatchPlan>("post", "curriculum-batches/preview", body),
+  startBatch: (body: BatchRequest) => send<{ queued: string[]; reused: number }>("post", "curriculum-batches", body),
+  documents: (params: { status?: string; page: number }) =>
+    api
+      .get<RegistryPage<LibraryDocument> & { publishing_enabled: boolean }>("/platform/library-documents", { params })
+      .then((r) => r.data),
+  document: (id: string) => api.get<LibraryDocumentDetail>(`/platform/library-documents/${id}`).then((r) => r.data),
+  editDocument: (id: string, body: { title: string; body: string; updated_at: string }) =>
+    send<LibraryDocumentDetail>("patch", `library-documents/${id}`, body),
+  reviewDocument: (id: string, body: { decision: "APPROVED" | "REJECTED"; updated_at: string; note?: string }) =>
+    send<LibraryDocumentDetail>("post", `library-documents/${id}/review`, body),
+  publishDocument: (id: string, body: object) => send("post", `library-documents/${id}/publications`, body),
+  unpublishDocument: (id: string, publication: number) => send("delete", `library-documents/${id}/publications/${publication}`),
 };

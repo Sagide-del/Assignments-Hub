@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -11,6 +12,7 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 
+import { CurriculumGroundingService, Grounding } from "../curriculum-registry/grounding.service";
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import { subjectKey, markSubjectKey, scopeSubjectKey, key } from "../student/student-scope.policy";
@@ -77,6 +79,7 @@ export class LessonService {
     private readonly audit: AuditService,
     private readonly scopes: StudentScopeService,
     private readonly recovery: RecoveryService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   async topics(actor: AuthenticatedUser, subject?: string) {
@@ -214,6 +217,7 @@ export class LessonService {
             {}) as Prisma.InputJsonValue,
         },
       });
+      await this.curriculum?.record("lesson", [lesson.id], generated.grounding, actor.id);
     }
     const progress = await this.prisma.studentLessonProgress.upsert({
       where: {
@@ -306,8 +310,11 @@ export class LessonService {
     topic: string,
     grade: number,
     actor: AuthenticatedUser,
-  ): Promise<LessonScript> {
-    const prompt = `Create a short Socratic lesson for a Kenyan CBC Grade ${grade} learner. Subject: ${subject}. Topic: ${topic}. Return JSON only with {script:[{step,type,text,voiceoverText,visualizationState?,questionOptions?,correctAnswer?}],visualizationType,visualizationData}. Include exactly one GREETING, one ILLUSTRATION or EXPLANATION, and one multiple-choice QUESTION with three options. Be factual, age-appropriate, self-contained, and do not include personal data.`;
+  ): Promise<LessonScript & { grounding?: Grounding | null }> {
+    const grounding = await this.curriculum?.find({
+      grade, subject, topic, resourceType: "LEARNER_NOTES", profile: actor.isIndependentTrial ? "LI" : "LS",
+    });
+    const prompt = `Create a short Socratic lesson for a Kenyan CBC Grade ${grade} learner. Subject: ${subject}. Topic: ${topic}. Return JSON only with {script:[{step,type,text,voiceoverText,visualizationState?,questionOptions?,correctAnswer?}],visualizationType,visualizationData}. Include exactly one GREETING, one ILLUSTRATION or EXPLANATION, and one multiple-choice QUESTION with three options. Be factual, age-appropriate, self-contained, and do not include personal data.${grounding?.text ?? ""}`;
     try {
       const result = await this.ai.generateAssignment(
         prompt,
@@ -315,7 +322,7 @@ export class LessonService {
         { maxOutputTokens: 1400, timeoutMs: 25000, maxRetries: 0 },
       );
       const parsed = this.parse(result.content);
-      if (parsed) return parsed;
+      if (parsed) return { ...parsed, grounding };
     } catch {
       // A lesson must remain available when the optional provider is offline.
     }

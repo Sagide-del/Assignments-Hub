@@ -386,6 +386,7 @@ model School {
   learningCoachReportCards  LearningCoachReportCard[]
   sbaEvidence               StudentSbaEvidence[]
   presenceSessions          UserPresenceSession[]
+  resourcePublications      PersonalResourcePublication[]
 
   @@map("schools")
 }
@@ -4146,18 +4147,67 @@ model TeacherTraineeProfile {
 
 /// Private working documents that stay with the person when their account type changes.
 model PersonalResource {
-  id         String                 @id @default(uuid())
-  owner_id   Int
-  type_code  String
-  title      String
-  body       String                 @db.Text
-  created_at DateTime               @default(now())
-  updated_at DateTime               @updatedAt
-  owner      User                   @relation(fields: [owner_id], references: [id], onDelete: Cascade)
-  type       CurriculumResourceType @relation(fields: [type_code], references: [code])
+  id                String                        @id @default(uuid())
+  owner_id          Int
+  type_code         String
+  title             String
+  body              String                        @db.Text
+  /// NULL: a person's own document. Otherwise a platform document: DRAFT, APPROVED or REJECTED.
+  review_status     String?
+  level             String?
+  subject           String?
+  strand            String?
+  difficulty        String?
+  content_hash      String?
+  generation_job_id String?
+  reviewed_by       Int?
+  reviewed_at       DateTime?
+  created_at        DateTime                      @default(now())
+  updated_at        DateTime                      @updatedAt
+  owner             User                          @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  type              CurriculumResourceType        @relation(fields: [type_code], references: [code])
+  publications      PersonalResourcePublication[]
 
   @@index([owner_id, updated_at])
+  @@index([review_status, level, subject])
   @@map("personal_resource")
+}
+
+/// Who may see an approved platform document, and when. cycle_week of cycle_weeks repeats it.
+model PersonalResourcePublication {
+  id                    Int              @id @default(autoincrement())
+  resource_id           String
+  profile               WorkspaceProfile
+  school_id             Int?
+  requires_subscription Boolean          @default(false)
+  publish_at            DateTime         @default(now())
+  expires_at            DateTime?
+  cycle_weeks           Int?
+  cycle_week            Int?
+  created_by            Int
+  created_at            DateTime         @default(now())
+  resource              PersonalResource @relation(fields: [resource_id], references: [id], onDelete: Cascade)
+  school                School?          @relation(fields: [school_id], references: [id], onDelete: Cascade)
+
+  @@index([resource_id])
+  @@index([profile, publish_at])
+  @@map("personal_resource_publication")
+}
+
+/// The approved curriculum records a generated resource was written from. It decides no access.
+model CurriculumResourceProvenance {
+  id          Int      @id @default(autoincrement())
+  kind        String
+  resource_id String
+  level       String
+  subject     String
+  provenance  Json
+  created_by  Int?
+  created_at  DateTime @default(now())
+
+  @@unique([kind, resource_id])
+  @@index([level, subject])
+  @@map("curriculum_resource_provenance")
 }
 
 enum SeniorMathematics {

@@ -61,7 +61,7 @@ export function resolveVersion(labels: (string | null)[], requested?: string): {
 
 /** Guidance a content type cannot honestly be written without. Everything else missing is only a warning. */
 const NEEDS: Record<string, readonly GuidanceField[]> = {
-  SCHEMES_OF_WORK: ["learningExperiences", "inquiryQuestions", "assessmentGuidance"],
+  SCHEMES_OF_WORK: ["learningExperiences", "inquiryQuestions"],
   LESSON_PLANS: ["learningExperiences", "inquiryQuestions"],
   SAMPLE_LESSON_PLANS: ["learningExperiences", "inquiryQuestions"],
   EXAMINATIONS: ["assessmentGuidance"],
@@ -69,7 +69,8 @@ const NEEDS: Record<string, readonly GuidanceField[]> = {
   ASSESSMENT_RUBRICS: ["assessmentGuidance"],
 };
 export function guidanceGaps(type: string, guidance: Guidance) {
-  const absent = GUIDANCE_FIELDS.filter((f) => !guidance[f]);
+  // Designs state how to assess either as methods or as a rubric.
+  const absent = GUIDANCE_FIELDS.filter((f) => !guidance[f] && !(f === "assessmentGuidance" && guidance.assessmentRubric));
   const required = NEEDS[type] ?? [];
   return { required: absent.filter((f) => required.includes(f)), advised: absent.filter((f) => !required.includes(f)) };
 }

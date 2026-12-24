@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
+import { BatchGeneration, DesignImport, GeneratedDocuments } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
 import {
   registryApi,
@@ -11,6 +12,7 @@ import {
   type ReviewAction,
   type ReviewEntity,
   type ReviewStatus,
+  type RegistryCandidate,
 } from "../../api/curriculum-registry.api";
 
 const button =
@@ -18,6 +20,7 @@ const button =
 const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
 const tabs = [
   ["coverage", "Coverage"],
+  ["designs", "Import designs"],
   ["education", "Teacher education"],
   ["completeness", "Completeness"],
   ["COURSE", "Subjects"],
@@ -29,6 +32,8 @@ const tabs = [
   ["links", "Linked content"],
   ["components", "Components"],
   ["imports", "Import history"],
+  ["generate", "Generate content"],
+  ["documents", "Generated documents"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 const statusText: Record<ReviewStatus, string> = {
@@ -56,7 +61,8 @@ const fields: Record<ReviewEntity, [string, string][]> = {
   CANDIDATE: [["strand", "Strand"], ["subStrand", "Sub-strand"], ["outcome", "Learning outcome"],
     ["learningExperiences", "Suggested learning experiences"], ["inquiryQuestions", "Key inquiry questions"],
     ["coreCompetencies", "Core competencies"], ["values", "Values"], ["pertinentIssues", "Pertinent and contemporary issues"],
-    ["assessmentGuidance", "Assessment guidance"], ["suggestedResources", "Suggested resources"],
+    ["assessmentGuidance", "Assessment guidance"], ["assessmentRubric", "Assessment rubric"], ["suggestedResources", "Suggested resources"], ["keyContent", "Key content"],
+    ["crossCurricular", "Links to other subjects"], ["supportActivities", "Suggested support activities"],
     ["lessonAllocation", "Lesson allocation"], ["guidancePages", "Source pages for the guidance above"], ["notes", "Notes"]],
 };
 const gapText: Record<string, string> = {
@@ -67,11 +73,15 @@ const gapText: Record<string, string> = {
   SHARED_DOCUMENT: "Several listings share one document",
   DOCUMENT_NOT_LISTED: "Document has no listing",
 };
+const publicationText: Record<string, string> = {
+  PUBLISHED: "published", DRAFT: "draft", SUPERSEDED: "older curriculum", UNCONFIRMED: "status not confirmed",
+};
 // Source links come from imported data, so only web addresses become links.
 const webUrl = (value: string) => (/^https?:\/\//i.test(value) ? value : undefined);
 
 interface Row {
   record: RegistryRecord;
+  extracted?: RegistryCandidate["extracted"];
   title: string;
   meta: string;
   source?: string;
@@ -127,6 +137,12 @@ export function CurriculumRegistry() {
         </Panel>
       ) : tab === "education" ? (
         <SubjectProgress area="teacher-education" />
+      ) : tab === "designs" ? (
+        <DesignImport />
+      ) : tab === "generate" ? (
+        <BatchGeneration />
+      ) : tab === "documents" ? (
+        <GeneratedDocuments />
       ) : tab === "types" ? (
         <ResourceTypes />
       ) : tab === "mathematics" ? (
@@ -274,7 +290,13 @@ function Records({
           rows: r.items.map((e) => ({
             record: e,
             title: e.details.title ?? e.title ?? e.listings[0]?.label ?? e.id,
-            meta: `${e.pages ? `${e.pages} pages` : "Page count unknown"} · source ${e.source_state}`,
+            meta: [
+              e.pages ? `${e.pages} pages` : "Page count unknown",
+              `source ${e.source_state}`,
+              e.source_version,
+              e.publication && (publicationText[e.publication] ?? e.publication),
+              e.usage_note,
+            ].filter(Boolean).join(" · "),
             source: webUrl(e.preview_url),
           })),
         };
@@ -284,8 +306,11 @@ function Records({
         ...r,
         rows: r.items.map((c) => ({
           record: c,
-          title: c.details.outcome ?? `Extracted cue: ${c.action_hint}`,
-          meta: `${c.level} · ${c.subject} · page ${c.page_no}`,
+          title: c.details.outcome ?? c.extracted?.outcome ?? `Extracted cue: ${c.action_hint}`,
+          meta: [c.level, c.subject, c.details.subStrand ?? c.extracted?.subStrand, c.page_no && `page ${c.page_no}`, c.extracted?.problems.length && "needs checking"]
+            .filter(Boolean)
+            .join(" · "),
+          extracted: c.extracted,
           source: webUrl(c.preview_url),
         })),
       };
@@ -469,6 +494,7 @@ function ResourceTypes() {
 const runText = {
   MATCHES: "Matches the validated package",
   DIFFERENT: "Differs from the validated package",
+  DESIGNS: "Curriculum designs, each checked when read",
   UNKNOWN_PACKAGE: "Not the validated package",
 };
 function Imports() {
@@ -699,6 +725,34 @@ function AddLink({ record }: { record: RegistryRecord }) {
   );
 }
 
+/** One decision for a subject's outcomes that were read without a problem. The rest are reviewed one by one. */
+function ApproveSubject({ record }: { record: RegistryRecord }) {
+  const client = useQueryClient();
+  const [reason, setReason] = useState("");
+  const scope = { fingerprint: record.fingerprint, course: record.id, action: "APPROVE" as const };
+  const count = useQuery({ queryKey: ["curriculum-registry", "subject-count", scope], queryFn: () => registryApi.subjectCount(scope) });
+  const approve = useMutation({
+    mutationFn: () => registryApi.reviewSubject({ ...scope, expected: count.data!.ready, reason: reason.trim() }),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["curriculum-registry"] }),
+  });
+  const ready = count.data?.ready ?? 0;
+  return (
+    <form className="space-y-2 rounded-lg border p-3" onSubmit={(e) => { e.preventDefault(); approve.mutate(); }}>
+      <h3 className="text-sm font-semibold">Outcomes in this subject</h3>
+      <p className="text-sm text-slate-600">
+        {count.isLoading ? "Counting…" : `${ready} of ${count.data?.waiting ?? 0} waiting outcomes can be approved together. The others need an approved source or an individual check.`}
+      </p>
+      <label className="block text-sm">
+        How you checked them
+        <textarea className={input} rows={2} minLength={5} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      <button className={button} disabled={!ready || reason.trim().length < 5 || approve.isPending}>Approve {ready} outcomes</button>
+      {approve.data && <p role="status" className="text-sm">{approve.data.outcomes} outcomes approved.</p>}
+      {(approve.error ?? count.error) && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(approve.error ?? count.error, "Could not approve these outcomes.")}</p>}
+    </form>
+  );
+}
+
 function Gaps() {
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState("");
@@ -764,7 +818,17 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
   }, []);
   const { record } = row;
   const client = useQueryClient();
-  const [details, setDetails] = useState<Record<string, string>>(record.details);
+  // What the document says, with any corrections on top. Only real changes are saved as corrections.
+  const shown: Record<string, string> = {
+    ...(row.extracted && {
+      strand: row.extracted.strand,
+      subStrand: row.extracted.subStrand,
+      outcome: row.extracted.outcome,
+      ...row.extracted.guidance,
+    }),
+    ...record.details,
+  };
+  const [details, setDetails] = useState<Record<string, string>>(shown);
   const [reason, setReason] = useState("");
   const [rights, setRights] = useState(false);
   const history = useQuery({
@@ -774,7 +838,7 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
   const changed = Object.fromEntries(
     fields[type]
       .map(([k]) => [k, details[k] ?? ""] as const)
-      .filter(([k, v]) => v.trim() !== (record.details[k] ?? "")),
+      .filter(([k, v]) => v.trim() !== (shown[k] ?? "").trim()),
   );
   const dirty = Object.keys(changed).length > 0;
   const decide = useMutation({
@@ -825,13 +889,16 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
             Open source document
           </a>
         )}
+        {row.extracted?.problems.map((p) => (
+          <p key={p} role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">Check against the source: {p}</p>
+        ))}
         {fields[type].map(([k, label]) => (
           <label key={k} className="block text-sm">
             {label}
             <textarea
               className={input}
-              rows={k === "outcome" ? 3 : 1}
-              maxLength={4000}
+              rows={k === "outcome" || (details[k]?.length ?? 0) > 120 ? 4 : 1}
+              maxLength={20000}
               disabled={!editable}
               value={details[k] ?? ""}
               onChange={(e) => setDetails({ ...details, [k]: e.target.value })}
@@ -873,6 +940,7 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
             {apiErrorMessage(decide.error, "Could not save this decision.")}
           </p>
         )}
+        {type === "COURSE" && record.status === "APPROVED" && <ApproveSubject record={record} />}
         {type === "CANDIDATE" && record.status === "APPROVED" && <AddLink record={record} />}
         <h3 className="font-semibold">Review history</h3>
         {history.error ? (

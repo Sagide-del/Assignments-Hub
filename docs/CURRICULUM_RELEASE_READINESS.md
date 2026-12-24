@@ -19,7 +19,7 @@ These do not block release, because nothing unapproved reaches learners:
 
 | Check | Result |
 | --- | --- |
-| Backend | 122 suites, 870 tests: all passed, none skipped |
+| Backend | 124 suites, 893 tests: all passed. AI is faked |
 | Importer and inventory (Python) | 10 passed, synthetic package |
 | Frontend | 16 of 16 groups, 214 tests passed |
 | Browser suites | 27 passed, plus the trainee and mathematics journeys |
@@ -41,14 +41,14 @@ Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 
 | Step | Result |
 | --- | --- |
 | Back up and restore | 132 tables and 2,193 rows identical |
-| Apply this release's five migrations | Every existing record unchanged |
-| Prisma alignment | 22 new tables match. Older differences remain and predate this work |
+| Apply this release's seven migrations | Every existing record unchanged |
+| Prisma alignment | 25 new tables match. Older differences remain and predate this work |
 | Kept | 21 users, 3 schools, subscriptions, payments and learning records |
 | Import twice | Second run added nothing; both runs recorded |
 | Review decision | Survived the second import. Nothing approved |
 | Mathematics report | Read 12 seniors and wrote nothing |
 | Roll back by restoring | Original database returned exactly |
-| Old application on the new database | 1,818 of 1,818 learner checks unchanged |
+| Old application on the new database | 1,818 of 1,818 learner checks unchanged. Run before the last two migrations, which do not touch a table that `main` uses |
 
 One of 16 payment tables (`independent_jenga_payments`) held no synthetic row.
 

@@ -1,6 +1,38 @@
 # 2. Curriculum data completeness
 
-**The master database is a source index. It does not yet hold usable curriculum content.** It knows which documents exist and where outcomes probably are. It holds no complete outcome, and none is approved.
+## Structured designs
+
+**142 grade-subject designs were imported into a test database: 2,975 sub-strands and 11,429 learning outcomes, all unreviewed.** Production has none until the import is run there.
+
+| Stage | Subjects | Sub-strands |
+| --- | --- | --- |
+| Senior school | 17 | 335 |
+| Junior school | 48 | 981 |
+| Upper primary | 45 | 1,001 |
+| Lower primary | 18 | 424 |
+| Pre-primary | 14 | 234 |
+| Diploma in Teacher Education | 0 | 0 |
+
+- 11,258 outcomes were read without a problem. 36 sub-strands are flagged because their text is cut off or unclear; they need an individual check.
+- Each sub-strand keeps its own learning experiences, inquiry questions, competencies, values, issues, rubric, source document and pages. Empty fields were not in the source.
+- Rubrics are missing from most language designs. Assessment methods, resources and lesson counts appear only where a design has them.
+- 125 of the 142 subjects have the assessment information that examination papers need. All 142 support lesson plans and questions.
+
+**Sources.** Most text comes from a volunteer's public transcription of the KICD designs. KICD holds the rights to it. Grades 1–3 English and the pre-primary designs come from PDFs on KICD's own website. The pre-primary volumes are from 2017 and marked as older curriculum. The repository holds only links and checksums, not the text.
+
+As a check, all 192 outcomes for Grade 1 English in the transcription matched KICD's PDF; the PDF has 13 more. The other subjects have not been compared.
+
+To import: Curriculum registry, Import designs. Or from `backend`, after a build:
+
+```bash
+DATABASE_URL=... node scripts/curriculum-designs.cjs --level=G10
+```
+
+Repeat it until nothing remains. Nothing is added twice.
+
+## The earlier source index
+
+This section describes `Curriculum.zip`, which is a source index. It knows which documents exist and where outcomes probably are. It holds no complete outcome, and none is approved.
 
 Counts are from the package's own validation record (`CURRICULUM_IMPORT.md`). `Curriculum.zip` is not available in this workspace, so the real rows were not reopened. The report was tested on synthetic data of the same size.
 
