@@ -103,7 +103,7 @@ suite("Customer profiles, mathematics selection and curriculum mappings", () => 
           const body = method === "GET" ? undefined : {};
           const r = await call(method, target, account, body);
           checked++;
-          if (r.status === 403) return;
+          if (r.status === 403 || target === "academic/outline") return; // approved curriculum, which a trainee writes from
           const anonymous = await call(method, target, null, body);
           if (r.status === 429 || [401, 429].includes(anonymous.status)) open.push(`${method} ${path} ${r.status}`);
         }));

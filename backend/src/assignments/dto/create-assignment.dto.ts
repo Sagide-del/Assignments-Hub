@@ -22,7 +22,7 @@ import { CreateQuestionDto } from './create-question.dto';
 import { RubricCriterionDto } from './rubric-criterion.dto';
 import { AttachmentRefDto } from './attachment-ref.dto';
 
-export const ASSIGNMENT_PURPOSES = ['HOMEWORK', 'TOPICAL', 'PRACTICAL', 'HOLIDAY', 'REVISION', 'REMEDIAL'] as const;
+export const ASSIGNMENT_PURPOSES = ['HOMEWORK', 'TOPICAL', 'PRACTICAL', 'HOLIDAY', 'REVISION', 'REMEDIAL', 'EXTENSION'] as const;
 
 export class CreateAssignmentDto {
   @IsString()

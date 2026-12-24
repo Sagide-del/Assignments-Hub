@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
 import { SubjectBrief } from "./ContentQuality";
+import { SubjectPlacements } from "./SubjectPlacements";
 import { AiSpending, BatchGeneration, CurriculumStatus, DesignImport, GeneratedDocuments, PublishingSchedule } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
 import {
@@ -27,6 +28,7 @@ const tabs = [
   ["education", "Teacher education"],
   ["completeness", "Completeness"],
   ["COURSE", "Subjects"],
+  ["placements", "Subject tracks"],
   ["EDITION", "Source documents"],
   ["CANDIDATE", "Outcome candidates"],
   ["together", "Review together"],
@@ -37,7 +39,7 @@ const tabs = [
   ["components", "Components"],
   ["imports", "Import history"],
   ["generate", "Generate content"],
-  ["documents", "Generated documents"],
+  ["documents", "Content repository"],
   ["schedule", "Publishing schedule"],
   ["spending", "AI spending"],
   ["status", "Curriculum status"],
@@ -169,6 +171,8 @@ export function CurriculumRegistry() {
         <BatchGeneration />
       ) : tab === "documents" ? (
         <GeneratedDocuments />
+      ) : tab === "placements" ? (
+        <SubjectPlacements />
       ) : tab === "status" ? (
         <CurriculumStatus />
       ) : tab === "spending" ? (

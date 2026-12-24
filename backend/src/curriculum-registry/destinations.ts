@@ -82,8 +82,9 @@ export function destination(q: { component?: string; lab?: string; tool?: string
   }
   const grade = Number(/^G(\d+)$/.exec(level)?.[1]);
   const open = LABS.filter((l) => grade >= l.grades[0] && grade <= l.grades[1]);
-  // One lab for a grade needs no choice.
-  const place = q.lab ? LABS.find((l) => l.key === q.lab) : open.length === 1 ? open[0] : undefined;
+  // One lab for the grade, or only one that lists the subject, needs no choice.
+  const fits = open.length > 1 ? open.filter((l) => l.subjects.some((s) => subjectKey(s) === subjectKey(subject))) : open;
+  const place = q.lab ? LABS.find((l) => l.key === q.lab) : fits.length === 1 ? fits[0] : undefined;
   if (!place) return fail(q.lab ? "There is no such lab." : "Choose the lab this activity belongs to.");
   if (!open.includes(place)) fail(`${place.label} is not for this grade.`);
   if (!q.tool) return { component: component.key, lab: place.key, tool: null };

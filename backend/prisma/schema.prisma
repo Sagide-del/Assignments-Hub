@@ -4202,10 +4202,28 @@ model PersonalResource {
   publications      PersonalResourcePublication[]
   progress          PersonalResourceProgress[]
   assignments       AssignmentSetting[]
+  /// Set when its last publication was withdrawn; cleared when it is published again.
+  withdrawn_at      DateTime?
+  versions          PersonalResourceVersion[]
 
   @@index([owner_id, updated_at])
   @@index([review_status, level, subject])
   @@map("personal_resource")
+}
+
+/// What a repository document said before a change.
+model PersonalResourceVersion {
+  id            Int              @id @default(autoincrement())
+  resource_id   String
+  title         String
+  body          String           @db.Text
+  review_status String?
+  replaced_by   Int?
+  replaced_at   DateTime         @default(now())
+  resource      PersonalResource @relation(fields: [resource_id], references: [id], onDelete: Cascade)
+
+  @@index([resource_id])
+  @@map("personal_resource_version")
 }
 
 /// Who may see an approved platform document, and when. cycle_week of cycle_weeks repeats it.

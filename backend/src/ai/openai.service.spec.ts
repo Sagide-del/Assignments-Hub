@@ -1,6 +1,6 @@
 import { createServer, Server } from "http";
 import { AddressInfo } from "net";
-import { OpenaiService } from "./openai.service";
+import { OpenaiService, providerUrl } from "./openai.service";
 
 describe("DeepSeek request bounds and SDK backoff", () => {
   let server: Server;
@@ -73,4 +73,13 @@ describe("DeepSeek request bounds and SDK backoff", () => {
       expect(calls).toBe(1);
     },
   );
+});
+
+describe("providerUrl", () => {
+  const url = (value?: string, NODE_ENV = "staging") => providerUrl({ AI_SIMULATED_PROVIDER_URL: value, NODE_ENV } as NodeJS.ProcessEnv);
+  it("uses a stand-in only on this computer and never in production", () => {
+    expect(url("http://127.0.0.1:4010")).toBe("http://127.0.0.1:4010");
+    for (const [value, env] of [[undefined, "staging"], ["http://127.0.0.1:4010", "production"], ["http://example.test:4010", "staging"], ["http://127.0.0.1:4010@example.test", "staging"], ["https://127.0.0.1:4010/x", "staging"]] as const)
+      expect(url(value, env)).toBe("https://api.deepseek.com");
+  });
 });

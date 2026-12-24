@@ -1,5 +1,7 @@
 # Curriculum integration handover
 
+The administrator steps, the simulated copy and the production settings are in `ADMIN_CONTENT_GUIDE.md`.
+
 ## Current state (2026-12-24)
 
 Branch: `feature/master-curriculum-database`. Production has not received this work. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.

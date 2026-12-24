@@ -9,6 +9,12 @@ import {
   AiProviderService,
 } from "./interfaces/ai-provider.interface";
 
+/** The provider's address. A staging copy may use a stand-in on the same computer, so that nothing is spent; production never does. */
+export function providerUrl(env: NodeJS.ProcessEnv = process.env) {
+  const local = env.AI_SIMULATED_PROVIDER_URL?.trim();
+  return local && env.NODE_ENV !== "production" && /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(local) ? local : "https://api.deepseek.com";
+}
+
 /**
  * Sole AI assignment-generation provider (see AiProviderRouterService, which
  * is the only thing that should call this directly). Talks to OpenAI's
@@ -32,7 +38,7 @@ export class OpenaiService implements AiProviderService {
     this.client = apiKey
       ? new OpenAI({
           apiKey,
-          baseURL: "https://api.deepseek.com",
+          baseURL: providerUrl(),
           // Bound slow calls while retaining the SDK's exponential backoff and
           // Retry-After handling for 429/5xx/network failures. Queue jobs are
           // durable and failed jobs can be resumed using their existing IDs.

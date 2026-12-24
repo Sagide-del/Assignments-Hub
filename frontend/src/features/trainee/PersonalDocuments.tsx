@@ -27,7 +27,7 @@ export function PersonalDocumentsPage() {
 export function PersonalDocuments() {
   const client = useQueryClient();
   // Keyed by person, so a shared device never shows the previous user's list.
-  const me = useAuthStore((s) => s.user?.id), teacher = useAuthStore((s) => s.user?.role) === "TEACHER";
+  const me = useAuthStore((s) => s.user?.id), teacher = useAuthStore((s) => s.user?.role === "TEACHER" && !s.user.isIndependentTeacher);
   const [view, setView] = useState<"read" | "edit">("edit"), [search, setSearch] = useState("");
   const saved = useRef("");
   const [draft, setDraft] = useState<Draft | null>(null);

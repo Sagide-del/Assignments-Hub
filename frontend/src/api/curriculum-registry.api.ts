@@ -191,6 +191,12 @@ export interface BatchRequest {
   component?: string;
   lab?: string;
   tool?: string;
+  outcomes?: string[];
+  version?: string;
+  pathway?: string;
+  track?: string;
+  /** Several subjects of the level under one budget. */
+  subjects?: string[];
 }
 export interface Places {
   components: { key: string; workspace: "LEARNER" | "TEACHER" | "TRAINEE"; label: string; types: string[] }[];
@@ -232,6 +238,11 @@ export interface BatchPlan {
   ai_requests: number;
   estimate: { input_tokens: number; output_tokens: number; cost_usd: number; budget_needed_usd?: number; prices: { input: number; output: number; confirmed?: boolean } };
   within_budget: boolean | null;
+  model?: string;
+  destination?: { component: string; lab: string | null; tool: string | null };
+  subjects?: { subject: string; sub_strands: number; resources: number; already_saved: number; ai_requests: number; cost_usd: number }[];
+  refused?: { subject: string; reason: string }[];
+  coverage?: { approved: number; blocked: Record<string, number> };
 }
 export interface ReviewBatch {
   course: string;
@@ -244,8 +255,8 @@ export interface ReviewBatch {
 export interface BatchJob {
   id: string;
   status: string;
-  input: BatchRequest;
-  result: { count?: number; duplicates?: number; cost_usd?: number } | null;
+  input: BatchRequest & { request?: string };
+  result: { count?: number; duplicates?: number; cost_usd?: number; documentIds?: string[]; questionIds?: number[] } | null;
   error: string | null;
   createdAt: string;
 }
@@ -260,8 +271,13 @@ export interface LibraryDocument {
   review_status: DocumentStatus;
   updated_at: string;
   type: { label: string };
-  _count: { publications: number };
+  _count: { publications: number; versions?: number };
+  stage?: Stage;
+  cost_usd?: number | null;
+  meant_for?: { profile: string | null; component: string | null };
+  places?: { profile: string; component: string | null }[];
 }
+export type Stage = "AWAITING_REVIEW" | "APPROVED" | "SCHEDULED" | "PUBLISHED" | "WITHDRAWN" | "REJECTED";
 export interface Publication {
   id: number;
   profile: string;
@@ -283,7 +299,8 @@ export interface LibraryDocumentDetail extends Omit<LibraryDocument, "type"> {
   type_code: string;
   type: { label: string; profiles: { profile: string }[] };
   publications: Publication[];
-  provenance: null | { destination?: { component: string; lab: string | null; tool: string | null }; curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
+  versions?: { id: number; title: string; body: string; replaced_at: string }[];
+  provenance: null | { generation?: { model: string; cost_usd: number; resources?: number }; destination?: { component: string; lab: string | null; tool: string | null }; curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
 }
 const send = <T>(method: "post" | "patch" | "delete", path: string, data?: unknown) =>
   api.request<T>({ method, url: `/platform/${path}`, data }).then((r) => r.data);
@@ -346,7 +363,7 @@ export const registryApi = {
   checkQuestions: (ids: number[]) => send<QuestionQuality>("post", "question-quality", { ids }),
   reviewDocuments: (items: { id: string; updated_at: string }[]) => send<{ approved: number; kept: { id: string; reason: string }[] }>("post", "library-documents/review", { items }),
   upcoming: () => api.get<UpcomingPublication[]>("/platform/academic-calendar/upcoming").then((r) => r.data),
-  documents: (params: { status?: string; page: number }) =>
+  documents: (params: { status?: string; page: number; stage?: string; level?: string; subject?: string; type?: string; strand?: string; difficulty?: string; profile?: string; component?: string; search?: string }) =>
     api
       .get<RegistryPage<LibraryDocument> & { publishing_enabled: boolean }>("/platform/library-documents", { params })
       .then((r) => r.data),
@@ -363,5 +380,7 @@ export const registryApi = {
   calendar: () => api.get<AcademicPeriod[]>("/platform/academic-calendar").then((r) => r.data),
   savePeriod: ({ id, ...body }: Omit<AcademicPeriod, "id"> & { id?: number }) => send<AcademicPeriod[]>(id ? "patch" : "post", `academic-calendar${id ? `/${id}` : ""}`, body),
   removePeriod: (id: number) => send<AcademicPeriod[]>("delete", `academic-calendar/${id}`),
+  withdrawDocument: (id: string) => send<LibraryDocumentDetail>("post", `library-documents/${id}/withdraw`),
+  retryBatch: (id: string) => api.post(`/admin/content-library/jobs/${id}/retry`).then((r) => r.data),
   unpublishDocument: (id: string, publication: number) => send("delete", `library-documents/${id}/publications/${publication}`),
 };

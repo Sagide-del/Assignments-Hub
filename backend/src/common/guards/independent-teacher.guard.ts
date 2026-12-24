@@ -17,6 +17,7 @@ export class IndependentTeacherGuard implements CanActivate {
     if (
       /^\/auth\/(me|logout|refresh)$/.test(path) ||
       /^\/workspace(\/|$)/.test(path) ||
+      /^\/academic\/(levels|subjects|outline)$/.test(path) ||
       /^\/teacher\/(productivity|timetable|sow|tpad|subscription|lesson-plan|lesson-note|records)(\/|$)/.test(
         path,
       )

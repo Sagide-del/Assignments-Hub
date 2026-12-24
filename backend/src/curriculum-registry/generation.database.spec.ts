@@ -64,7 +64,7 @@ suite("From curriculum design to published resource", () => {
     bank = new QuestionBankService(db as any, router, {} as any, audit, {} as any, {} as any, grounding);
     const writer = new DocumentWriterService(router);
     students = new StudentScopeService(db as any);
-    batches = new CurriculumBatchService(db as any, grounding, bank, writer);
+    batches = new CurriculumBatchService(db as any, grounding, bank, writer, { check: async (q: any) => ({ subject: q.subject }), outline: async () => ({ sub_strands: [] }) } as any);
     library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any, {} as any), students,
       { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit, { check: async () => ({}) } as any, {} as any);
     schoolId = (await db.school.create({ data: { name: "Generation", code: `GN${tag}` } })).id;
@@ -306,7 +306,7 @@ suite("From curriculum design to published resource", () => {
     const ask = { ...request, resourceType: "LABORATORY_ACTIVITY", profile: "LS" as const, subStrand: "Fixture Rhythm", again: true };
     await expect(batches.preview({ ...ask, lab: "pure", tool: "pure.none" })).rejects.toThrow(/no such tool/);
     await expect(batches.preview({ ...ask, lab: "play" })).rejects.toThrow(/not for this grade/);
-    await expect(batches.preview(ask)).rejects.toThrow(/Choose the lab/);
+    expect(((await batches.preview(ask)) as any).destination).toEqual({ component: "learner.labs", lab: "music", tool: null });
     await expect(batches.preview({ ...ask, lab: "music", tool: "music.dance" })).rejects.toThrow(/not built yet/);
     const { queued } = await batches.start({ ...ask, lab: "music", tool: "music.beat-maker" }, admin);
     const id = ((await run(queued[0])) as any).documentIds[0], row = await library.adminGet(id);

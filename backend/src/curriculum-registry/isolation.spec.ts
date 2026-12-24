@@ -10,12 +10,14 @@ const files = (dir: string): string[] =>
     e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".ts") && !e.name.endsWith(".spec.ts") ? [join(dir, e.name)] : []);
 
 describe("Curriculum registry isolation", () => {
-  it("is not read by generation, publishing or any other module", () => {
+  it("is read outside this folder only by the shared academic menus", () => {
     const users = files(root)
       .map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => !f.startsWith("curriculum-registry/"))
       .filter((f) => /curriculum_(import|review|supplement)|curriculum(Import|Review|Supplement)[A-Z.]/.test(readFileSync(join(root, f), "utf8")));
-    expect(users).toEqual([]);
+    // The menus need subject names. Outcome text reaches a teacher only through the alignment service, once approved.
+    expect(users.sort()).toEqual(["academic/academic.service.ts", "academic/catalogue.ts"]);
+    expect(readFileSync(join(root, "academic/catalogue.ts"), "utf8").match(/curriculum(Import|Review|Supplement)\w*/g)!.filter((m) => m !== "curriculumImportCourse")).toEqual([]);
   });
 
   it("reaches learner features only through the optional link table, which no learner code reads", () => {
@@ -33,7 +35,7 @@ describe("Curriculum registry isolation", () => {
   it("does not use curriculum resource types to decide access to any feature", () => {
     const readers = files(root).map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => /curriculum_?resource_?type/i.test(readFileSync(join(root, f), "utf8")));
-    expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "curriculum-registry/review.service.ts", "workspace/workspace.service.ts"]);
+    expect(readers.sort()).toEqual(["curriculum-registry/alignment.service.ts", "curriculum-registry/registry.controller.ts", "curriculum-registry/review.service.ts", "workspace/library.service.ts", "workspace/workspace.service.ts"]);
   });
 
   it("reaches generation only through the grounding service, from this list of pipelines", () => {
@@ -52,7 +54,7 @@ describe("Curriculum registry isolation", () => {
     const guarded = files(root).map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => !f.startsWith("curriculum-registry/"))
       .filter((f) => /alignment\.(service|policy)|curriculum-registry\/capabilities|CurriculumAlignment/.test(readFileSync(join(root, f), "utf8")));
-expect(guarded).toEqual([]);
+    expect(guarded).toEqual(["academic/academic.service.ts"]);
   });
 });
 

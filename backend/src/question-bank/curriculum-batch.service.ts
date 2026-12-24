@@ -1,7 +1,8 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, HttpException, Injectable, Post, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma, QuestionType, WorkspaceProfile } from "@prisma/client";
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { createHash, randomUUID } from "crypto";
+import { AcademicService } from "../academic/academic.service";
 import { AiCostContext } from "../ai/ai-cost.service";
 import { addSpend, aiCost, aiPrices, AiSpend, NO_SPEND, spendOf, tokensIn } from "../ai/ai-cost";
 import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
@@ -53,6 +54,11 @@ export class CurriculumBatchDto {
   @IsOptional() @IsString() @MaxLength(60) tool?: string;
   /** Generate again even if the repository already holds enough. */
   @IsOptional() @IsBoolean() again?: boolean;
+  /** Several subjects of the level with the same settings, under one budget. `subject` is then the first of them. */
+  @IsOptional() @IsArray() @ArrayMaxSize(40) @ArrayUnique() @IsString({ each: true }) @MaxLength(120, { each: true }) subjects?: string[];
+  @IsOptional() @IsString() @MaxLength(60) version?: string;
+  @IsOptional() @IsString() @MaxLength(120) pathway?: string;
+  @IsOptional() @IsString() @MaxLength(120) track?: string;
 }
 export class RegenerateDto {
   @IsIn(["QUESTION", "DOCUMENT"]) kind!: "QUESTION" | "DOCUMENT";
@@ -61,7 +67,7 @@ export class RegenerateDto {
   @IsString() @MinLength(5) @MaxLength(500) note!: string;
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(5) budget_usd!: number;
 }
-type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd" | "component" | "lab" | "tool" | "total" | "per"> & { strand: string; subStrand: string; outcomes: string[]; destination: Destination; feedback?: string };
+type Job = Omit<CurriculumBatchDto, "again" | "outcomes" | "budget_usd" | "component" | "lab" | "tool" | "total" | "per" | "subjects" | "pathway" | "track"> & { strand: string; subStrand: string; outcomes: string[]; destination: Destination; feedback?: string };
 type Input = Job & { key: string; request: string; budget_usd: number };
 
 @Injectable()
@@ -71,9 +77,45 @@ export class CurriculumBatchService {
     private readonly curriculum: CurriculumGroundingService,
     private readonly bank: QuestionBankService,
     private readonly writer: DocumentWriterService,
+    private readonly academic: AcademicService,
   ) {}
 
-  /** What a request would do. It uses no AI and stores nothing. */
+  /** What a request would do, for each of its subjects, and what stops the rest. It uses no AI and stores nothing. */
+  async previewAll(dto: CurriculumBatchDto) {
+    const chosen = subjectsOf(dto), parts: (Awaited<ReturnType<CurriculumBatchService["preview"]>> & { subject: string })[] = [], refused: { subject: string; reason: string }[] = [];
+    const blocked: Record<string, number> = {};
+    let approved = 0;
+    for (const one of chosen) {
+      const { subject } = await this.academic.check({ level: dto.level, subject: one.subject, pathway: dto.pathway, track: dto.track });
+      const outline = await this.academic.outline({ level: dto.level, subject, version: dto.version }, { role: Role.PLATFORM_ADMIN });
+      for (const s of outline.sub_strands)
+        if ((!one.strand || s.strand === one.strand) && (!one.subStrand || s.sub_strand === one.subStrand))
+          for (const o of s.outcomes)
+            if (!one.outcomes?.length || one.outcomes.includes(o.id)) { if (o.blocked) blocked[o.blocked] = (blocked[o.blocked] ?? 0) + 1; else approved++; }
+      try {
+        parts.push({ subject, ...(await this.preview({ ...one, subject })) });
+      } catch (e) {
+        // One subject is refused outright; among several, the others go ahead and this one is named.
+        if (chosen.length === 1 || !(e instanceof HttpException)) throw e;
+        refused.push({ subject, reason: e.message });
+      }
+    }
+    if (!parts.length) throw new BadRequestException(`None of these subjects can be used yet. ${refused[0].subject}: ${refused[0].reason}`);
+    const sum = (f: (p: (typeof parts)[number]) => number) => parts.reduce((n, p) => n + f(p), 0), jobs = parts.flatMap((p) => p.jobs);
+    if (jobs.length > MAX_JOBS) throw new BadRequestException(`This makes ${jobs.length} jobs; one request may have at most ${MAX_JOBS}. Choose fewer subjects or one strand.`);
+    const cost_usd = Math.round(sum((p) => p.estimate.cost_usd) * 1e6) / 1e6;
+    const budget_needed_usd = Math.ceil((cost_usd + (jobs.length ? aiCost(0, MAX_OUTPUT_TOKENS) : 0)) * 100) / 100;
+    return {
+      ...parts[0], jobs, refused, model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-v4-pro",
+      subjects: parts.map((p) => ({ subject: p.subject, sub_strands: p.jobs.length, resources: p.resources, already_saved: p.already_saved, ai_requests: p.ai_requests, cost_usd: p.estimate.cost_usd })),
+      coverage: { approved, blocked }, skipped: parts.flatMap((p) => p.skipped),
+      resources: sum((p) => p.resources), already_saved: sum((p) => p.already_saved), ai_requests: sum((p) => p.ai_requests),
+      estimate: { input_tokens: sum((p) => p.estimate.input_tokens), output_tokens: sum((p) => p.estimate.output_tokens), cost_usd, budget_needed_usd, prices: aiPrices() },
+      within_budget: dto.budget_usd === undefined ? null : budget_needed_usd <= dto.budget_usd,
+    };
+  }
+
+  /** What one subject would need. It uses no AI and stores nothing. */
   async preview(dto: CurriculumBatchDto) {
     const questions = QUESTION_TYPES.includes(dto.resourceType);
     if (!questions && dto.quantity > 10) throw new BadRequestException("Choose at most 10 documents for each sub-strand.");
@@ -81,7 +123,7 @@ export class CurriculumBatchService {
     const plan = await this.curriculum.plan({ ...dto, grade: dto.level });
     const ready = plan.subStrands.filter((s) => !s.missing.length), skipped = plan.subStrands.filter((s) => s.missing.length);
     const place = destination(dto, dto.resourceType, dto.profile, dto.level, plan.subject);
-    const base = { destination: place, level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile, ...(dto.format ? { format: dto.format } : {}) };
+    const base = { destination: place, level: dto.level, subject: dto.subject.trim(), resourceType: dto.resourceType, difficulty: dto.difficulty, quantity: dto.quantity, profile: dto.profile, ...(dto.format ? { format: dto.format } : {}), ...(dto.version ? { version: dto.version } : {}) };
     const wanted = dto.resourceType === WHOLE_SELECTION
       ? ready.length ? [{ strand: dto.strand ?? "", subStrand: dto.subStrand ?? "", outcomes: ready.flatMap((s) => s.outcomes), versions: ready.flatMap((s) => s.versions), characters: plan.outline }] : []
       : ready;
@@ -103,7 +145,7 @@ export class CurriculumBatchService {
       output_tokens += questions ? quantity * QUESTION_TOKENS : quantity * (LONG.includes(dto.resourceType) ? LONG_DOCUMENT_TOKENS : DOCUMENT_TOKENS);
     }
     if (jobs.length) // The content type must suit this audience and curriculum.
-      await this.curriculum.require({ grade: dto.level, subject: dto.subject, outcomes: jobs[0].outcomes, resourceType: dto.resourceType, profile: dto.profile });
+      await this.curriculum.require({ grade: dto.level, subject: dto.subject, outcomes: jobs[0].outcomes, version: dto.version, resourceType: dto.resourceType, profile: dto.profile });
     if (jobs.length > MAX_JOBS) throw new BadRequestException(`This covers ${jobs.length} sub-strands. Choose a strand; one batch may cover at most ${MAX_JOBS}.`);
     const cost_usd = aiCost(input_tokens, output_tokens);
     // Room for the last request to be as long as it is allowed to be, which it rarely is.
@@ -133,7 +175,7 @@ export class CurriculumBatchService {
   async start(dto: CurriculumBatchDto, actor: AuthenticatedUser) {
     this.assertEnabled();
     if (dto.budget_usd === undefined) throw new BadRequestException("Set a budget before starting generation.");
-    const { jobs, skipped, already_saved, estimate, within_budget } = await this.preview(dto);
+    const { jobs, skipped, refused, already_saved, estimate, within_budget } = await this.previewAll(dto);
     if (!within_budget) throw new BadRequestException(`This needs a budget of $${estimate.budget_needed_usd.toFixed(2)}, above the budget of $${dto.budget_usd.toFixed(2)}. Choose less, or raise the budget.`);
     const request = randomUUID(), budget_usd = dto.budget_usd;
     return this.db.$transaction(async (tx) => {
@@ -148,7 +190,7 @@ export class CurriculumBatchService {
         });
         if (!same) queued.push((await tx.contentLibraryJob.create({ data: { kind: CURRICULUM_RESOURCE, input: json, createdById: actor.id } })).id);
       }
-      return { queued, reused: jobs.length - queued.length, already_saved, skipped };
+      return { queued, reused: jobs.length - queued.length, already_saved, skipped, refused, request };
     }, { timeout: 30_000 });
   }
 
@@ -229,7 +271,7 @@ export class CurriculumBatchService {
     };
     // Read again now: approval may have been withdrawn since the job was queued.
     const grounding = await this.curriculum.require({
-      grade: input.level, subject: input.subject, outcomes: input.outcomes, resourceType: input.resourceType, profile: input.profile,
+      grade: input.level, subject: input.subject, outcomes: input.outcomes, version: input.version, resourceType: input.resourceType, profile: input.profile,
       detail: input.resourceType === WHOLE_SELECTION ? "OUTLINE" : "FULL",
     });
     if (QUESTION_TYPES.includes(input.resourceType)) {
@@ -271,6 +313,14 @@ export class CurriculumBatchService {
   }
 }
 
+/** One request for each chosen subject. A strand, sub-strand or outcome belongs to one subject, so it cannot be sent with several. */
+function subjectsOf(dto: CurriculumBatchDto): CurriculumBatchDto[] {
+  const { subjects, ...one } = dto;
+  if (!subjects?.length) return [one];
+  if (subjects.length > 1 && (dto.strand || dto.subStrand || dto.outcomes?.length || dto.version)) throw new BadRequestException("Choose a strand or outcomes for one subject at a time.");
+  return subjects.map((subject) => ({ ...one, subject }));
+}
+
 /** How many for each of n sub-strands, spread along the whole subject rather than taken from its start. */
 export function shareOut(n: number, total: number, per?: number): number[] {
   const out = new Array<number>(n).fill(0);
@@ -290,6 +340,6 @@ export class CurriculumBatchController {
   @Get() list() { return this.batches.jobs(); }
   @Get("pilot") pilot() { return this.batches.pilot(); }
   @Post("regenerate") regenerate(@Body() dto: RegenerateDto, @CurrentUser() actor: AuthenticatedUser) { return this.batches.regenerate(dto, actor); }
-  @Post("preview") @HttpCode(200) preview(@Body() dto: CurriculumBatchDto) { return this.batches.preview(dto); }
+  @Post("preview") @HttpCode(200) preview(@Body() dto: CurriculumBatchDto) { return this.batches.previewAll(dto); }
   @Post() start(@Body() dto: CurriculumBatchDto, @CurrentUser() actor: AuthenticatedUser) { return this.batches.start(dto, actor); }
 }

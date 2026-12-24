@@ -1036,6 +1036,7 @@ function Plans({ period }: { period: Period }) {
             Start with a scheme week. Edit outcomes, learning activities and
             assessment.
           </p>
+          <Link className="underline" to="/teacher/documents?write=LESSON_PLANS">Write one from chosen curriculum outcomes</Link>
         </div>
       </div>
       <div className="tp-inline">

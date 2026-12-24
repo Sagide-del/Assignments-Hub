@@ -15,7 +15,7 @@ import { labConfigFor } from "../student/lab-config.policy";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherSubscriptionService } from "../teacher/subscription.service";
-import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, SUPPORT, UpdateLibraryDto } from "./library.dto";
+import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ReviewManyDto, ScheduleLibraryDto, Stage, SUPPORT, UpdateLibraryDto } from "./library.dto";
 import { PRACTICE_LEVELS } from "./explorer.service";
 import { schoolPeriod } from "./school-periods";
 import { checkWritten } from "../curriculum-registry/quality";
@@ -43,6 +43,13 @@ type Target = Destination & { resource_id: string; profile: string; school_id: n
 const sameTarget = (a: Omit<Target, "component"> & { component: string | null }, b: Target) =>
   a.resource_id === b.resource_id && a.profile === b.profile && a.school_id === b.school_id && a.component === b.component && a.lab === b.lab;
 
+function stageOf(row: { review_status: string | null; withdrawn_at: Date | null }, publications: { publish_at: Date; expires_at: Date | null }[], now: Date): Stage {
+  if (row.review_status !== "APPROVED") return row.review_status === "REJECTED" ? "REJECTED" : "AWAITING_REVIEW";
+  if (publications.some((p) => p.publish_at <= now && (!p.expires_at || p.expires_at > now))) return "PUBLISHED";
+  if (publications.some((p) => p.publish_at > now)) return "SCHEDULED";
+  return row.withdrawn_at ? "WITHDRAWN" : "APPROVED";
+}
+
 /** Platform documents: written by a batch, reviewed by a person, then published to chosen accounts. */
 @Injectable()
 export class LibraryDocumentService {
@@ -63,19 +70,44 @@ export class LibraryDocumentService {
     const where: Prisma.PersonalResourceWhereInput = {
       review_status: q.status ?? { not: null }, ...(q.level ? { level: q.level } : {}), ...(q.subject ? { subject: q.subject } : {}), ...(q.type ? { type_code: q.type } : {}),
     };
+    const now = new Date(), live = { publish_at: { lte: now }, OR: [{ expires_at: null }, { expires_at: { gt: now } }] }, later = { publish_at: { gt: now } };
+    const none = { AND: [{ publications: { none: live } }, { publications: { none: later } }] };
+    const and: Prisma.PersonalResourceWhereInput[] = [];
+    if (q.stage) and.push({
+      AWAITING_REVIEW: { review_status: "DRAFT" }, REJECTED: { review_status: "REJECTED" },
+      APPROVED: { review_status: "APPROVED", withdrawn_at: null, ...none }, WITHDRAWN: { review_status: "APPROVED", withdrawn_at: { not: null }, ...none },
+      SCHEDULED: { review_status: "APPROVED", publications: { none: live, some: later } }, PUBLISHED: { review_status: "APPROVED", publications: { some: live } },
+    }[q.stage] as Prisma.PersonalResourceWhereInput);
+    if (q.strand) and.push({ strand: q.strand });
+    if (q.difficulty) and.push({ difficulty: q.difficulty });
+    if (q.search) and.push({ title: { contains: q.search, mode: "insensitive" } });
+    if (q.profile || q.component) {
+      // Where it was written for, or where it has been published.
+      const meant = await this.db.$queryRaw<{ resource_id: string }[]>`SELECT resource_id FROM curriculum_resource_provenance WHERE kind = 'document'
+        AND (${q.profile ?? null}::text IS NULL OR provenance->>'intended_profile' = ${q.profile ?? null}) AND (${q.component ?? null}::text IS NULL OR provenance->'destination'->>'component' = ${q.component ?? null})`;
+      and.push({ OR: [{ id: { in: meant.map((m) => m.resource_id) } }, { publications: { some: { ...(q.profile ? { profile: q.profile } : {}), ...(q.component ? { component: q.component } : {}) } } }] });
+    }
+    where.AND = and;
     const page = q.page ?? 1, pageSize = 25;
     const [total, items] = await Promise.all([
       this.db.personalResource.count({ where }),
-      this.db.personalResource.findMany({ where, select: { ...SUMMARY, _count: { select: { publications: true } } }, orderBy: [{ updated_at: "desc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
+      this.db.personalResource.findMany({ where, select: { ...SUMMARY, withdrawn_at: true, _count: { select: { publications: true, versions: true } }, publications: { select: { publish_at: true, expires_at: true, profile: true, component: true } } }, orderBy: [{ updated_at: "desc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
     ]);
-    return { page, pageSize, total, items, publishing_enabled: this.curriculum.flag("CURRICULUM_PUBLISHING_ENABLED") };
+    const made = items.length ? await this.db.$queryRaw<{ resource_id: string; cost_usd: number | null; component: string | null; profile: string | null }[]>`
+      SELECT resource_id, (provenance->'generation'->>'cost_usd')::float / greatest(1, coalesce((provenance->'generation'->>'resources')::float, 1)) AS cost_usd, provenance->'destination'->>'component' AS component, provenance->>'intended_profile' AS profile
+      FROM curriculum_resource_provenance WHERE kind = 'document' AND resource_id IN (${Prisma.join(items.map((i) => i.id))})` : [];
+    const shown = items.map(({ publications, ...i }) => {
+      const m = made.find((x) => x.resource_id === i.id);
+      return { ...i, stage: stageOf(i, publications, now), cost_usd: m?.cost_usd ?? null, meant_for: { profile: m?.profile ?? null, component: m?.component ?? null }, places: [...new Set(publications.map((p) => `${p.profile}|${p.component ?? ""}`))].map((p) => ({ profile: p.split("|")[0], component: p.split("|")[1] || null })) };
+    });
+    return { page, pageSize, total, items: shown, publishing_enabled: this.curriculum.flag("CURRICULUM_PUBLISHING_ENABLED") };
   }
 
   async adminGet(id: string) {
-    const row = await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, include: { type: { select: { label: true, profiles: { select: { profile: true } } } }, publications: { orderBy: { id: "asc" }, include: { period: { select: { name: true } } } } } });
+    const row = await this.db.personalResource.findFirst({ where: { id, review_status: { not: null } }, include: { type: { select: { label: true, profiles: { select: { profile: true } } } }, publications: { orderBy: { id: "asc" }, include: { period: { select: { name: true } } } }, versions: { orderBy: { id: "desc" }, take: 20 } } });
     if (!row) throw new NotFoundException("Document not found.");
     const [provenance, traces] = await Promise.all([this.curriculum.provenanceOf("document", id), this.curriculum.traces("document", [id])]);
-    return { ...row, provenance, quality: checkWritten(row, traces.get(id)) };
+    return { ...row, stage: stageOf(row, row.publications, new Date()), provenance, quality: checkWritten(row, traces.get(id)) };
   }
 
   /** A changed document needs review again, so it also stops being published. */
@@ -85,6 +117,7 @@ export class LibraryDocumentService {
     try {
       await this.db.$transaction(async (tx) => {
         await this.claim(tx, id, dto.updated_at, { ...clean, content_hash: documentHash(clean.body), review_status: "DRAFT", reviewed_by: null, reviewed_at: null });
+        await tx.personalResourceVersion.create({ data: { resource_id: id, title: row.title, body: row.body, review_status: row.review_status, replaced_by: actor.id } });
         await tx.personalResourcePublication.deleteMany({ where: { resource_id: id } });
       });
     } catch (e) {
@@ -143,6 +176,7 @@ export class LibraryDocumentService {
       if (locked?.review_status !== "APPROVED") throw new ConflictException("This document changed. Reload it and try again.");
       const target = { resource_id: id, profile: dto.profile, school_id: dto.school_id ?? null, ...place };
       if ((await this.sameTarget(tx, [id])).some((p) => sameTarget(p, target) && clashes(p, window))) throw new ConflictException("It is already published there for some of this time.");
+      await tx.$executeRaw`UPDATE personal_resource SET withdrawn_at = NULL WHERE id = ${id}`;
       return tx.personalResourcePublication.create({ data: { ...target, ...window, requires_subscription: dto.requires_subscription ?? false, created_by: actor.id } });
     });
     this.log("published", id, actor, { publication: made.id, profile: dto.profile, component: place.component, lab: place.lab });
@@ -200,7 +234,8 @@ export class LibraryDocumentService {
       const ids = ready.map((r) => r.id).sort();
       const locked = ids.length ? await tx.$queryRaw<{ review_status: string }[]>`SELECT review_status FROM personal_resource WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE` : [];
       if (locked.length !== ids.length || locked.some((l) => l.review_status !== "APPROVED")) throw new ConflictException("A document changed. Check the schedule again.");
-      const result = await build(tx);
+      const result = await build(tx), released = result.releases.flatMap((r) => r.items.map((i) => i.id));
+      if (released.length) await tx.$executeRaw`UPDATE personal_resource SET withdrawn_at = NULL WHERE id IN (${Prisma.join(released)})`;
       await tx.personalResourcePublication.createMany({ data: result.releases.flatMap((r) => r.items.flatMap((i) => targets.get(i.id)!.map((t) => ({
         resource_id: i.id, profile: t.profile, school_id: dto.school_id ?? null, ...t.place, requires_subscription: dto.requires_subscription ?? false,
         publish_at: r.publish_at, expires_at: r.expires_at, period_id: window.period_id, series_id, created_by: actor.id,
@@ -215,8 +250,10 @@ export class LibraryDocumentService {
 
   /** Ends a rotation. Readers keep their own records. */
   async cancelSeries(series_id: string, actor: AuthenticatedUser) {
+    const ids = [...new Set((await this.db.personalResourcePublication.findMany({ where: { series_id }, select: { resource_id: true } })).map((p) => p.resource_id))];
     const { count } = await this.db.personalResourcePublication.deleteMany({ where: { series_id } });
     if (!count) throw new NotFoundException("Schedule not found.");
+    await this.markWithdrawn(ids);
     this.log("schedule_cancelled", series_id, actor, { publications: count });
     return { removed: count };
   }
@@ -247,8 +284,22 @@ export class LibraryDocumentService {
   async unpublish(id: string, publication: number, actor: AuthenticatedUser) {
     const { count } = await this.db.personalResourcePublication.deleteMany({ where: { id: publication, resource_id: id } });
     if (!count) throw new NotFoundException("Publication not found.");
+    await this.markWithdrawn([id]);
     this.log("unpublished", id, actor, { publication });
     return { removed: true };
+  }
+
+  /** Takes a document back from every workspace. It stays approved in the repository, and readers keep their own records. */
+  async withdraw(id: string, actor: AuthenticatedUser) {
+    const { count } = await this.db.personalResourcePublication.deleteMany({ where: { resource_id: id } });
+    if (!count) throw new BadRequestException("This document is not published.");
+    await this.markWithdrawn([id]);
+    this.log("withdrawn", id, actor, { publications: count });
+    return this.adminGet(id);
+  }
+  /** Raw, so that `updated_at` keeps meaning the text a reviewer read. */
+  private async markWithdrawn(ids: string[]) {
+    if (ids.length) await this.db.$executeRaw`UPDATE personal_resource r SET withdrawn_at = now() AT TIME ZONE 'UTC' WHERE id IN (${Prisma.join(ids)}) AND NOT EXISTS (SELECT 1 FROM personal_resource_publication p WHERE p.resource_id = r.id)`;
   }
 
   /**

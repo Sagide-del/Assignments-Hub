@@ -12,7 +12,7 @@ export class TraineeGuard implements CanActivate {
     const req = context.switchToHttp().getRequest();
     if (req.user?.role !== Role.TEACHER_TRAINEE) return true;
     const path = String(req.originalUrl || req.url).split("?")[0].replace(/^\/api\/v1/, "").replace(/\/+$/, "");
-    if (/^\/auth\/(me|logout|refresh)$/.test(path) || /^\/(trainee|workspace)(\/|$)/.test(path)) return true;
+    if (/^\/auth\/(me|logout|refresh)$/.test(path) || /^\/(trainee|workspace)(\/|$)/.test(path) || /^\/academic\/(levels|subjects|outline)$/.test(path)) return true;
     throw new ForbiddenException("This feature is not part of a teacher trainee account.");
   }
 }

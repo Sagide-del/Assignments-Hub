@@ -5,11 +5,21 @@ import { DIFFICULTIES, Difficulty } from "../curriculum-registry/document-writer
 import { EVERY, Every, ROTATE, Rotate } from "./publication-schedule";
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+/** Where a document stands: its review, then its publication. */
+export const STAGES = ["AWAITING_REVIEW", "APPROVED", "SCHEDULED", "PUBLISHED", "WITHDRAWN", "REJECTED"] as const;
+export type Stage = (typeof STAGES)[number];
 export class ListLibraryDto {
   @IsOptional() @IsIn(["DRAFT", "APPROVED", "REJECTED"]) status?: "DRAFT" | "APPROVED" | "REJECTED";
   @IsOptional() @IsString() @MaxLength(10) level?: string;
   @IsOptional() @IsString() @MaxLength(120) subject?: string;
   @IsOptional() @IsString() @MaxLength(60) type?: string;
+  @IsOptional() @IsIn(STAGES) stage?: Stage;
+  @IsOptional() @IsString() @MaxLength(300) strand?: string;
+  @IsOptional() @IsIn(DIFFICULTIES) difficulty?: Difficulty;
+  @IsOptional() @IsEnum(WorkspaceProfile) profile?: WorkspaceProfile;
+  @IsOptional() @IsString() @MaxLength(60) component?: string;
+  /** Words in the title. */
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page?: number;
 }
 export class UpdateLibraryDto {

@@ -1,7 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
-import { registryApi, type AcademicPeriod, type BatchRequest, type LibraryDocumentDetail } from "../../api/curriculum-registry.api";
+import { registryApi, type AcademicPeriod, type BatchJob, type BatchRequest, type LibraryDocumentDetail, type Stage } from "../../api/curriculum-registry.api";
+import { Link } from "react-router-dom";
+import { BLOCKED, CurriculumPicker, useLevelSubjects } from "../academic/CurriculumPicker";
+import { EMPTY, offered, sameSubject, type Selection } from "../academic/selection";
 import { DocumentText } from "../trainee/PublishedDocuments";
 import { Findings, Pilot, WriteAgain } from "./ContentQuality";
 
@@ -45,7 +48,7 @@ const usePlaces = () => useQuery({ queryKey: ["library-places"], queryFn: regist
 type Place = { component?: string; lab?: string; tool?: string };
 
 /** Where a resource appears. Labs and tools the application does not have cannot be chosen. */
-function PlaceFields({ profile, type, level, value, onChange }: { profile: string; type: string; level: string; value: Place; onChange: (p: Place) => void }) {
+function PlaceFields({ profile, type, level, subject, value, onChange }: { profile: string; type: string; level: string; /** One subject lets the server pick its lab. */ subject?: string; value: Place; onChange: (p: Place) => void }) {
   const places = usePlaces().data;
   const components = places?.components.filter((c) => c.workspace === WORKSPACE_OF[profile] && c.types.includes(type)) ?? [];
   const usual = components.find((c) => c.types[0] === type) ?? components[0], component = value.component || usual?.key;
@@ -63,8 +66,8 @@ function PlaceFields({ profile, type, level, value, onChange }: { profile: strin
       </Field>
       {labs.length > 1 && (
         <Field label="Lab">
-          <select className={input} required value={value.lab ?? ""} onChange={(e) => onChange({ ...value, lab: e.target.value || undefined, tool: undefined })}>
-            <option value="">Choose a lab</option>
+          <select className={input} required={!subject} value={value.lab ?? ""} onChange={(e) => onChange({ ...value, lab: e.target.value || undefined, tool: undefined })}>
+            <option value="">{subject ? `The usual lab for ${subject}` : "Choose a lab"}</option>
             {labs.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
           </select>
         </Field>
@@ -293,27 +296,50 @@ export function CurriculumStatus() {
   );
 }
 
+/** The jobs of one request share a budget, so they are shown together. */
+function byRequest(jobs: BatchJob[]) {
+  const out = new Map<string, BatchJob[]>();
+  for (const j of jobs) out.set(j.input.request ?? j.id, [...(out.get(j.input.request ?? j.id) ?? []), j]);
+  return [...out];
+}
+
 export function BatchGeneration() {
   const client = useQueryClient();
   const [form, setForm] = useState<BatchRequest>({
-    level: "G10", subject: "", strand: "", subStrand: "", resourceType: "PRACTICE_QUESTIONS", difficulty: "MIXED", quantity: 10, profile: "LS", budget_usd: 5,
+    level: "G10", subject: "", resourceType: "PRACTICE_QUESTIONS", difficulty: "MIXED", quantity: 10, profile: "LS", budget_usd: 5,
   });
+  const [picked, setPicked] = useState<Selection>({ ...EMPTY, level: "G10" }), [more, setMore] = useState<string[]>([]);
+  const others = offered(useLevelSubjects(picked.level).data, picked).filter((s) => !sameSubject(picked.level, s.subject, picked.subject));
+  const placeName = usePlaceName();
+  const several = !!picked.subject && !picked.strand && more.length > 0;
   const jobs = useQuery({
     queryKey: ["curriculum-batches"],
     queryFn: registryApi.batches,
     refetchInterval: (q) => (q.state.data?.some((j) => ["QUEUED", "RUNNING"].includes(j.status)) ? 10_000 : false),
   });
-  const request = () => ({
+  const request = (): BatchRequest => ({
     ...form,
-    subject: form.subject.trim(),
-    strand: form.strand?.trim() || undefined,
-    subStrand: form.subStrand?.trim() || undefined,
+    level: picked.level,
+    subject: picked.subject,
+    ...(several ? { subjects: [picked.subject, ...more] } : {
+      strand: picked.strand || undefined, subStrand: picked.subStrand || undefined, version: picked.version || undefined, outcomes: picked.outcomes.length ? picked.outcomes : undefined,
+    }),
+    pathway: picked.pathway || undefined,
+    track: picked.track || undefined,
   });
   const plan = useMutation({ mutationFn: () => registryApi.planBatch(request()) });
   const start = useMutation({
     mutationFn: () => registryApi.startBatch(request()),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["curriculum-batches"] }),
   });
+  const choose = (v: Selection) => {
+    // A lab belongs to a grade and subject, so it is chosen again with them.
+    if (v.level !== picked.level || v.subject !== picked.subject) { setForm({ ...form, lab: undefined, tool: undefined }); setMore([]); }
+    setPicked(v);
+    plan.reset();
+    start.reset();
+  };
+  const again = useMutation({ mutationFn: registryApi.retryBatch, onSuccess: () => void client.invalidateQueries({ queryKey: ["curriculum-batches"] }) });
   const set = (change: Partial<BatchRequest>) => {
     setForm({ ...form, ...change });
     plan.reset();
@@ -323,10 +349,9 @@ export function BatchGeneration() {
   return (
     <>
       <p className="text-sm text-slate-600">
-        Uses approved outcomes only. Questions go to the question bank and documents to Generated documents; both wait
-        for review.
+        Uses approved outcomes only. Everything is saved as a draft: questions in the <Link className="underline" to="/platform/question-bank">question bank</Link>, documents in the content repository. Nothing is published from here.
       </p>
-      <Pilot onPick={(r) => { setForm({ ...r, quantity: r.quantity ?? 1, strand: "", subStrand: "", budget_usd: form.budget_usd }); plan.reset(); start.reset(); }} />
+      <Pilot onPick={(r) => { setForm({ ...r, quantity: r.quantity ?? 1, budget_usd: form.budget_usd }); setPicked({ ...EMPTY, level: r.level, subject: r.subject }); setMore([]); plan.reset(); start.reset(); }} />
       <form
         className="space-y-3 rounded-xl border bg-white p-4"
         onSubmit={(e) => {
@@ -334,25 +359,26 @@ export function BatchGeneration() {
           plan.mutate();
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Level">
-            <select className={input} value={form.level} onChange={(e) => set({ level: e.target.value, lab: undefined, tool: undefined })}>
-              {LEVELS.map((l) => (
-                <option key={l}>{l}</option>
+        <h2 className="font-semibold">Curriculum</h2>
+        <CurriculumPicker value={picked} onChange={choose} />
+        {!!picked.subject && !picked.strand && !!others.length && (
+          <details className="rounded-lg border p-3 text-sm">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium">Add other subjects of this grade{more.length ? ` (${more.length} added)` : ""}</summary>
+            <button type="button" className={button} onClick={() => { setMore(others.filter((s) => s.ready).map((s) => s.subject)); plan.reset(); start.reset(); }}>Add every subject with approved outcomes</button>
+            <div className="mt-2 grid gap-x-4 sm:grid-cols-2">
+              {others.map((s) => (
+                <label key={s.subject} className={`flex min-h-11 items-center gap-2 ${s.ready ? "" : "text-slate-500"}`}>
+                  <input type="checkbox" disabled={!s.ready} checked={more.includes(s.subject)} onChange={(e) => { setMore(e.target.checked ? [...more, s.subject] : more.filter((x) => x !== s.subject)); plan.reset(); start.reset(); }} />
+                  {s.subject}{!s.ready && (s.awaiting ? " (awaiting review)" : " (not held)")}
+                </label>
               ))}
-            </select>
-          </Field>
-          <Field label="Subject">
-            <input className={input} required minLength={2} maxLength={120} value={form.subject} onChange={(e) => set({ subject: e.target.value })} />
-          </Field>
-          <Field label="Strand (optional)">
-            <input className={input} maxLength={300} value={form.strand} onChange={(e) => set({ strand: e.target.value })} />
-          </Field>
-          <Field label="Sub-strand (optional)">
-            <input className={input} maxLength={300} value={form.subStrand} onChange={(e) => set({ subStrand: e.target.value })} />
-          </Field>
+            </div>
+          </details>
+        )}
+        <h2 className="font-semibold">What to make, and for whom</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Content">
-            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, format: undefined, component: undefined, lab: undefined, tool: undefined })}>
+            <select className={input} value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, quantity: ["PRACTICE_QUESTIONS", "ASSIGNMENTS"].includes(e.target.value) ? 10 : 1, format: undefined, component: undefined, lab: undefined, tool: undefined })}>
               <Options of={TYPES} />
             </select>
           </Field>
@@ -368,7 +394,7 @@ export function BatchGeneration() {
               <Options of={AUDIENCES} />
             </select>
           </Field>
-          <PlaceFields profile={form.profile} type={form.resourceType} level={form.level} value={form} onChange={(p) => set(pick(p))} />
+          <PlaceFields profile={form.profile} type={form.resourceType} level={picked.level} subject={picked.subject || undefined} value={form} onChange={(p) => set(pick(p))} />
           <Field label="Difficulty">
             <select className={input} value={form.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
               <Options of={{ MIXED: "Mixed", EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" }} />
@@ -389,7 +415,11 @@ export function BatchGeneration() {
             <input className={input} type="number" min={0.01} max={1000} step={0.01} required value={form.budget_usd || ""} onChange={(e) => set({ budget_usd: Number(e.target.value) })} />
           </Field>
         </div>
-        <button className={button} disabled={plan.isPending}>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!form.again} onChange={(e) => set({ again: e.target.checked || undefined })} />
+          Make new ones even where this is already saved
+        </label>
+        <button className={button} disabled={plan.isPending || !picked.level || !picked.subject}>
           Check this request
         </button>
         <Problem error={plan.error} text="This request could not be checked." />
@@ -405,6 +435,16 @@ export function BatchGeneration() {
               {p.estimate.prices.confirmed === false && " These prices are not confirmed with the provider."}
               {p.estimate.budget_needed_usd !== undefined && ` The budget must be at least $${p.estimate.budget_needed_usd.toFixed(2)}, because the highest possible cost of each request is held before it is sent.`}
             </p>
+            {p.destination && <p>Written for {AUDIENCES[form.profile]}: {placeName(p.destination)}.</p>}
+            {p.coverage && (
+              <p>
+                {p.coverage.approved.toLocaleString()} approved outcome(s) in this selection.
+                {!!Object.keys(p.coverage.blocked).length && ` Not used: ${Object.entries(p.coverage.blocked).map(([why, n]) => `${n.toLocaleString()} ${BLOCKED[why] ?? why}`).join("; ")}.`}
+              </p>
+            )}
+            {(p.subjects?.length ?? 0) > 1 && <ul className="list-disc pl-5">{p.subjects!.map((x) => <li key={x.subject}>{x.subject}: {x.resources} resource(s), {x.ai_requests} request(s), ${x.cost_usd.toFixed(2)}{!!x.already_saved && `, ${x.already_saved} already saved`}</li>)}</ul>}
+            {p.refused?.map((x) => <p key={x.subject} className="text-amber-800">{x.subject} is left out: {x.reason}</p>)}
+            {p.model && <p className="text-xs text-slate-500">AI model: {p.model}. It is set on the server.</p>}
             {p.within_budget === false && <p className="text-red-700">This is above the budget.</p>}
             {p.skipped.map((s) => (
               <p key={s.strand + s.subStrand} className="text-xs text-slate-500">
@@ -413,7 +453,7 @@ export function BatchGeneration() {
             ))}
             {!p.enabled && <p>Batch generation is switched off on this server.</p>}
             <button type="button" className={button} disabled={!p.enabled || !p.jobs.length || !p.within_budget || start.isPending || start.isSuccess} onClick={() => start.mutate()}>
-              Start generation
+              Generate and save as draft
             </button>
           </div>
         )}
@@ -425,34 +465,60 @@ export function BatchGeneration() {
         )}
       </form>
       <Problem error={jobs.error} text="The jobs could not be loaded." />
-      <ul className="divide-y rounded-xl border bg-white text-sm">
-        {jobs.data?.map((j) => (
-          <li key={j.id} className="p-3">
-            {j.input.level} · {j.input.subject} · {j.input.subStrand || "Whole selection"} · {TYPES[j.input.resourceType] ?? j.input.resourceType}
-            <p className="mt-1 text-xs text-slate-500">
-              {j.status.toLowerCase()}
-              {j.result?.count != null && ` · ${j.result.count} saved`}
-              {!!j.result?.duplicates && ` · ${j.result.duplicates} duplicate(s) dropped`}
-              {!!j.result?.cost_usd && ` · $${j.result.cost_usd.toFixed(2)}`}
-              {j.error && ` · ${j.error}`}
-            </p>
-          </li>
-        ))}
-        {!jobs.data?.length && <li className="p-3 text-slate-500">{jobs.isLoading ? "Loading…" : "No jobs yet."}</li>}
-      </ul>
+      <Problem error={again.error} text="This job could not be tried again." />
+      <h2 className="font-semibold">Progress</h2>
+      {byRequest(jobs.data ?? []).map(([key, list]) => {
+        const wanted = list.reduce((n, j) => n + (j.input.quantity ?? 0), 0), saved = list.reduce((n, j) => n + (j.result?.count ?? 0), 0), spent = list.reduce((n, j) => n + (j.result?.cost_usd ?? 0), 0), dropped = list.reduce((n, j) => n + (j.result?.duplicates ?? 0), 0);
+        const failed = list.filter((j) => ["FAILED", "PAUSED"].includes(j.status)).length, waiting = list.filter((j) => ["QUEUED", "RUNNING"].includes(j.status)).length, [first] = list;
+        return (
+          <details key={key} className="rounded-xl border bg-white text-sm" open={waiting > 0 || failed > 0}>
+            <summary className="cursor-pointer p-3">
+              <b>{first.input.level} {[...new Set(list.map((j) => j.input.subject))].join(", ")}</b> · {TYPES[first.input.resourceType] ?? first.input.resourceType} · {new Date(first.createdAt).toLocaleDateString("en-KE")}
+              <span className="mt-1 block text-xs text-slate-500">
+                {saved} of {wanted} saved{waiting ? ` · ${waiting} job(s) to go` : ""}{failed ? ` · ${failed} failed` : ""}{dropped ? ` · ${dropped} too alike, left out` : ""} · ${spent.toFixed(2)} spent{first.input.budget_usd ? ` of $${first.input.budget_usd.toFixed(2)}` : ""}
+              </span>
+            </summary>
+            <ul className="divide-y border-t">
+              {list.map((j) => (
+                <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                  <div>
+                    {j.input.subject} · {j.input.subStrand || "Whole selection"}
+                    <p className="mt-1 text-xs text-slate-500">
+                      {j.status.toLowerCase()}
+                      {j.result?.count != null && ` · ${j.result.count} saved`}
+                      {!!j.result?.duplicates && ` · ${j.result.duplicates} duplicate(s) dropped`}
+                      {!!j.result?.cost_usd && ` · $${j.result.cost_usd.toFixed(2)}`}
+                      {j.error && ` · ${j.error}`}
+                    </p>
+                  </div>
+                  {["FAILED", "PAUSED"].includes(j.status) && <button className={button} disabled={again.isPending} onClick={() => again.mutate(j.id)}>Try again within the same budget</button>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
+      {!jobs.data?.length && <p className="rounded-xl border bg-white p-3 text-sm text-slate-500">{jobs.isLoading ? "Loading…" : "No jobs yet."}</p>}
     </>
   );
 }
 
+const STAGES: Record<Stage, string> = { AWAITING_REVIEW: "Draft, awaiting review", APPROVED: "Approved", SCHEDULED: "Scheduled", PUBLISHED: "Published", WITHDRAWN: "Withdrawn", REJECTED: "Rejected" };
+/** Every generated document, kept in the database until a person deletes the account that owns it. Questions are kept in the question bank. */
 export function GeneratedDocuments() {
-  const [status, setStatus] = useState("DRAFT");
+  const [stage, setStage] = useState("AWAITING_REVIEW"), [where, setWhere] = useState<Selection>(EMPTY);
+  const [f, setF] = useState({ type: "", profile: "", component: "", search: "" });
+  const placeName = usePlaceName(), places = usePlaces().data;
+  const filters = { ...f, stage, level: where.level, subject: where.subject, strand: where.strand };
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
   const client = useQueryClient(), [picked, setPicked] = useState<string[]>([]);
   const query = useQuery({
-    queryKey: ["library-documents", status, page],
-    queryFn: () => registryApi.documents({ page, ...(status ? { status } : {}) }),
+    queryKey: ["library-documents", filters, page],
+    queryFn: () => registryApi.documents({ page, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) }),
+    placeholderData: (old) => old,
   });
+  const filter = (change: () => void) => { change(); setPage(1); setPicked([]); };
   const chosen = (query.data?.items ?? []).filter((d) => picked.includes(d.id));
   const approve = useMutation({
     mutationFn: () => registryApi.reviewDocuments(chosen.map(({ id, updated_at }) => ({ id, updated_at }))),
@@ -471,12 +537,28 @@ export function GeneratedDocuments() {
     );
   return (
     <>
-      <Field label="Status">
-        <select className={`${input} max-w-xs`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); setPicked([]); }}>
-          <option value="">All</option>
-          <Options of={statusText} />
-        </select>
-      </Field>
+      <p className="text-sm text-slate-600">Documents made on this platform. Practice and assignment questions are in the <Link className="underline" to="/platform/question-bank">question bank</Link>. Teachers' and trainees' own documents are private and never listed here.</p>
+      <nav aria-label="Status" className="flex flex-wrap gap-2">
+        {[["", "All"], ...Object.entries(STAGES)].map(([key, label]) => (
+          <button key={key} className={`${button} ${stage === key ? "!bg-[#101820] text-white" : ""}`} aria-pressed={stage === key} onClick={() => filter(() => setStage(key))}>{label}</button>
+        ))}
+      </nav>
+      <details className="rounded-xl border bg-white p-3 text-sm">
+        <summary className="min-h-11 cursor-pointer py-2 font-medium">Search and filter</summary>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <Field label="Words in the title"><input type="search" className={input} maxLength={100} value={f.search} onChange={(e) => filter(() => setF({ ...f, search: e.target.value }))} /></Field>
+          <Field label="Content"><select className={input} value={f.type} onChange={(e) => filter(() => setF({ ...f, type: e.target.value }))}><option value="">All content</option><Options of={TYPES} /></select></Field>
+          <Field label="Audience"><select className={input} value={f.profile} onChange={(e) => filter(() => setF({ ...f, profile: e.target.value, component: "" }))}><option value="">All audiences</option><Options of={AUDIENCES} /></select></Field>
+          <Field label="Workspace part">
+            <select className={input} value={f.component} onChange={(e) => filter(() => setF({ ...f, component: e.target.value }))}>
+              <option value="">Any part</option>
+              {places?.components.filter((c) => !f.profile || c.workspace === WORKSPACE_OF[f.profile]).map((c) => <option key={c.key} value={c.key}>{c.label} ({c.workspace.toLowerCase()})</option>)}
+            </select>
+          </Field>
+        </div>
+        <div className="mt-3"><CurriculumPicker value={where} onChange={(v) => filter(() => setWhere(v))} /></div>
+      </details>
+      <p className="text-xs text-slate-500">{query.data?.total ?? 0} document(s)</p>
       <Problem error={query.error ?? approve.error} text="The documents could not be loaded." />
       {!!chosen.length && <button className={button} disabled={approve.isPending} onClick={() => approve.mutate()}>Approve {chosen.length} I have read</button>}
       {approve.data && (
@@ -492,8 +574,12 @@ export function GeneratedDocuments() {
             <div className="min-w-0 flex-1">
               <p className="break-words font-medium">{d.title}</p>
               <p className="mt-1 text-xs text-slate-500">
-                {d.level} · {d.subject} · {d.type.label} · {statusText[d.review_status]}
-                {d._count.publications > 0 && " · Has publication settings"}
+                {d.level} · {d.subject} · {d.type.label} · {d.stage ? STAGES[d.stage] : statusText[d.review_status]}
+                {!!d._count.versions && ` · ${d._count.versions} earlier version(s)`}
+                {d.cost_usd != null && ` · ${dollars(d.cost_usd)}`}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {d.places?.length ? d.places.map((p) => `${AUDIENCES[p.profile]}: ${placeName({ component: p.component, lab: null })}`).join("; ") : d.meant_for?.profile ? `Meant for ${AUDIENCES[d.meant_for.profile]}: ${placeName({ component: d.meant_for.component, lab: null })}` : ""}
               </p>
             </div>
             <button className={button} aria-label={`Open ${d.title}`} onClick={() => setOpen(d.id)}>
@@ -526,6 +612,7 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
   });
   const publish = useMutation({ mutationFn: (settings: object) => registryApi.publishDocument(doc.id, settings), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: number) => registryApi.unpublishDocument(doc.id, id), onSuccess: refresh });
+  const withdraw = useMutation({ mutationFn: () => registryApi.withdrawDocument(doc.id), onSuccess: refresh });
   const placeName = usePlaceName();
   const calendar = useQuery({ queryKey: ["academic-calendar"], queryFn: registryApi.calendar });
   const [profile, setProfile] = useState(doc.type.profiles[0]?.profile ?? "");
@@ -533,11 +620,12 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
   const [place, setPlace] = useState<Place>(meant && WORKSPACE_OF[profile] === meant.component.split(".")[0].toUpperCase() ? { component: meant.component, lab: meant.lab ?? undefined, tool: meant.tool ?? undefined } : {});
   const [period, setPeriod] = useState("");
   const dirty = title !== doc.title || body !== doc.body;
-  const busy = save.isPending || review.isPending || publish.isPending || remove.isPending;
+  const busy = save.isPending || review.isPending || publish.isPending || remove.isPending || withdraw.isPending;
   return (
     <section className="space-y-4 rounded-xl border bg-white p-4">
       <p className="text-sm text-slate-500">
-        {doc.level} · {doc.subject} · {doc.type.label} · {statusText[doc.review_status]}
+        {doc.level} · {doc.subject} · {doc.type.label} · {doc.stage ? STAGES[doc.stage] : statusText[doc.review_status]}
+        {doc.provenance?.generation && ` · ${doc.provenance.generation.model}, ${dollars(doc.provenance.generation.cost_usd / (doc.provenance.generation.resources || 1))}`}
       </p>
       <Field label="Title">
         <input className={input} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -565,6 +653,18 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
           </ul>
         </details>
       )}
+      {!!doc.versions?.length && (
+        <details className="text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">Earlier versions ({doc.versions.length})</summary>
+          {doc.versions.map((v) => (
+            <details key={v.id} className="mt-2 rounded-lg border p-3">
+              <summary className="cursor-pointer">{v.title} · until {new Date(v.replaced_at).toLocaleString("en-KE")}</summary>
+              <DocumentText body={v.body} />
+              <button className={`${button} mt-2`} onClick={() => { setTitle(v.title); setBody(v.body); }}>Put this text back in the editor</button>
+            </details>
+          ))}
+        </details>
+      )}
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={!dirty || busy} onClick={() => save.mutate()}>Save changes</button>
         <button className={button} disabled={dirty || busy || doc.review_status === "APPROVED"} onClick={() => review.mutate("APPROVED")}>Approve</button>
@@ -572,10 +672,13 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
       </div>
       {doc.provenance && !doc.publications.length && <WriteAgain kind="DOCUMENT" id={doc.id} onDone={refresh} />}
       {doc.review_status === "APPROVED" && <p className="text-xs text-slate-500">Saving changes removes approval and publication.</p>}
-      <Problem error={save.error ?? review.error ?? publish.error ?? remove.error} text="This could not be saved." />
+      <Problem error={save.error ?? review.error ?? publish.error ?? remove.error ?? withdraw.error} text="This could not be saved." />
       {doc.review_status === "APPROVED" && (
         <>
-          <h2 className="font-semibold">Publication</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Publication</h2>
+            {!!doc.publications.length && <button className={button} disabled={busy} onClick={() => window.confirm("Take this back from every workspace? Learners keep their own records.") && withdraw.mutate()}>Withdraw from every workspace</button>}
+          </div>
           <ul className="divide-y rounded-lg border text-sm">
             {doc.publications.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
@@ -614,7 +717,7 @@ function Document({ doc, publishing }: { doc: LibraryDocumentDetail; publishing:
                 </select>
               </Field>
               <Field label="School ID (optional)"><input className={input} name="school_id" type="number" min={1} /></Field>
-              <PlaceFields profile={profile} type={doc.type_code} level={doc.level} value={place} onChange={setPlace} />
+              <PlaceFields profile={profile} type={doc.type_code} level={doc.level} subject={doc.subject} value={place} onChange={setPlace} />
               {!!calendar.data?.length && (
                 <Field label="Term or holiday (optional)">
                   <select className={input} value={period} onChange={(e) => setPeriod(e.target.value)}>
@@ -648,6 +751,7 @@ export function PublishingSchedule() {
   const client = useQueryClient(), placeName = usePlaceName();
   const calendar = useQuery({ queryKey: ["academic-calendar"], queryFn: registryApi.calendar });
   const [f, setF] = useState({ level: "G10", subject: "", type: "", profiles: ["LS"], school_id: "", every: "WEEK", rotate_by: "SUBJECT", per_release: 1, keep: true, requires_subscription: false, period_id: "", publish_at: "", expires_at: "" });
+  const subjects = useLevelSubjects(f.level);
   const [place, setPlace] = useState<Place>({});
   const body = () => ({
     ...(f.level ? { level: f.level } : {}), ...(f.subject.trim() ? { subject: f.subject.trim() } : {}), ...(f.type ? { type: f.type } : {}), ...(f.school_id ? { school_id: Number(f.school_id) } : {}),
@@ -665,8 +769,8 @@ export function PublishingSchedule() {
       <form className="space-y-3 rounded-xl border bg-white p-4" aria-label="Publishing schedule" onSubmit={(e) => { e.preventDefault(); plan.mutate(); }}>
         <p className="text-sm text-slate-600">Uses approved documents only.</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Level"><select className={input} value={f.level} onChange={(e) => { set({ level: e.target.value }); setPlace({}); }}><option value="">All levels</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></Field>
-          <Field label="Subject (optional)"><input className={input} maxLength={120} value={f.subject} onChange={(e) => set({ subject: e.target.value })} /></Field>
+          <Field label="Level"><select className={input} value={f.level} onChange={(e) => { set({ level: e.target.value, subject: "" }); setPlace({}); }}><option value="">All levels</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></Field>
+          <Field label="Subject (optional)"><select className={input} value={f.subject} onChange={(e) => set({ subject: e.target.value })}><option value="">All subjects</option>{subjects.data?.subjects?.map((s) => <option key={s.subject}>{s.subject}</option>)}</select></Field>
           <Field label="Content"><select className={input} value={f.type} onChange={(e) => { set({ type: e.target.value }); setPlace({}); }}><option value="">All content</option><Options of={TYPES} /></select></Field>
           <Field label="School ID (optional)"><input className={input} type="number" min={1} value={f.school_id} onChange={(e) => set({ school_id: e.target.value })} /></Field>
           <fieldset className="flex flex-wrap gap-x-4 text-sm sm:col-span-2">

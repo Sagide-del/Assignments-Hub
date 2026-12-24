@@ -53,7 +53,7 @@ Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 
 | --- | --- |
 | Back up and restore | 132 tables and 2,193 rows identical |
 | Apply this release's migrations | Every existing record unchanged |
-| Prisma alignment | 31 new tables match. Older differences remain and predate this work |
+| Prisma alignment | 32 new tables match. Older differences remain and predate this work |
 | Kept | 21 users, 3 schools, subscriptions, payments and learning records |
 | Import twice | Second run added nothing; both runs recorded |
 | Review decision | Survived the second import. Nothing approved |

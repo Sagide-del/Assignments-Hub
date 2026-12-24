@@ -10,7 +10,7 @@ import { COACH_HELP } from "./trainee-coach.service";
 import { DOCUMENTS } from "../curriculum-registry/document-writer.service";
 
 /**
- * Five journeys through the whole application over HTTP, with every guard on. The curriculum text is invented
+ * Journeys through the whole application over HTTP, with every guard on. The curriculum text is invented
  * and the AI is a fake. Needs its own database built by `prisma migrate deploy`: the job worker runs here too.
  */
 const DATABASE = process.env.CURRICULUM_JOURNEY_TEST_DATABASE_URL;
@@ -94,7 +94,7 @@ suite("Journeys from curriculum to learner", () => {
   beforeAll(async () => {
     const url = new URL(DATABASE!);
     if (url.hostname !== "127.0.0.1" || !/^\/curriculum_\w*test$/.test(url.pathname)) throw Error("Use a disposable local curriculum_*test database");
-    const env = { DATABASE_URL: DATABASE!, DIRECT_URL: DATABASE!, JWT_SECRET: "journey-test-only", CURRICULUM_CONTEXT_ENABLED: "true", CURRICULUM_GENERATION_ENABLED: "true", CURRICULUM_PUBLISHING_ENABLED: "true" };
+    const env = { DATABASE_URL: DATABASE!, DIRECT_URL: DATABASE!, JWT_SECRET: "journey-test-only", CURRICULUM_CONTEXT_ENABLED: "true", CURRICULUM_GENERATION_ENABLED: "true", CURRICULUM_PUBLISHING_ENABLED: "true", GOOGLE_CLIENT_ID: "journeys.apps.googleusercontent.com", ...(process.env.LIBRARY_CHROMIUM_EXECUTABLE ? { TEACHER_PDF_CHROMIUM_EXECUTABLE: process.env.LIBRARY_CHROMIUM_EXECUTABLE } : {}) };
     for (const [k, v] of Object.entries(env)) { saved[k] = process.env[k]; process.env[k] = v; }
     const { AppModule } = await import("../app.module"), { OpenaiService } = await import("../ai/openai.service");
     app = await NestFactory.create(AppModule, { logger: false });
@@ -313,6 +313,224 @@ suite("Journeys from curriculum to learner", () => {
     // Each request left its cost and its times for the evaluation.
     const spent = await db.aiGenerationCost.findMany({ where: { purpose: "CURRICULUM_BATCH" }, orderBy: { id: "desc" }, take: 5 });
     expect(spent.every((s) => s.status === "SUCCESS" && s.actual_usd! > 0 && s.settled_at! >= s.created_at)).toBe(true);
+  });
+
+  /** For routes that need no account, and for reading files. */
+  const open = (method: string, path: string, body?: object, token?: string) => fetch(`${base}/api/v1/${path}`, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) });
+  const signedIn = (pair: any): Account => ({ id: pair.user.id, schoolId: pair.user.schoolId, role: pair.user.role });
+  const senior = async () => {
+    const names: [string, string[]][] = [["STEM", ["Pure Sciences", "Applied Sciences"]], ["Social Sciences", ["Humanities"]]];
+    for (const [order, [name, tracks]] of names.entries()) {
+      const key = name.toLowerCase().replace(/ /g, "-"), p = await db.pathway.upsert({ where: { key }, create: { key, name, description: "Fixture", icon: "fa-flask", order }, update: {} });
+      for (const [i, t] of tracks.entries()) if (!(await db.track.findFirst({ where: { name: t, pathwayId: p.id } }))) await db.track.create({ data: { key: t.toLowerCase().replace(/ /g, "-"), name: t, description: "Fixture", icon: "fa-flask", order: i, isPublished: true, pathwayId: p.id, requiredSubjects: [], careers: [], skills: [], universitiesKenya: [], universitiesIntl: [] } });
+    }
+    for (const [subject, pathway, track] of [["Biology", "STEM", "Pure Sciences"], ["Chemistry", "STEM", "Pure Sciences"], ["Physics", "STEM", "Pure Sciences"], ["Computer Studies", "STEM", "Applied Sciences"], ["History and Citizenship", "Social Sciences", "Humanities"]])
+      await db.curriculumTaxonomy.upsert({ where: { id: `journey-g10-${subject}` }, create: { id: `journey-g10-${subject}`, level: "Senior", grade: 10, subject, pathway, track, topics: [] }, update: {} });
+    return db.track.findFirstOrThrow({ where: { name: "Pure Sciences", pathway: { name: "STEM" } } });
+  };
+
+  it("A. registers an independent senior learner whose subjects survive signing out", async () => {
+    const pure = await senior(), username = `solo.${tag}`.replace(/\.(\d)/, ".s$1"), password = "a-long-password";
+    const menus: any = await (await open("GET", "academic/subjects?level=G10")).json();
+    expect(menus.subjects.map((s: any) => s.subject)).toEqual(expect.arrayContaining(["Biology", "Chemistry", "Physics"]));
+    expect((await open("POST", "auth/independent/register", { name: "Senior Solo", username, grade: "Grade 10", pathway: "STEM", password })).status).toBeLessThan(300);
+    const login = async () => signedIn(await (await open("POST", "auth/independent/login", { identifier: username, password })).json());
+    const me = await login();
+    const science = { elective_subjects: ["Biology", "Chemistry", "Physics"], track_id: pure.id };
+    for (const wrong of [{ elective_subjects: ["Biology", "Chemistry"] }, { elective_subjects: ["Biology", "Chemistry", "Invented Studies"] }, { track_id: 999999 }, { combination_id: randomUUID() }]) expect((await call("POST", "student/subjects", me, { ...science, ...wrong })).status).toBe(400);
+    const combination = menus.combinations.find((c: any) => ["Biology", "Chemistry", "Physics"].every((s) => c.subjects.includes(s)));
+    // A combination from another pathway or with other subjects is refused, even though it is a real one.
+    const other = (await db.moE_Combination.findFirstOrThrow({ where: { is_verified: true, pathway: { not: { contains: "STEM" } } } })).id;
+    expect((await call("POST", "student/subjects", me, { ...science, combination_id: other })).status).toBe(400);
+    await ok("POST", "student/subjects", me, { ...science, ...(combination ? { combination_id: combination.id } : {}) });
+    await ok("POST", "student/mathematics", me, { selection: "CORE_MATHEMATICS", expectedVersion: 0 });
+    const back = await login(), saved = await ok("GET", "student/subjects", back);
+    expect(saved).toMatchObject({ grade: 10, independent: true, can_change: true, elective_subjects: science.elective_subjects, current_track: { name: "Pure Sciences", pathway: "STEM" } });
+    expect(await ok("GET", "student/mathematics", back)).toMatchObject({ selection: "CORE_MATHEMATICS" });
+    await db.user.update({ where: { id: me.id }, data: { isIndependentTrial: false } });
+    const scope = await ok("GET", "student/content-scope", back);
+    expect(scope).toMatchObject({ grade: 10, assignment_setup_required: false });
+    expect(scope.subjects).toEqual(expect.arrayContaining(["Biology", "Chemistry", "Physics"]));
+    // Correcting the grade keeps the account and clears choices that no longer apply.
+    await ok("POST", "student/subjects", back, { elective_subjects: [], grade: 9 });
+    expect(await ok("GET", "student/subjects", back)).toMatchObject({ grade: 9, elective_subjects: [] });
+  });
+
+  it("B. keeps a school learner to what the school recorded", async () => {
+    const pure = await db.track.findFirstOrThrow({ where: { name: "Pure Sciences" } }), work = await db.assignment.count({ where: { schoolId: school } });
+    const u = await db.user.create({ data: { name: "Senior", role: "STUDENT", schoolId: school, grade: "Grade 10", admissionNumber: `S10${tag}`, studentProfile: { create: { grade: "Grade 10" } } } }), pupil: Account = { id: u.id, schoolId: school, role: "STUDENT" };
+    const first = { elective_subjects: ["Biology", "Chemistry", "Physics"], track_id: pure.id }, second = { ...first, elective_subjects: ["Biology", "Chemistry", "Computer Studies"] };
+    await ok("POST", "student/subjects", pupil, first);
+    expect((await call("POST", "student/subjects", pupil, second)).status).toBe(403);
+    expect((await call("POST", "student/subjects", pupil, { ...first, grade: 11 })).status).toBe(403);
+    expect((await call("PATCH", `users/${u.id}`, pupil, { grade: "Grade 12" })).status).toBe(403);
+    expect((await call("POST", `student/school-learners/${u.id}/subjects`, teacher, second)).status).toBe(403);
+    await ok("POST", `student/school-learners/${u.id}/subjects`, head, second);
+    expect(await ok("GET", "student/subjects", pupil)).toMatchObject({ can_change: false, elective_subjects: ["Biology", "Chemistry", expect.stringMatching(/^Computer/)] });
+    // An administrator of one school cannot touch another school's learner.
+    expect((await call("POST", `student/school-learners/${solo.id}/subjects`, head, second)).status).toBeGreaterThanOrEqual(400);
+    expect(await db.assignment.count({ where: { schoolId: school } })).toBe(work);
+  });
+
+  const google = async (sub: string, email: string, extra: object = {}) => {
+    const { OAuth2Client } = await import("google-auth-library");
+    return jest.spyOn(OAuth2Client.prototype, "verifyIdToken").mockImplementation(async () => ({ getPayload: () => ({ sub, email, email_verified: true, name: "Google Person", iss: "https://accounts.google.com", ...extra }) }) as never);
+  };
+  const credential = "x".repeat(40);
+
+  it("C. writes a teacher's lesson plan from the exact outcomes they chose", async () => {
+    const email = `teacher.${tag}@example.test`;
+    await google(`g-teacher-${tag}`, email);
+    const registration = { phone: "0712345678", teaching_subjects: [{ grade: 8, subject: science }] };
+    const signIn = async () => { const r = await open("POST", "auth/teacher/google", { credential }); return signedIn(await r.json()); };
+    expect((await open("POST", "auth/teacher/google", { credential, registration })).status).toBeLessThan(300);
+    const me = await signIn();
+    const outline = await ok("GET", `academic/outline?${new URLSearchParams({ level: "G8", subject: science })}`, me), part = outline.sub_strands.find((s: any) => s.sub_strand === heat), elsewhere = outline.sub_strands.find((s: any) => s.sub_strand === mix);
+    expect(outline.version).toBe(`fixture ${tag}`);
+    const chosen = part.outcomes[1], ask = {
+      type_code: "LESSON_PLANS", grade: "Grade 8", subject: science, strand: part.strand, sub_strand: heat, outcomes: [chosen.id], version: outline.version, difficulty: "MIXED",
+      lesson: { class_name: "8 East", term: "Term 1", week: 3, minutes: 60, date: "2027-01-20" },
+    };
+    expect((await call("POST", "workspace/personal-resources/generate", me, ask)).status).toBe(403); // generating needs the existing subscription
+    await db.teacher_Subscription.create({ data: { teacher_id: me.id, status: "ACTIVE", start_date: new Date(Date.now() - 86_400_000), end_date: new Date(Date.now() + 86_400_000) } });
+    const sent = prompts.length;
+    for (const wrong of [{ outcomes: [elsewhere.outcomes[0].id] }, { outcomes: ["invented"] }, { subject: "Mathematics" }, { pathway: "STEM" }, { version: "1999" }, { strand: undefined, sub_strand: undefined, outcomes: undefined }])
+      expect((await call("POST", "workspace/personal-resources/generate", me, { ...ask, ...wrong })).status).toBeGreaterThanOrEqual(400);
+    expect(prompts.length).toBe(sent);
+    const plan = await ok("POST", "workspace/personal-resources/generate", me, ask), prompt = prompts[prompts.length - 1];
+    expect(prompt).toContain(chosen.text);
+    expect(prompt).not.toContain(part.outcomes[0].text);
+    expect(prompt).toContain("60-minute");
+    // The class name is printed on the plan and is never sent to the provider.
+    expect(prompt).not.toContain("8 East");
+    expect(plan.body).toMatch(/^Class: 8 East · Term: Term 1 · Week: 3/);
+    const again = await signIn(), kept = await ok("GET", `workspace/personal-resources/${plan.id}`, again);
+    expect(again.id).toBe(me.id);
+    expect(kept.curriculum).toMatchObject({ level: "G8", subject: science, outcomes: [chosen.id] });
+    await ok("PATCH", `workspace/personal-resources/${plan.id}`, again, { title: "Heating <b>lesson</b>", body: `${kept.body}\n\n<script>alert(1)</script>` });
+    const token = jwt.sign({ sub: me.id, schoolId: me.schoolId, role: me.role }), word = await (await open("GET", `workspace/personal-resources/${plan.id}/word`, undefined, token)).text();
+    expect(word).toContain("8 East");
+    expect(word).not.toMatch(/<script|<b>lesson/);
+    if (process.env.LIBRARY_CHROMIUM_EXECUTABLE) expect((await (await open("GET", `workspace/personal-resources/${plan.id}/pdf`, undefined, token)).text()).slice(0, 4)).toBe("%PDF");
+    for (const who of [teacher, admin, trainee]) expect((await call("GET", `workspace/personal-resources/${plan.id}`, who)).status).toBeGreaterThanOrEqual(403);
+    // A worksheet becomes class work for a school teacher; another teacher cannot use it.
+    const sheet = await ok("POST", "workspace/personal-resources/generate", teacher, { ...ask, type_code: "WORKSHEETS", lesson: undefined, support: "EXTENSION" });
+    const work = { title: "Extension sheet", subject: science, grade: "Grade 8", targetStream: "East", purpose: "EXTENSION", libraryResourceId: sheet.id, isPublished: true, questions: [{ questionText: "Do the sheet.", questionType: "ESSAY", points: 5 }] };
+    expect((await call("POST", "assignments", stranger, work)).status).toBe(400);
+    const given = await ok("POST", "assignments", teacher, work);
+    expect(((await ok("GET", "assignments", learner)) as any[]).some((a) => a.id === given.id)).toBe(true);
+  });
+
+  it("D. lets a trainee join with Google and combine a diploma method with a class lesson", async () => {
+    const email = `trainee.${tag}@example.test`, registration = { phone: "0712345678", institution: "Fixture College", year_of_study: 2 };
+    await google(`g-trainee-${tag}`, email);
+    const refused = await open("POST", "auth/trainee/google", { credential });
+    expect(refused.status).toBe(409);
+    const made = await (await open("POST", "auth/trainee/google", { credential, registration })).json(), me = signedIn(made);
+    expect(me.role).toBe("TEACHER_TRAINEE");
+    // The same identity on the teacher page opens the same account, with no new rights.
+    expect(signedIn(await (await open("POST", "auth/teacher/google", { credential, registration: { phone: "0712345678", teaching_subjects: [{ grade: 8, subject: science }] } })).json())).toEqual(me);
+    expect(await db.user.count({ where: { email } })).toBe(1);
+    // Another Google identity with the same address cannot take the account over.
+    await google(`g-thief-${tag}`, email);
+    for (const page of ["trainee", "teacher"]) expect((await open("POST", `auth/${page}/google`, { credential, passwordConfirmation: "guess-the-password" })).status).toBe(409);
+    // An address that a school manages is never linked.
+    await db.user.update({ where: { id: head.id }, data: { email: `head.${tag}@example.test` } });
+    await google(`g-head-${tag}`, `head.${tag}@example.test`);
+    expect((await open("POST", "auth/trainee/google", { credential, registration })).status).toBe(409);
+    await google(`g-trainee-${tag}`, email, { email_verified: false });
+    expect((await open("POST", "auth/trainee/google", { credential })).status).toBe(401);
+    expect(await ok("GET", "trainee/profile", me)).toMatchObject({ institution: "Fixture College", onboarded: false, signs_in_with: { google: true, password: false } });
+    expect(await ok("PUT", "trainee/profile", me, { name: "New Name", year_of_study: 3 })).toMatchObject({ name: "New Name", institution: null, year_of_study: 3 });
+    await ok("PUT", "trainee/choices", me, { learning_areas: ["Microteaching"], practice_levels: ["G6"], practice_subjects: ["Mathematics"] });
+    const outline = async (level: string, subject: string) => (await ok("GET", `academic/outline?${new URLSearchParams({ level, subject })}`, me)).sub_strands[0];
+    const lesson = await outline("G6", "Mathematics"), method = await outline("DTE", "Microteaching");
+    const ask = { type_code: "SAMPLE_LESSON_PLANS", grade: "Grade 6", subject: "Mathematics", strand: lesson.strand, sub_strand: lesson.sub_strand, outcomes: [lesson.outcomes[0].id], method_area: "Microteaching", method_strand: method.strand, method_outcomes: [method.outcomes[1].id] };
+    const plan = await ok("POST", "workspace/personal-resources/generate", me, ask), prompt = prompts[prompts.length - 1];
+    expect(prompt).toContain(lesson.outcomes[0].text);
+    expect(prompt).toContain(method.outcomes[1].text);
+    expect(prompt).not.toContain(method.outcomes[0].text);
+    expect((await call("POST", "workspace/personal-resources/generate", me, { ...ask, method_outcomes: [lesson.outcomes[0].id] })).status).toBeGreaterThanOrEqual(400);
+    for (const who of [trainee, teacher, admin]) expect((await call("GET", `workspace/personal-resources/${plan.id}`, who)).status).toBeGreaterThanOrEqual(403);
+    for (const path of ["assignments", "users", "teacher/productivity/classes", "platform/library-documents"]) expect((await call("GET", path, me)).status).toBe(403);
+  });
+
+  it("E. takes a platform administrator from selection to the learner's workspace and back", async () => {
+    const outline = await ok("GET", `academic/outline?${new URLSearchParams({ level: "G8", subject: science })}`, admin);
+    expect(outline.sub_strands.flatMap((s: any) => s.outcomes).every((o: any) => o.blocked === null)).toBe(true);
+    const request = { level: "G8", subject: science, subjects: [science], strand: "1.0 Fixture Matter", outcomes: outline.sub_strands[0].outcomes.map((o: any) => o.id), resourceType: "LEARNER_NOTES", difficulty: "HARD", quantity: 1, profile: "LS", budget_usd: 1, again: true };
+    const shown = await ok("POST", "platform/curriculum-batches/preview", admin, request), sent = prompts.length;
+    expect(shown).toMatchObject({ resources: 1, ai_requests: 1, within_budget: true, coverage: { approved: 2, blocked: {} }, subjects: [{ subject: science }], destination: { component: "learner.study-hub" } });
+    expect(shown.model).toBeTruthy();
+    expect(prompts.length).toBe(sent);
+    await db.curriculumTaxonomy.upsert({ where: { id: "journey-g8-maths" }, create: { id: "journey-g8-maths", level: "Junior", grade: 8, subject: "Mathematics", topics: [] }, update: {} });
+    // A whole grade: what is ready goes ahead, and what is not is named with its reason.
+    const grade = await ok("POST", "platform/curriculum-batches/preview", admin, { ...request, subjects: [science, "Mathematics"], strand: undefined, outcomes: undefined });
+    expect(grade).toMatchObject({ subjects: [{ subject: science }], refused: [{ subject: "Mathematics", reason: expect.any(String) }] });
+    expect((await call("POST", "platform/curriculum-batches/preview", admin, { ...request, subjects: [science, "Mathematics"] })).status).toBe(400);
+    expect((await call("POST", "platform/curriculum-batches", admin, { ...request, budget_usd: 0.01 })).status).toBe(400);
+    expect((await call("POST", "platform/curriculum-batches/preview", head, request)).status).toBe(403);
+    const id = (await generate(request)).documentIds[0] as string;
+    const find = async (q: object) => ((await ok("GET", `platform/library-documents?${new URLSearchParams({ level: "G8", ...q } as any)}`, admin)).items as any[]).find((d) => d.id === id);
+    expect(await find({ stage: "AWAITING_REVIEW", type: "LEARNER_NOTES", component: "learner.study-hub", profile: "LS", difficulty: "HARD" })).toMatchObject({ stage: "AWAITING_REVIEW", cost_usd: expect.any(Number), meant_for: { profile: "LS", component: "learner.study-hub" } });
+    expect(await find({ component: "teacher.planner" })).toBeUndefined();
+    const reads = async (who: Account) => (await call("GET", `workspace/library/${id}`, who)).status;
+    expect(await reads(learner)).toBeGreaterThanOrEqual(400);
+    const draft = await ok("GET", `platform/library-documents/${id}`, admin), title = `Edited notes ${tag}`;
+    const edited = await ok("PATCH", `platform/library-documents/${id}`, admin, { title, body: draft.body, updated_at: draft.updated_at });
+    expect(edited.versions).toEqual([expect.objectContaining({ title: draft.title, body: draft.body })]);
+    expect((await call("POST", `platform/library-documents/${id}/publications`, admin, { profile: "LS" })).status).toBe(400);
+    await ok("POST", `platform/library-documents/${id}/review`, admin, { decision: "APPROVED", updated_at: edited.updated_at });
+    expect(await find({ stage: "APPROVED", search: title.toUpperCase() })).toBeDefined();
+    const soon = new Date(Date.now() + 86_400_000).toISOString(), waiting = await ok("POST", `platform/library-documents/${id}/publications`, admin, { profile: "LS", school_id: school, publish_at: soon });
+    expect(await find({ stage: "SCHEDULED" })).toBeDefined();
+    expect(await reads(learner)).toBeGreaterThanOrEqual(400);
+    await ok("DELETE", `platform/library-documents/${id}/publications/${waiting.id}`, admin);
+    const now = { profile: "LS", school_id: school };
+    await ok("POST", `platform/library-documents/${id}/publications`, admin, now);
+    expect((await call("POST", `platform/library-documents/${id}/publications`, admin, now)).status).toBe(409);
+    expect(await find({ stage: "PUBLISHED" })).toMatchObject({ places: [{ profile: "LS", component: "learner.study-hub" }] });
+    expect(await reads(learner)).toBe(200);
+    expect(await reads(solo)).toBeGreaterThanOrEqual(400);
+    await ok("PUT", `workspace/library/${id}/progress`, learner, { status: "COMPLETED" });
+    // Withdrawn: gone from the workspace, kept in the repository, and the learner's record stays. Then sent out again without writing it again.
+    await ok("POST", `platform/library-documents/${id}/withdraw`, admin);
+    expect(await find({ stage: "WITHDRAWN" })).toBeDefined();
+    expect(await reads(learner)).toBeGreaterThanOrEqual(400);
+    expect(await db.personalResourceProgress.count({ where: { resource_id: id, user_id: learner.id, status: "COMPLETED" } })).toBe(1);
+    const written = prompts.length;
+    await ok("POST", `platform/library-documents/${id}/publications`, admin, { ...now, profile: "LS" });
+    expect([await reads(learner), prompts.length]).toEqual([200, written]);
+  });
+
+  it("F. records tracks only for an administrator and refuses selections that do not fit", async () => {
+    await senior();
+    const add = { grade: 10, subject: "Computer Studies", pathway: "STEM", track: "Pure Sciences" };
+    for (const who of [head, teacher, learner]) expect((await call("POST", "platform/academic/placements", who, add)).status).toBe(403);
+    for (const wrong of [{ track: "Humanities" }, { subject: "Invented Studies" }, { subject: "English" }]) expect((await call("POST", "platform/academic/placements", admin, { ...add, ...wrong })).status).toBeGreaterThanOrEqual(400);
+    const before = await ok("GET", "platform/academic/placements/10", admin);
+    for (const c of before.configured) await ok("DELETE", `platform/academic/placements/${c.id}`, admin);
+    const row = (await ok("POST", "platform/academic/placements", admin, add)).configured[0];
+    expect((await call("POST", "platform/academic/placements", admin, add)).status).toBe(409);
+    const subjects: any = await (await open("GET", "academic/subjects?level=G10")).json();
+    expect(subjects.subjects.find((s: any) => /^Computer/.test(s.subject)).placements).toEqual(expect.arrayContaining([expect.objectContaining({ track: "Pure Sciences" })]));
+    await ok("DELETE", `platform/academic/placements/${row.id}`, admin);
+    expect((await call("DELETE", "platform/academic/placements/journey-g10-Biology", admin)).status).toBe(404);
+    // Text that nobody has approved is counted for a teacher and never shown. An administrator sees it with the reason.
+    const form = new FormData(), about = new URLSearchParams({ level: "G8", subject: "Agriculture" }), secret = `unreviewed fixture wording ${tag}`;
+    form.append("file", new Blob([designFixture("Agriculture", [{ strand: "1.0 Fixture Soil", title: "1.1 Fixture Beds", outcomes: [secret, "dig a fixture bed"] }])]), "fixture.md");
+    for (const [k, v] of Object.entries({ level: "G8", subject: "Agriculture", version: `waiting ${tag}`, publication: "UNCONFIRMED", usageNote: "Invented fixture for a test database." })) form.append(k, v);
+    await ok("POST", "platform/curriculum/designs/upload", admin, form);
+    for (const who of [teacher, trainee]) {
+      const seen = await ok("GET", `academic/outline?${about}`, who);
+      expect(seen).toMatchObject({ approved: 0, sub_strands: [] });
+      expect(seen.awaiting).toBeGreaterThan(0);
+      expect(JSON.stringify(seen)).not.toContain("fixture");
+    }
+    const all = await ok("GET", `academic/outline?${about}&version=${encodeURIComponent(`waiting ${tag}`)}`, admin);
+    expect(all.sub_strands[0].outcomes).toEqual(expect.arrayContaining([expect.objectContaining({ blocked: "RIGHTS_NOT_RECORDED" })]));
+    expect((await open("GET", "academic/subjects?level=G13")).status).toBe(400);
+    for (const who of [learner, head]) expect((await call("GET", `academic/outline?${new URLSearchParams({ level: "G8", subject: science })}`, who)).status).toBe(403);
   });
 
   it("gives a reviewer every outcome in full, and changes nothing by showing it", async () => {

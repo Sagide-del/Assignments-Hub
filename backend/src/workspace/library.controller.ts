@@ -46,6 +46,7 @@ export class PlatformLibraryController {
   @Get(":id") get(@Param("id", ParseUUIDPipe) id: string) { return this.library.adminGet(id); }
   @Patch(":id") edit(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.edit(id, dto, actor); }
   @Post(":id/review") @HttpCode(200) review(@Param("id", ParseUUIDPipe) id: string, @Body() dto: ReviewLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.review(id, dto, actor); }
+  @Post(":id/withdraw") @HttpCode(200) withdraw(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser) { return this.library.withdraw(id, actor); }
   @Post(":id/publications") publish(@Param("id", ParseUUIDPipe) id: string, @Body() dto: PublishLibraryDto, @CurrentUser() actor: AuthenticatedUser) { return this.library.publish(id, dto, actor); }
   @Delete(":id/publications/:publication") unpublish(@Param("id", ParseUUIDPipe) id: string, @Param("publication", ParseIntPipe) publication: number, @CurrentUser() actor: AuthenticatedUser) { return this.library.unpublish(id, publication, actor); }
 }

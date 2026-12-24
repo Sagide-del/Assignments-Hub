@@ -43,7 +43,7 @@ export class SubjectEnrollmentService {
           rows.some(
             (r) =>
               pathwayKey(r.pathway) === pathwayKey(t.pathway.name) &&
-              trackKey(r.track) === trackKey(t.name),
+              (!r.track || trackKey(r.track) === trackKey(t.name)),
           ),
         )
         .map((t) => ({ id: t.id, name: t.name, pathway: t.pathway.name })),
@@ -177,7 +177,8 @@ export class SubjectEnrollmentService {
           !rows.some(
             (r) =>
               pathwayKey(r.pathway) === pathwayKey(track.pathway.name) &&
-              trackKey(r.track) === trackKey(track.name),
+              // Where the official source names only the pathway, every track of it is open.
+              (!r.track || trackKey(r.track) === trackKey(track.name)),
           )
         )
           throw new BadRequestException(

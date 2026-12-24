@@ -71,6 +71,10 @@ describe("Destinations", () => {
   });
   it("pick the usual place and refuse what does not exist", () => {
     expect(destination({}, "LABORATORY_ACTIVITY", "LS", "G8", "Integrated Science")).toEqual({ component: "learner.labs", lab: "junior-science", tool: null });
+    for (const [subject, lab] of [["Music and Dance", "music"], ["Biology", "pure"], ["Physics", "pure"], ["Agriculture", "applied"]])
+      expect(destination({}, "PRACTICAL_ACTIVITY", "LS", "G10", subject).lab ?? destination({ component: "learner.labs" }, "PRACTICAL_ACTIVITY", "LS", "G10", subject).lab).toBe(lab);
+    // Two labs take Home Science, so a person chooses.
+    expect(() => destination({ component: "learner.labs" }, "PRACTICAL_ACTIVITY", "LS", "G10", "Home Science")).toThrow(/Choose the lab/);
     expect(destination({}, "LEARNER_NOTES", "LI", "G8", "English")).toEqual({ component: "learner.study-hub", lab: null, tool: null });
     expect(destination({}, "SCHEMES_OF_WORK", "TI", "G8", "English").component).toBe("teacher.planner");
     expect(destination({}, "MICROTEACHING", "DT", "DTE", "English").component).toBe("trainee.microteaching");

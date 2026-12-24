@@ -144,7 +144,7 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     assert.equal(await page.getByLabel('Question format').inputValue(), 'STRUCTURED');
     await page.getByRole('button', { name: 'Check this request' }).click();
     await page.getByText(/10 resource\(s\)/).waitFor();
-    await page.getByRole('button', { name: 'Generated documents' }).click();
+    await page.getByRole('button', { name: 'Content repository' }).click();
     await page.getByLabel(`Choose Sound notes ${tag}`).check();
     await page.getByLabel(`Choose Wrong notes ${tag}`).check();
     await page.getByRole('button', { name: 'Approve 2 I have read' }).click();
