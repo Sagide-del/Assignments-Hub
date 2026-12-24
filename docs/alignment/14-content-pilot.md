@@ -59,4 +59,4 @@ These find mechanical faults only. **They cannot tell whether a science explanat
 | Ask for a new version | Same page, and beside each generated question |
 | Approve several | Tick them in the list; faulty ones are kept back with the reason |
 | Check answers and outcomes of questions | Question bank, Review questions, Check this page |
-| Withdraw | Publishing on the document's page; readers lose it at once and their progress is kept |
+| Withdraw | **Remove** beside the publication on the document's page; readers lose it at once and their progress is kept |
