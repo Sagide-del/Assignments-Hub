@@ -255,6 +255,19 @@ export class CurriculumReviewService {
     return count;
   }
 
+  /** Each subject as one batch for a person to read and decide: what is ready, and why the rest is not. It decides nothing. */
+  async batches(fingerprint: string, level?: string) {
+    const found = await this.together(this.db, { fingerprint, level, action: "APPROVE", sources: "yes" });
+    const courses = await this.db.curriculumImportCourse.findMany({ where: { fingerprint, ...(level ? { level } : {}) }, select: { id: true, level: true, subject_ref: { select: { label: true } } } });
+    const by = new Map<string, typeof found>();
+    for (const f of found) { const at = by.get(f.course); if (at) at.push(f); else by.set(f.course, [f]); }
+    return courses.flatMap((c) => {
+      const rows = by.get(c.id);
+      if (!rows) return [];
+      return [{ course: c.id, level: c.level, subject: c.subject_ref.label, ready: rows.filter((f) => !f.excluded).length, waiting: rows.length, excluded: this.tally(rows) }];
+    }).sort((a, b) => b.ready - a.ready || a.course.localeCompare(b.course));
+  }
+
   /** Every waiting outcome in the scope, with the first reason it cannot be decided together, or null when it can. */
   private together(db: Tx | PrismaService, q: SubjectScopeDto) {
     const also = q.sources === "yes", from = q.action === "APPROVE" ? "PENDING" : "APPROVED";
@@ -262,12 +275,15 @@ export class CurriculumReviewService {
       SELECT c.id, c.course, c.edition, v.d->>'strand' AS strand, coalesce(er.status = 'APPROVED', FALSE) AS edition_approved, coalesce(kr.status = 'APPROVED', FALSE) AS course_approved,
         CASE WHEN ${q.action} = 'WITHDRAW' THEN NULL
           WHEN NOT coalesce(er.rights_confirmed, FALSE) THEN 'RIGHTS_NOT_RECORDED'
+          WHEN ${also} AND er.status = 'PENDING' AND coalesce(er.details->>'publication', e.publication, '') = 'DRAFT' THEN 'DRAFT_SOURCE'
           WHEN er.status <> 'APPROVED' AND NOT (${also} AND er.status = 'PENDING' AND e.source_state !~* 'block|unavailable|inaccessible' AND e.preview_hash IS NOT NULL
             AND (e.pages IS NOT NULL OR e.version IS NOT NULL) AND coalesce(er.details->>'publication', e.publication, '') <> 'SUPERSEDED') THEN 'SOURCE_NOT_APPROVED'
           WHEN coalesce(kr.status::text, 'PENDING') <> 'APPROVED' AND NOT (${also} AND coalesce(kr.status::text, 'PENDING') = 'PENDING') THEN 'SUBJECT_NOT_APPROVED'
           WHEN n.id IS NULL THEN 'INCOMPLETE'
           WHEN cardinality(p.open) > 0 THEN 'NEEDS_CHECKING'
-          WHEN coalesce(v.d->>'strand', '') = '' OR coalesce(v.d->>'subStrand', '') = '' OR length(coalesce(v.d->>'outcome', '')) < 8 THEN 'INCOMPLETE' END AS excluded
+          WHEN coalesce(v.d->>'strand', '') = '' OR coalesce(v.d->>'subStrand', '') = '' OR length(coalesce(v.d->>'outcome', '')) < 8 THEN 'INCOMPLETE'
+          WHEN EXISTS (SELECT 1 FROM curriculum_supplement x WHERE x.fingerprint = n.fingerprint AND x.sub_strand = n.id AND x.note ~* 'read once') THEN 'READ_ONCE'
+          WHEN coalesce(v.d->>'assessmentRubric', v.d->>'assessmentGuidance', '') = '' THEN 'NO_ASSESSMENT' END AS excluded
       FROM curriculum_import_candidate c
       JOIN curriculum_import_course k ON k.fingerprint = c.fingerprint AND k.id = c.course
       JOIN curriculum_import_edition e ON e.fingerprint = c.fingerprint AND e.id = c.edition

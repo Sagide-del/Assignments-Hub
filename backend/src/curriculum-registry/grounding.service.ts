@@ -1,13 +1,15 @@
-import { Injectable, Logger, Optional } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, WorkspaceProfile } from "@prisma/client";
+import { spendOf } from "../ai/ai-cost";
+import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { PrismaService } from "../prisma/prisma.service";
 import { CurriculumProvenance, guidanceGaps, unsuitable } from "./alignment.policy";
 import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { bySubStrand, curriculumBlock, selectOutcomes } from "./grounding.policy";
 
-export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document";
+export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document" | "form_question" | "assignment_question";
 export interface GroundingRequest {
   /** A number, "Grade 10", "G10", "PP1" or "DTE". */
   grade: string | number;
@@ -17,7 +19,12 @@ export interface GroundingRequest {
   profile: WorkspaceProfile;
   detail?: "FULL" | "OUTLINE";
 }
-export interface Grounding { text: string; provenance: CurriculumProvenance; subStrands: { strand: string; subStrand: string; outcomes: string[] }[] }
+export interface Grounding { text: string; provenance: CurriculumProvenance; subStrands: { strand: string; subStrand: string; outcomes: string[]; ids: string[] }[] }
+
+export const OUTDATED = "A learning outcome behind this content was withdrawn or changed. Review it against the current curriculum first.";
+/** Asks for the one outcome each question assesses, so every question can be traced. */
+export const outcomeRequest = (g: Grounding) => `\nAdd "outcome" to every question: the number of the one learning outcome it assesses.\n${g.subStrands.flatMap((s) => s.outcomes).map((o, i) => `${i + 1}. ${o}`).join("\n")}`;
+export const outcomeAt = (g: Grounding, n: unknown) => (typeof n === "number" ? g.subStrands.flatMap((s) => s.ids)[n - 1] : undefined);
 
 export function levelCode(grade: string | number): string | null {
   const s = String(grade).trim().toUpperCase();
@@ -64,18 +71,20 @@ export class CurriculumGroundingService {
     const groups = bySubStrand(context.outcomes);
     return {
       text: curriculumBlock(context, groups, q.detail), provenance,
-      subStrands: groups.map(({ strand, subStrand, outcomes }) => ({ strand, subStrand, outcomes })),
+      subStrands: groups.map(({ strand, subStrand, outcomes, ids }) => ({ strand, subStrand, outcomes, ids })),
     };
   }
 
   /** The approved sub-strands a batch request covers, each with what still prevents generation. */
   async plan(q: GroundingRequest) {
-    const { base, picked } = await this.select(q), instead = unsuitable(q.resourceType, base.level);
+    const { base, picked, context } = await this.select(q), instead = unsuitable(q.resourceType, base.level);
     if (instead) throw new CurriculumCoverageError("RESOURCE_TYPE_NOT_AVAILABLE", [q.resourceType, instead]);
+    const groups = bySubStrand(picked), version = new Map(picked.map((o) => [o.id, o.version]));
     return {
-      level: base.level,
-      subStrands: bySubStrand(picked).map((g) => ({
+      level: base.level, subject: context.subject, outline: curriculumBlock(context, groups, "OUTLINE").length,
+      subStrands: groups.map((g) => ({
         strand: g.strand, subStrand: g.subStrand, outcomes: g.ids, missing: guidanceGaps(q.resourceType, g.guidance).required,
+        characters: curriculumBlock(context, [g]).length, versions: g.ids.map((id) => `${id}:${version.get(id)}`),
       })),
     };
   }
@@ -85,22 +94,34 @@ export class CurriculumGroundingService {
     if (!level) throw new CurriculumCoverageError("SUBJECT_NOT_IN_REGISTRY");
     const audience = level === TEACHER_EDUCATION_LEVEL ? ("TEACHER_EDUCATION" as const) : ("SCHOOL" as const);
     const base = { audience, level, subject: q.subject };
-    const all = (await this.alignment.context(base)).outcomes;
+    const context = await this.alignment.context(base), all = context.outcomes;
     const picked = q.outcomes?.length ? all.filter((o) => q.outcomes!.includes(o.id)) : selectOutcomes(all, q);
     if (!picked.length || (q.outcomes?.length && picked.length !== new Set(q.outcomes).size))
       throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", q.outcomes?.length ? q.outcomes : [q.subStrand ?? q.strand ?? q.topic ?? q.subject]);
-    return { base, picked };
+    return { base, picked, context };
   }
 
-  /** Records what a saved resource was written from. Call it only after the resource is stored. */
-  async record(kind: GeneratedKind, ids: (string | number)[], grounding: Grounding | null | undefined, actorId?: number, tx: Prisma.TransactionClient = this.db) {
+  /**
+   * Records what a saved resource was written from, and the model and cost when the AI's answer is given.
+   * `outcome` names the one outcome a question assesses; without it the question keeps every outcome it was written from.
+   * Call it only after the resource is stored.
+   */
+  async record(kind: GeneratedKind, ids: (string | number)[], grounding: Pick<Grounding, "provenance"> | null | undefined, actorId?: number, tx: Prisma.TransactionClient = this.db, made?: { result?: AiGenerationResult; outcome?: (index: number) => string | undefined }) {
     if (!grounding || !ids.length) return;
-    const { provenance } = grounding;
+    const spend = made?.result && spendOf(made.result);
+    const provenance: CurriculumProvenance = {
+      ...grounding.provenance,
+      ...(spend ? { generation: { model: made!.result!.model, input_tokens: spend.input_tokens, output_tokens: spend.output_tokens, cost_usd: spend.cost_usd, resources: ids.length } } : {}),
+    };
+    const only = (i: number) => {
+      const outcomes = provenance.outcomes.filter((o) => o.id === made?.outcome?.(i));
+      return outcomes.length ? { ...provenance, outcomes } : provenance;
+    };
     await tx.curriculumResourceProvenance.deleteMany({ where: { kind, resource_id: { in: ids.map(String) } } });
     await tx.curriculumResourceProvenance.createMany({
-      data: ids.map((id) => ({
+      data: ids.map((id, i) => ({
         kind, resource_id: String(id), level: provenance.level, subject: provenance.subject,
-        provenance: provenance as unknown as Prisma.InputJsonObject, created_by: actorId ?? null,
+        provenance: only(i) as unknown as Prisma.InputJsonObject, created_by: actorId ?? null,
       })),
     });
   }
@@ -115,5 +136,44 @@ export class CurriculumGroundingService {
     const provenance = await this.provenanceOf(kind, id);
     if (provenance) await this.alignment.assertPublishable({ ...provenance, academic_review_status: "APPROVED" });
     return provenance;
+  }
+
+  /** Those of the given resources whose outcomes were withdrawn or changed. Resources without a curriculum record are never listed. */
+  async outdated(kind: GeneratedKind, ids: (string | number)[]): Promise<Set<string>> {
+    const stale = new Set<string>(), groups = new Map<string, { id: string; p: CurriculumProvenance }[]>();
+    const rows = ids.length ? await this.db.curriculumResourceProvenance.findMany({ where: { kind, resource_id: { in: ids.map(String) } }, select: { resource_id: true, provenance: true } }) : [];
+    for (const r of rows) {
+      const p = r.provenance as unknown as CurriculumProvenance, key = `${p.audience}|${p.level}|${p.subject}`;
+      groups.set(key, [...(groups.get(key) ?? []), { id: r.resource_id, p }]);
+    }
+    for (const group of groups.values()) {
+      const { audience, level, subject } = group[0].p, name = (o: { fingerprint: string; id: string; version: number }) => `${o.fingerprint}:${o.id}:${o.version}`;
+      const all = [...new Map(group.flatMap((g) => g.p.outcomes).map((o) => [name(o), o])).values()];
+      const bad = new Set((await this.alignment.validateReferences({ audience, level, subject }, all)).invalid.map(name));
+      for (const g of group) if (!g.p.outcomes.length || g.p.outcomes.some((o) => bad.has(name(o)))) stale.add(g.id);
+    }
+    return stale;
+  }
+
+  /** For anything about to be published: refuses when an outcome behind it was withdrawn or changed. */
+  async assertNoneOutdated(kind: GeneratedKind, ids: (string | number)[]) {
+    const stale = await this.outdated(kind, ids);
+    if (stale.size) throw new BadRequestException(OUTDATED);
+  }
+
+  /** Copies the curriculum record of draft or bank questions to the assignment questions made from them. Unknown references are ignored. */
+  async carry(from: { kind: "form_question" | "question"; id: string; to: number }[], actorId: number, tx: Prisma.TransactionClient = this.db) {
+    if (!from.length) return;
+    const rows = await tx.curriculumResourceProvenance.findMany({ where: { OR: [
+      { kind: "question", resource_id: { in: from.filter((f) => f.kind === "question").map((f) => f.id) } },
+      { kind: "form_question", created_by: actorId, resource_id: { in: from.filter((f) => f.kind === "form_question").map((f) => f.id) } },
+    ] } });
+    const found = new Map(rows.map((r) => [`${r.kind}:${r.resource_id}`, r]));
+    await tx.curriculumResourceProvenance.createMany({
+      data: from.flatMap((f) => {
+        const r = found.get(`${f.kind}:${f.id}`);
+        return r ? [{ kind: "assignment_question", resource_id: String(f.to), level: r.level, subject: r.subject, provenance: r.provenance as Prisma.InputJsonObject, created_by: actorId }] : [];
+      }),
+    });
   }
 }

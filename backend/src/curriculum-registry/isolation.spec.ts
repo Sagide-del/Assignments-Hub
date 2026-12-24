@@ -41,7 +41,7 @@ describe("Curriculum registry isolation", () => {
       .filter((f) => !f.startsWith("curriculum-registry/") && readFileSync(join(root, f), "utf8").includes("curriculum-registry/grounding.service"));
     // Extend this list on purpose (docs/alignment/8-ai-generation.md).
     expect(users.sort()).toEqual([
-      "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "cms/cms.service.ts", "early-years/early-years.service.ts",
+      "ai-content/ai-publish.service.ts", "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "assignments/assignments.service.ts", "cms/cms.service.ts", "early-years/early-years.service.ts",
       "learning-coach/lesson.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/question-bank.service.ts",
       "teacher/editable.service.ts", "teacher/sow.service.ts", "workspace/library.service.ts",
     ]);

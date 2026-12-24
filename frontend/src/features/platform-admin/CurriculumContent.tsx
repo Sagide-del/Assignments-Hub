@@ -190,7 +190,7 @@ export function DesignImport() {
 export function BatchGeneration() {
   const client = useQueryClient();
   const [form, setForm] = useState<BatchRequest>({
-    level: "G10", subject: "", strand: "", subStrand: "", resourceType: "PRACTICE_QUESTIONS", difficulty: "MIXED", quantity: 10, profile: "LS",
+    level: "G10", subject: "", strand: "", subStrand: "", resourceType: "PRACTICE_QUESTIONS", difficulty: "MIXED", quantity: 10, profile: "LS", budget_usd: 5,
   });
   const jobs = useQuery({
     queryKey: ["curriculum-batches"],
@@ -262,6 +262,9 @@ export function BatchGeneration() {
           <Field label="Quantity for each sub-strand">
             <input className={input} type="number" min={1} max={60} required value={form.quantity} onChange={(e) => set({ quantity: Number(e.target.value) })} />
           </Field>
+          <Field label="Budget (US dollars)">
+            <input className={input} type="number" min={0.01} max={1000} step={0.01} required value={form.budget_usd || ""} onChange={(e) => set({ budget_usd: Number(e.target.value) })} />
+          </Field>
         </div>
         <button className={button} disabled={plan.isPending}>
           Check this request
@@ -271,14 +274,20 @@ export function BatchGeneration() {
           <div role="status" className="space-y-2 text-sm">
             <p>
               {p.jobs.length} job(s), {p.resources} resource(s), {p.ai_requests} AI request(s).
+              {!!p.already_saved && ` ${p.already_saved} already in the repository.`}
             </p>
+            <p>
+              About {(p.estimate.input_tokens + p.estimate.output_tokens).toLocaleString()} tokens, ${p.estimate.cost_usd.toFixed(2)}, at $
+              {p.estimate.prices.input} in and ${p.estimate.prices.output} out per million tokens.
+            </p>
+            {p.within_budget === false && <p className="text-red-700">This is above the budget.</p>}
             {p.skipped.map((s) => (
               <p key={s.strand + s.subStrand} className="text-xs text-slate-500">
                 Skipped {s.subStrand}: the design does not give {s.missing.map((m) => m.replace(/([A-Z])/g, " $1").toLowerCase()).join(", ")}.
               </p>
             ))}
             {!p.enabled && <p>Batch generation is switched off on this server.</p>}
-            <button type="button" className={button} disabled={!p.enabled || !p.jobs.length || start.isPending || start.isSuccess} onClick={() => start.mutate()}>
+            <button type="button" className={button} disabled={!p.enabled || !p.jobs.length || !p.within_budget || start.isPending || start.isSuccess} onClick={() => start.mutate()}>
               Start generation
             </button>
           </div>
@@ -299,6 +308,7 @@ export function BatchGeneration() {
               {j.status.toLowerCase()}
               {j.result?.count != null && ` · ${j.result.count} saved`}
               {!!j.result?.duplicates && ` · ${j.result.duplicates} duplicate(s) dropped`}
+              {!!j.result?.cost_usd && ` · $${j.result.cost_usd.toFixed(2)}`}
               {j.error && ` · ${j.error}`}
             </p>
           </li>

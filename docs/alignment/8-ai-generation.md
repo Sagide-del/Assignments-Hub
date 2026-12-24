@@ -17,7 +17,10 @@ With the first switch off, every prompt is exactly what it was. With it on, a pi
 - `find` serves the existing pipelines. It returns nothing when there is nothing approved, and never stops a feature.
 - `require` serves batches and guided writing. It refuses and says what is missing.
 - `record` stores which outcomes, versions and source pages a saved resource came from, in `curriculum_resource_provenance`.
-- `assertCurrent` refuses a resource whose outcomes were changed or withdrawn.
+- `assertCurrent` refuses a resource whose outcomes were changed or withdrawn. `outdated` checks many at once.
+- `carry` copies the record of a draft or bank question to the learner's assignment question.
+
+The record also holds the model, tokens and cost. A question is asked to name the one outcome it assesses; without a usable answer it keeps every outcome it was written from. Withdrawn or changed outcomes block approving and publishing questions, modules, document-based assignments and early years activities. Existing assignments, answers and results are never changed.
 
 It selects by grade, subject, strand, sub-strand or chosen outcomes. A free-text topic must match a sub-strand closely; otherwise nothing is used.
 
@@ -30,10 +33,14 @@ It selects by grade, subject, strand, sub-strand or chosen outcomes. A free-text
 | Schemes of work | Yes, as a subject outline | Scheme |
 | Lesson plans | Yes, by the week's sub-strand | Plan |
 | Assignments from uploaded documents | Yes | Artifact |
-| Form assignments | Yes | None; this route stores nothing |
-| Learning Coach lessons | Yes | Lesson |
+| Form assignments (API only; no screen calls it) | Yes | Each question. Its reference is sent back when the assignment is saved |
+| Learning Coach lessons | Yes | Lesson; model and cost are not kept |
 | Early years activities | Yes, except the "values" area, which has no design | Activity |
 | Verified-outcome questions and recall cards | No. They already use their own verified outcomes | Existing fields |
+| Holiday assignments | No such feature. Teachers use assignments with dates | |
+| Loop revision | It rotates published modules, which are connected. Revision exercises can also be written in a batch | Module or document |
+| Career guidance | No. It uses rules and saved data, not AI | |
+| Mapping of uploaded source documents | No. It sorts references | |
 | Cheat sheet diagrams | No. They draw existing notes | |
 | Skills courses, timetable, CSL tagging, report comments | No. They do not teach a curriculum subject | |
 
@@ -57,7 +64,11 @@ What is missing is listed in `6-missing-content.md`.
 
 ## Batches
 
-Curriculum registry, Generate content. The administrator chooses level, subject, strand, sub-strand, content, difficulty, quantity and audience. "Check this request" uses no AI and shows the jobs, AI requests and skipped sub-strands. Jobs run in the existing content queue; a retry continues after what was saved, and repeated requests are reused.
+Curriculum registry, Generate content. The administrator chooses level, subject, strand, sub-strand, content, difficulty, quantity and audience. "Check this request" uses no AI and shows the jobs, AI requests, skipped sub-strands, tokens and cost. What the repository already holds for the same outcomes, content, difficulty and audience is subtracted, unless `again` is sent. A budget is needed to start; a request estimated above it is refused, and jobs stop once it is spent. Jobs running at the same moment can pass it by one AI request each.
+
+Costs use `AI_PRICE_INPUT_USD_PER_MILLION` and `AI_PRICE_OUTPUT_USD_PER_MILLION`. The defaults, 1.32 and 3.96, are the highest rates reported for DeepSeek V4 Pro in December 2026 and were not confirmed on its own price page. Set the current rates before generating. Estimates use planned answer lengths, not measured ones.
+
+ Jobs run in the existing content queue; a retry continues after what was saved, and repeated requests are reused.
 
 - Questions go to the existing question bank as unapproved rows.
 - Documents go to the existing document store as drafts, under Generated documents. A document with a missing section, a claim of KICD approval or text that already exists is not saved.

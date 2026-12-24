@@ -16,5 +16,6 @@ The official Grade 10 Music and Dance design was compared with the Music Studio:
 8. [AI generation](8-ai-generation.md)
 9. [Test results](9-test-results.md)
 10. [Sequence by subject](10-sequence.md)
+11. [Laboratory coverage](11-lab-coverage.md)
 
 See also [senior Mathematics selection](../MATHEMATICS_SELECTION.md) and [release readiness](../CURRICULUM_RELEASE_READINESS.md).

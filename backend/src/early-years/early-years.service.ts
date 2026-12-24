@@ -36,7 +36,7 @@ export class EarlyYearsService {
       return { grade: dto.grade, area: dto.area, language: dto.language, title: activity.title.slice(0, 120), prompt: activity.prompt.slice(0, 300), content: { choices: activity.choices.slice(0, 4), celebration: String(activity.celebration ?? 'Well done!').slice(0, 160), grownUpTip: String(activity.grownUpTip ?? '').slice(0, 300) }, audience: dto.audience, schoolIds: dto.schoolScope === 'SELECTED' ? dto.schoolIds ?? [] : [], createdById: actor.id };
     });
     const created = await this.prisma.$transaction(rows.map((data: (typeof rows)[number]) => this.prisma.earlyYearsActivity.create({ data })));
-    await this.curriculum?.record('early_years_activity', created.map((a) => a.id), grounding, actor.id);
+    await this.curriculum?.record('early_years_activity', created.map((a) => a.id), grounding, actor.id, undefined, { result });
     return created;
   }
 
@@ -45,6 +45,7 @@ export class EarlyYearsService {
   async publish(id: string, status: 'DRAFT' | 'PUBLISHED') {
     const activity = await this.prisma.earlyYearsActivity.findUnique({ where: { id } });
     if (!activity) throw new NotFoundException('Activity not found.');
+    if (status === 'PUBLISHED') await this.curriculum?.assertNoneOutdated('early_years_activity', [id]);
     return this.prisma.earlyYearsActivity.update({ where: { id }, data: { status, publishedAt: status === 'PUBLISHED' ? new Date() : null } });
   }
 

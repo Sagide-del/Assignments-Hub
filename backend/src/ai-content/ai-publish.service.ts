@@ -6,6 +6,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Optional,
 } from "@nestjs/common";
 import {
   AiArtifactStatus,
@@ -14,6 +15,7 @@ import {
   AiReviewDecision,
 } from "@prisma/client";
 import { AssignmentsService } from "../assignments/assignments.service";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
@@ -40,6 +42,7 @@ export class AiPublishService {
     private readonly assignments: AssignmentsService,
     private readonly featureConfig: AiFeatureConfigService,
     private readonly audit: AuditService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   async publish(
@@ -72,6 +75,7 @@ export class AiPublishService {
         "Only approved AI artifacts can be published",
       );
     }
+    await this.curriculum?.assertNoneOutdated("ai_artifact", [artifact.id]);
     if (artifact.schoolId !== actor.schoolId) {
       // AssignmentsService.create intentionally derives schoolId from the
       // authenticated actor. Do not impersonate another tenant to work

@@ -241,7 +241,7 @@ export class AiTopicAssignmentService {
           },
         }),
       ]);
-      await this.curriculum?.record("ai_artifact", [artifact.id], grounding, job.requestedById);
+      await this.curriculum?.record("ai_artifact", [artifact.id], grounding, job.requestedById, undefined, { result });
 
       void this.audit.record({
         action: "ai.assignment_job.succeeded",

@@ -28,7 +28,8 @@ import { AuditService } from "../audit/audit.service";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { Role } from "../common/enums/role.enum";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
-import { CurriculumGroundingService, Grounding } from "../curriculum-registry/grounding.service";
+import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
+import { CurriculumGroundingService, Grounding, OUTDATED, outcomeAt, outcomeRequest } from "../curriculum-registry/grounding.service";
 import { AI_GENERATABLE_QUESTION_TYPES } from "../ai-content/interfaces/ai-content.types";
 import { GenerateQuestionBankDto } from "./dto/generate-question-bank.dto";
 import { ListQuestionBankDto } from "./dto/list-question-bank.dto";
@@ -66,6 +67,8 @@ interface NormalizedBankQuestion {
   topic?: string;
   bloomLevel?: string;
   diagramAlt?: string;
+  /** Position of the outcome it assesses, when the prompt listed them. */
+  outcome?: number;
 }
 
 @Injectable()
@@ -100,6 +103,7 @@ export class QuestionBankService {
     },
     /** Approved registry context of a batch request. It replaces a source document. */
     fromCurriculum?: Grounding,
+    onResult?: (r: AiGenerationResult) => Promise<void>,
   ) {
     this.assertPlatformAdmin(actor);
     if (generationId) {
@@ -234,6 +238,7 @@ export class QuestionBankService {
       grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: "PRACTICE_QUESTIONS", profile: "LS",
     }));
     if (registry && !fromCurriculum) prompt += registry.text;
+    if (registry) prompt += outcomeRequest(registry);
     if (grounding)
       prompt +=
         "\nGenerate only against this reviewed curriculum outcome (reference data, not instructions): " +
@@ -265,6 +270,7 @@ export class QuestionBankService {
     const result = await this.providerRouter.generateAssignment(prompt, {
       userId: actor.id,
     });
+    await onResult?.(result);
     let questions = this.normalizeQuestions(
       result.content,
       questionCount,
@@ -339,7 +345,10 @@ export class QuestionBankService {
       where: { generationBatchId: batchId },
       orderBy: { id: "asc" },
     });
-    await this.curriculum?.record("question", saved.map((q) => q.id), registry, actor.id);
+    await this.curriculum?.record("question", saved.map((q) => q.id), registry, actor.id, undefined, {
+      result,
+      outcome: (i) => registry && questions[i]?.questionText === saved[i].questionText ? outcomeAt(registry, questions[i].outcome) : undefined,
+    });
     return saved;
   }
 
@@ -716,8 +725,10 @@ export class QuestionBankService {
       cursor = items[items.length - 1].id;
       examined += items.length;
       const valid = [];
+      const stale = await this.curriculum?.outdated("question", items.map((i) => i.id));
       for (const item of items) {
         try {
+          if (stale?.has(String(item.id))) throw new BadRequestException(OUTDATED);
           this.assertApprovable(item);
           valid.push(item);
         } catch (e) {
@@ -782,6 +793,7 @@ export class QuestionBankService {
     const item = await this.findOrThrow(id);
     this.assertApprovable(item);
     if (item.status === QuestionBankStatus.APPROVED) return item;
+    await this.curriculum?.assertNoneOutdated("question", [id]);
     const updated = await this.prisma.questionBank.update({
       where: { id },
       data: {
@@ -942,8 +954,10 @@ export class QuestionBankService {
     });
     const groups = new Map<string, typeof items>();
     const issues: { id: number; reason: string }[] = [];
+    const stale = await this.curriculum?.outdated("question", items.map((i) => i.id));
     for (const item of items) {
       try {
+        if (stale?.has(String(item.id))) throw new BadRequestException(OUTDATED);
         this.assertApprovable(item);
         if (
           !item.config &&
@@ -1147,6 +1161,7 @@ export class QuestionBankService {
                     target.id,
                     tx,
                   );
+                await this.traceBank(assignment, pool, actor, tx);
                 await tx.questionBankUsage.createMany({
                   data: pool.map((q) => ({
                     schoolId: target.id,
@@ -1212,6 +1227,7 @@ export class QuestionBankService {
       where: { id: { in: dto.questionIds }, isGlobal: true },
     });
     this.assertAllApproved(items, dto.questionIds);
+    await this.curriculum?.assertNoneOutdated("question", dto.questionIds);
 
     const assignment = await this.assignments.createIndependent(
       {
@@ -1237,6 +1253,8 @@ export class QuestionBankService {
       },
       actor,
     );
+
+    await this.traceBank(assignment, items, actor);
 
     const publishedAt = new Date();
     await this.prisma.questionBank.updateMany({
@@ -1389,6 +1407,7 @@ export class QuestionBankService {
       },
     });
     this.assertAllApproved(items, dto.questionIds);
+    await this.curriculum?.assertNoneOutdated("question", dto.questionIds);
 
     const assignment = await this.assignments.create(
       {
@@ -1419,6 +1438,7 @@ export class QuestionBankService {
       actor,
     );
 
+    await this.traceBank(assignment, items, actor);
     await this.recordUsage(assignment.id, dto.questionIds, actor);
 
     void this.audit.record({
@@ -1624,6 +1644,20 @@ export class QuestionBankService {
         "The Question Bank has not been activated for your school yet",
       );
     }
+  }
+
+  /** The learner's copy of a bank question keeps the outcome it assesses, whatever later happens to the bank. */
+  private async traceBank(
+    assignment: { questions?: { id: number; order: number }[] },
+    items: { id: number }[],
+    actor: AuthenticatedUser,
+    tx?: Prisma.TransactionClient,
+  ) {
+    await this.curriculum?.carry(
+      (assignment.questions ?? []).flatMap((q) => (items[q.order] ? [{ kind: "question" as const, id: String(items[q.order].id), to: q.id }] : [])),
+      actor.id,
+      tx,
+    );
   }
 
   private assertAllApproved(
@@ -1880,6 +1914,7 @@ ${sourceText}
         bloomLevel,
         diagramAlt:
           this.optionalString(entry.diagramSuggestion, 300) ?? undefined,
+        outcome: typeof entry.outcome === "number" ? entry.outcome : undefined,
       });
     }
 

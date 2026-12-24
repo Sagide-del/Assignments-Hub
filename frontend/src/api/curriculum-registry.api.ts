@@ -182,6 +182,7 @@ export interface BatchRequest {
   difficulty: string;
   quantity: number;
   profile: string;
+  budget_usd?: number;
   again?: boolean;
 }
 export interface BatchPlan {
@@ -189,13 +190,24 @@ export interface BatchPlan {
   jobs: { strand: string; subStrand: string; outcomes: string[] }[];
   skipped: { strand: string; subStrand: string; missing: string[] }[];
   resources: number;
+  already_saved: number;
   ai_requests: number;
+  estimate: { input_tokens: number; output_tokens: number; cost_usd: number; prices: { input: number; output: number } };
+  within_budget: boolean | null;
+}
+export interface ReviewBatch {
+  course: string;
+  level: string;
+  subject: string;
+  ready: number;
+  waiting: number;
+  excluded: Record<string, number>;
 }
 export interface BatchJob {
   id: string;
   status: string;
   input: BatchRequest;
-  result: { count?: number; duplicates?: number } | null;
+  result: { count?: number; duplicates?: number; cost_usd?: number } | null;
   error: string | null;
   createdAt: string;
 }
@@ -265,6 +277,7 @@ export const registryApi = {
     rightsHolder?: RightsHolder;
     rightsScope?: string;
   }) => api.post<{ status: ReviewStatus; version: number }>("/platform/curriculum/review", body).then((r) => r.data),
+  reviewBatches: (fingerprint: string, level: string) => get<ReviewBatch[]>("review/batches", { fingerprint, level }),
   subjectCount: (q: ReviewScope) =>
     get<{ ready: number; waiting: number; excluded: Record<string, number>; strands: ScopeCount[]; editions: ScopeCount[] }>("review/subject", q),
   reviewSubject: (body: ReviewScope & { expected: number; reason: string }) =>

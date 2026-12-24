@@ -1,11 +1,13 @@
 // Imports curriculum designs into the registry. Safe to stop and repeat.
 //   npm run build && DATABASE_URL=... node scripts/curriculum-designs.cjs [--level=G10]
 const { PrismaClient } = require("@prisma/client");
-const { readFileSync } = require("fs");
+const { readFileSync, writeFileSync } = require("fs");
 const { DesignImportService, DESIGN_SNAPSHOT } = require("../dist/src/curriculum-registry/design-import.service.js");
 
 //   ... --pack=DIR --checklist=FILE.csv   imports tables read from KICD's previews. Run it after the listed designs, and keep that folder outside the repository.
 //   ... --supplement=FILE.csv --as=USER_ID [--apply]    adds information to imported sub-strands. Without --apply it only reports. Format: docs/CURRICULUM_SUPPLEMENTS.md
+//   ... --review-batches=FILE.csv    writes what is ready for shared review in each subject, and why the rest is not. It approves nothing.
+//   ... --covers=FILE.json --as=USER_ID    records what KICD's covers say about a document: draft, year, notes. Run it before any review, or drafts are not recognised.
 //   ... --rights=KICD --scope="..." --evidence="..." --as=USER_ID    records a permission on the editions it covers. It approves nothing.
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const level = process.argv.find((a) => a.startsWith("--level="))?.slice(8);
@@ -13,7 +15,15 @@ const level = process.argv.find((a) => a.startsWith("--level="))?.slice(8);
   const db = new PrismaClient();
   try {
     const service = new DesignImportService(db);
-    if (arg("supplement") || arg("rights")) {
+    if (arg("review-batches")) {
+      const { CurriculumReviewService } = require("../dist/src/curriculum-registry/review.service.js");
+      const batches = await new CurriculumReviewService(db).batches(DESIGN_SNAPSHOT), reasons = [...new Set(batches.flatMap((b) => Object.keys(b.excluded)))].sort();
+      const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      writeFileSync(arg("review-batches"), [["level", "subject", "ready", "waiting", ...reasons], ...batches.map((b) => [b.level, b.subject, b.ready, b.waiting, ...reasons.map((r) => b.excluded[r] ?? 0)])].map((r) => r.map(cell).join(",")).join("\n") + "\n");
+      console.log(`${batches.length} subjects, ${batches.filter((b) => b.ready).length} with a batch; ${batches.reduce((n, b) => n + b.ready, 0)} of ${batches.reduce((n, b) => n + b.waiting, 0)} waiting outcomes are ready for a person to check. Nothing was approved.`);
+      return;
+    }
+    if (arg("supplement") || arg("rights") || arg("covers")) {
       const actor = await db.user.findUnique({ where: { id: Number(arg("as")) || 0 }, select: { id: true, name: true, role: true } });
       if (actor?.role !== "PLATFORM_ADMIN") throw Error("Give --as the ID of a platform administrator. Every change is recorded under that name.");
       if (arg("rights")) {
@@ -21,6 +31,24 @@ const level = process.argv.find((a) => a.startsWith("--level="))?.slice(8);
         const { CurriculumReviewService } = require("../dist/src/curriculum-registry/review.service.js");
         const done = await new CurriculumReviewService(db).recordRights({ fingerprint: DESIGN_SNAPSHOT, holder: arg("rights"), scope: arg("scope"), evidence: arg("evidence") }, actor);
         console.log(`Permission recorded on ${done.recorded} editions; ${done.already} had it already; ${done.other_holders} belong to another rights holder.`);
+        return;
+      }
+      if (arg("covers")) {
+        const { CurriculumReviewService } = require("../dist/src/curriculum-registry/review.service.js"), review = new CurriculumReviewService(db);
+        const rows = JSON.parse(readFileSync(arg("covers"), "utf8")), done = { recorded: 0, kept: 0, missing: 0 };
+        for (const { edition: id, reason, ...corrections } of rows) {
+          const e = await db.curriculumImportEdition.findFirst({ where: { fingerprint: DESIGN_SNAPSHOT, id }, include: { review: true } });
+          // What a person or an earlier run recorded stays.
+          const waiting = e && Object.fromEntries(Object.entries(corrections).filter(([k]) => !e.review?.details?.[k]));
+          if (!e) done.missing++;
+          else if (!Object.keys(waiting).length || (e.review && e.review.status !== "PENDING")) done.kept++;
+          else {
+            await review.decide({ type: "EDITION", fingerprint: DESIGN_SNAPSHOT, id, action: "CORRECT", expectedVersion: e.review?.version ?? 0, corrections: waiting, reason }, actor);
+            done.recorded++;
+          }
+        }
+        console.log(`Cover facts: ${done.recorded} documents recorded, ${done.kept} kept as they were, ${done.missing} not in this registry.`);
+        process.exitCode = done.missing ? 1 : 0;
         return;
       }
       const { SupplementService } = require("../dist/src/curriculum-registry/supplement.service.js");

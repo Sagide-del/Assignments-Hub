@@ -30,6 +30,22 @@ Each design is compared with the staged copy of the same edition. Outcomes alrea
 
 Corrections and extra information: `CURRICULUM_SUPPLEMENTS.md`.
 
+## Rebuild the registry from the private package
+
+The package is kept outside GitHub. It holds the KICD base data, the supplement, the cover facts, checksums and its own instructions. On a migrated database the order is: base data, supplement, cover facts, permission. The cover facts mark KICD's drafts; without them a draft looks like any other design.
+
+```bash
+DATABASE_URL=... node scripts/curriculum-designs.cjs --covers=cover-facts.json --as=ADMIN_ID
+```
+
+List what is ready for a person to review, by subject:
+
+```bash
+DATABASE_URL=... node scripts/curriculum-designs.cjs --review-batches=review-batches.csv
+```
+
+The same list is under Review together. A shared decision always leaves out outcomes with an open problem, no recorded permission, no assessment information or only one reading. Approving sources in the same decision also leaves out drafts: a person approves a draft document on its own first.
+
 ## Importing outside the local test database
 
 The importer never connects to any other database. For a separately authorised import, write the transaction to a file, inspect it, then run it with `psql` after a verified backup:

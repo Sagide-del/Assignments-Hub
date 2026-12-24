@@ -38,13 +38,14 @@ const fp = 'a'.repeat(64);
         if (name === 'designs') value = [{ level: 'G10', subject: 'Biology', title: 'Biology', version: 'July 2025', publication: 'UNCONFIRMED', origin: 'TRANSCRIPTION', url: 'https://example.test/b', imported: !!state.imported }];
         if (name === 'designs/import') { state.imported = route.request().postDataJSON(); value = { imported: [{}], failed: [], remaining: 0 }; }
         if (path === '/platform/curriculum-batches') { if (route.request().method() === 'POST') { state.batch = route.request().postDataJSON(); value = { queued: ['j1'], reused: 0, skipped: [] }; } else value = state.batch ? [{ id: 'j1', status: 'COMPLETED', input: state.batch, result: { count: 10 }, error: null, createdAt: '2026-12-24T00:00:00Z' }] : []; }
-        if (path === '/platform/curriculum-batches/preview') value = { enabled: true, jobs: [{ strand: 'S', subStrand: 'Cells', outcomes: ['a'] }], skipped: [{ strand: 'S', subStrand: 'Tissues', missing: ['learningExperiences'] }], resources: 10, ai_requests: 1 };
+        if (path === '/platform/curriculum-batches/preview') value = { enabled: true, jobs: [{ strand: 'S', subStrand: 'Cells', outcomes: ['a'] }], skipped: [{ strand: 'S', subStrand: 'Tissues', missing: ['learningExperiences'] }], resources: 10, already_saved: 5, ai_requests: 1, estimate: { input_tokens: 2000, output_tokens: 3500, cost_usd: 0.02, prices: { input: 1.32, output: 3.96 } }, within_budget: route.request().postDataJSON().budget_usd >= 0.02 };
         const doc = { id: 'd1', title: 'Cells lesson plan', body: 'Body text', level: 'G10', subject: 'Biology', strand: 'S', difficulty: 'MIXED', review_status: state.docStatus ?? 'DRAFT', updated_at: state.docStatus ? '2026-12-24T00:00:02.000Z' : '2026-12-24T00:00:01.000Z', type: { label: 'Lesson plans', profiles: [{ profile: 'TS' }] }, _count: { publications: 0 }, publications: state.published ? [{ id: 3, profile: 'TS', school_id: null, requires_subscription: true, publish_at: '2027-01-04T00:00:00Z', expires_at: null, cycle_weeks: 4, cycle_week: 2 }] : [], provenance: { curriculum_version: 'July 2025', outcomes: [{ id: 'a', strand: 'S', sub_strand: 'Cells' }], sources: [{ title: 'Biology design', url: 'https://example.test/b', pages: '6' }] } };
         if (path === '/platform/library-documents') value = { ...list([doc]), pageSize: 25, publishing_enabled: true };
         if (path === '/platform/library-documents/d1') value = doc;
         if (path === '/platform/library-documents/d1/review') { state.docStatus = route.request().postDataJSON().decision; value = doc; }
         if (path === '/platform/library-documents/d1/publications') { state.published = route.request().postDataJSON(); value = {}; }
         if (name === 'history') value = { events: state.events };
+        if (name === 'review/batches') value = [{ course: 'g10-biology', level: 'G10', subject: 'Batch Biology', ready: 8, waiting: 12, excluded: { READ_ONCE: 3, DRAFT_SOURCE: 1 } }];
         if (name === 'review/subject') {
           if (route.request().method() === 'POST') { state.together = route.request().postDataJSON(); value = { outcomes: 3, editions: 1, subjects: 1, left_out: {} }; }
           else {
@@ -116,12 +117,20 @@ const fp = 'a'.repeat(64);
       await button('Generate content').click();
       await page.getByLabel('Subject').fill('Biology');
       await button('Check this request').click();
-      await page.getByText('1 job(s), 10 resource(s), 1 AI request(s).').waitFor();
+      await page.getByText('1 job(s), 10 resource(s), 1 AI request(s). 5 already in the repository.').waitFor();
+      await page.getByText(/About 5,500 tokens, \$0\.02/).waitFor();
+      await page.getByLabel('Budget (US dollars)').fill('0.01');
+      await button('Check this request').click();
+      await page.getByText('This is above the budget.').waitFor();
+      assert.equal(await button('Start generation').isDisabled(), true, 'a request above its budget cannot start');
+      await page.getByLabel('Budget (US dollars)').fill('5');
+      await button('Check this request').click();
+      await page.getByText(/About 5,500 tokens/).waitFor();
       await page.getByText(/Skipped Tissues/).waitFor();
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-generate-${viewport.width}.png`, fullPage: true });
       await button('Start generation').click();
       await page.getByText('completed · 10 saved').waitFor();
-      assert.deepEqual(state.batch, { level: 'G10', subject: 'Biology', resourceType: 'PRACTICE_QUESTIONS', difficulty: 'MIXED', quantity: 10, profile: 'LS' });
+      assert.deepEqual(state.batch, { level: 'G10', subject: 'Biology', resourceType: 'PRACTICE_QUESTIONS', difficulty: 'MIXED', quantity: 10, profile: 'LS', budget_usd: 5 });
       await button('Generated documents').click();
       await button('Open Cells lesson plan').click();
       assert.equal(await button('Publish').count(), 0, 'a draft cannot be published');
@@ -174,6 +183,7 @@ const fp = 'a'.repeat(64);
       await button('Close').click();
       await button('Review together').click();
       await page.getByLabel('Level').selectOption('G10');
+      await page.getByRole('row', { name: /Batch Biology.*8 of 12.*3 read from one copy only.*1 from a KICD draft/ }).waitFor();
       await page.getByRole('combobox', { name: /^Subject/ }).selectOption('core');
       await page.getByText('0 of 12 waiting outcomes can be approved together.').waitFor();
       await page.getByText('12 left out: from a source document that is not approved').waitFor();

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { createHash } from "crypto";
 import { AiProviderRouterService, GenerateAssignmentContext } from "../ai/ai-provider-router.service";
+import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { Grounding } from "./grounding.service";
 
 /** What each written document must contain. Its headings are checked before anything is saved. */
@@ -30,7 +31,7 @@ export const DIFFICULTIES = ["EASY", "MEDIUM", "HARD", "MIXED"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 const AUDIENCE = { LS: "a learner in school", LI: "an independent learner", TS: "a school teacher", TI: "an independent teacher", DT: "a teacher trainee" } as const;
 
-export interface WrittenDocument { title: string; body: string; hash: string; tokens: number }
+export interface WrittenDocument { title: string; body: string; hash: string; result: AiGenerationResult }
 export const documentHash = (body: string) => createHash("sha256").update(body.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()).digest("hex");
 
 export function checkDocument(value: unknown, type: string): { title: string; body: string } {
@@ -50,7 +51,7 @@ export function checkDocument(value: unknown, type: string): { title: string; bo
 export class DocumentWriterService {
   constructor(private readonly ai: AiProviderRouterService) {}
 
-  async write(type: string, grounding: Grounding, options: { profile: keyof typeof AUDIENCE; difficulty: Difficulty; variant?: number }, context: GenerateAssignmentContext): Promise<WrittenDocument> {
+  async write(type: string, grounding: Grounding, options: { profile: keyof typeof AUDIENCE; difficulty: Difficulty; variant?: number }, context: GenerateAssignmentContext, onResult?: (r: AiGenerationResult) => Promise<void>): Promise<WrittenDocument> {
     const spec = DOCUMENTS[type];
     if (!spec) throw new BadRequestException("This content type is not written as a document.");
     const { level, subject } = grounding.provenance;
@@ -59,7 +60,8 @@ export class DocumentWriterService {
 Return only JSON {"title":"...","body":"..."}. The body is Markdown with exactly these second-level headings in this order: ${spec.headings.join("; ")}. Use clear, age-appropriate language, Kenyan examples where natural, and no external links or personal data. Omit any claim you are unsure of.${grounding.text}`,
       context, { maxOutputTokens: 8000, timeoutMs: 90_000, maxRetries: 1 },
     );
+    await onResult?.(result);
     const { title, body } = checkDocument(result.content, type);
-    return { title, body, hash: documentHash(body), tokens: result.usage.totalTokens ?? 0 };
+    return { title, body, hash: documentHash(body), result };
   }
 }

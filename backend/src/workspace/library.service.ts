@@ -175,7 +175,7 @@ export class LibraryDocumentService {
     const grounding = await this.curriculum.require({ grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: dto.type_code, profile, detail: dto.type_code === "SCHEMES_OF_WORK" ? "OUTLINE" : "FULL" });
     const doc = await this.writer.write(dto.type_code, grounding, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId });
     const row = await this.workspace.createPersonal({ type_code: dto.type_code, title: doc.title, body: doc.body }, actor);
-    await this.curriculum.record("document", [row.id], grounding, actor.id);
+    await this.curriculum.record("document", [row.id], grounding, actor.id, undefined, { result: doc.result });
     return row;
   }
 

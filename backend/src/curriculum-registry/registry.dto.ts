@@ -100,6 +100,10 @@ export class ReadinessDto extends ContextQueryDto {
 }
 
 /** One decision for the complete outcomes of a grade, subject, strand or edition, or any mix of them. */
+export class ReviewBatchesDto {
+  @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
+  @IsOptional() @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level?: string;
+}
 export class SubjectScopeDto {
   @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
   @IsOptional() @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level?: string;

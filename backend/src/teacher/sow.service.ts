@@ -115,7 +115,7 @@ export class SchemeOfWorkService {
         status: "DRAFT",
       },
     });
-    await this.curriculum?.record("scheme", [scheme.id], grounding, teacherId);
+    await this.curriculum?.record("scheme", [scheme.id], grounding, teacherId, undefined, { result });
     return scheme;
   }
   async getById(id: string, teacherId: number) {

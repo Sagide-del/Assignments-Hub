@@ -73,6 +73,13 @@ ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres node scripts/te
 
 It accepts only a local server, replaces only databases named `rehearsal_*`, and refuses any file other than the validated `Curriculum.zip`. The backup must be a custom-format `pg_dump -Fc` file. Afterwards, drop the `rehearsal_*` databases: they hold real records.
 
+Still needed for that rehearsal:
+
+- Written approval from whoever is responsible for the learner data, naming the person and the computer.
+- A `pg_dump -Fc` backup taken with read-only credentials, stored encrypted, and deleted afterwards.
+- PostgreSQL client and server at least as new as production, and twice the database size in free disk.
+- After it passes, the private curriculum package imported into `rehearsal_target`, then the learner checks run again.
+
 ## Release steps (need separate approval)
 
 1. Pass the rehearsal above and keep its report.

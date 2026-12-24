@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { CmsService } from "../cms/cms.service";
 import { LessonService } from "../learning-coach/lesson.service";
+import { AssignmentsService } from "../assignments/assignments.service";
 import { AiService } from "../ai/ai.service";
 import { CurriculumBatchService } from "../question-bank/curriculum-batch.service";
 import { QuestionBankService } from "../question-bank/question-bank.service";
@@ -29,16 +30,16 @@ suite("From curriculum design to published resource", () => {
   const file = { buffer: Buffer.from(designFixture() + `\n\nTEST FIXTURE ${tag}\n`), originalname: "fixture.md" };
   const upload = { level: "G10", subject, version: `fixture ${tag}`, publication: "UNCONFIRMED" as const, usageNote: "Invented fixture for a test database." };
   const prompts: string[] = [];
-  let n = 0, db: PrismaClient, designs: DesignImportService, reviews: CurriculumReviewService, grounding: CurriculumGroundingService, batches: CurriculumBatchService, library: LibraryDocumentService;
+  let n = 0, db: PrismaClient, designs: DesignImportService, reviews: CurriculumReviewService, grounding: CurriculumGroundingService, batches: CurriculumBatchService, library: LibraryDocumentService, bank: QuestionBankService;
   let admin: any, learner: any, otherGrade: any, teacher: any, schoolId: number, otherSchool: number, edition: string;
   let reply: (prompt: string) => unknown;
-  const ai = { generateAssignment: jest.fn(async (prompt: string) => { prompts.push(prompt); return { content: reply(prompt), model: "fake", usage: { totalTokens: 1 } }; }) } as any;
+  const ai = { generateAssignment: jest.fn(async (prompt: string) => { prompts.push(prompt); return { content: reply(prompt), model: "fixture-model", usage: { promptTokens: 1000, completionTokens: 500, totalTokens: 1500 } }; }) } as any;
   const audit = { record: jest.fn() } as any;
   const questions = () => ({ questions: Array.from({ length: 15 }, () => ({ questionText: `Fixture question ${tag} ${++n}?`, questionType: "MULTIPLE_CHOICE", options: ["A1", "B2", "C3", "D4"], correctAnswer: "A1", explanation: "A1 is the fixture answer.", points: 1, bloomLevel: "APPLY" })) });
   const written = (type: string) => ({ title: `Fixture ${type} ${++n}`, body: DOCUMENTS[type].headings.map((h) => `## ${h}\n\nFixture ${tag} ${n} ${"text ".repeat(20)}`).join("\n\n") });
   const decide = async (type: "COURSE" | "EDITION" | "CANDIDATE", id: string, action: any, extra: object = {}) =>
     reviews.decide({ type, id, action, fingerprint, expectedVersion: (await reviews.history({ type, id, fingerprint })).version, ...extra }, admin);
-  const request = { level: "G10", subject, resourceType: "LESSON_PLANS", difficulty: "MEDIUM" as const, quantity: 1, profile: "TS" as const };
+  const request = { level: "G10", subject, resourceType: "LESSON_PLANS", difficulty: "MEDIUM" as const, quantity: 1, profile: "TS" as const, budget_usd: 5 };
   const code = (p: Promise<unknown>) => p.then(() => "OK", (e) => (e instanceof CurriculumCoverageError ? e.code : e.message));
   const run = async (id: string) => batches.process(await db.contentLibraryJob.findUniqueOrThrow({ where: { id } }), admin);
 
@@ -48,7 +49,8 @@ suite("From curriculum design to published resource", () => {
     db = new PrismaClient({ datasources: { db: { url: DATABASE! } } });
     designs = new DesignImportService(db as any); reviews = new CurriculumReviewService(db as any);
     grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)), config);
-    const bank = new QuestionBankService(db as any, ai, {} as any, audit, {} as any, {} as any, grounding), writer = new DocumentWriterService(ai);
+    bank = new QuestionBankService(db as any, ai, {} as any, audit, {} as any, {} as any, grounding);
+    const writer = new DocumentWriterService(ai);
     batches = new CurriculumBatchService(db as any, grounding, bank, writer);
     library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), new StudentScopeService(db as any),
       { classes: async () => [{ subject, stream: { grade: "Grade 10" } }] } as any, { getStatus: async () => ({ isActive: true }) } as any, writer, audit);
@@ -81,7 +83,7 @@ suite("From curriculum design to published resource", () => {
   });
 
   it("approves a subject's outcomes together only after its source and subject", async () => {
-    const all = { fingerprint, course, action: "APPROVE" as const, expected: 4, reason: "Fixture checked against its source" };
+    const all = { fingerprint, course, action: "APPROVE" as const, expected: 2, reason: "Fixture checked against its source" };
     await expect(reviews.decideSubject(all, admin)).rejects.toThrow(/source edition/);
     await decide("EDITION", edition, "APPROVE", { reason: "Invented fixture", rightsConfirmed: true });
     const before = await reviews.history({ type: "COURSE", id: course, fingerprint });
@@ -90,10 +92,16 @@ suite("From curriculum design to published resource", () => {
       await expect(reviews.decideSubject(all, admin)).rejects.toThrow(/Approve this subject/);
       await decide("COURSE", course, "APPROVE");
     }
-    expect(await reviews.subjectCount({ fingerprint, course, action: "APPROVE" })).toMatchObject({ ready: 4 });
-    await expect(reviews.decideSubject({ ...all, expected: 3 }, admin)).rejects.toThrow(/covers 4/);
-    expect(await reviews.decideSubject(all, admin)).toMatchObject({ status: "APPROVED", outcomes: 4 });
-    const [one] = await db.curriculumImportCandidate.findMany({ where: { fingerprint, edition }, take: 1 });
+    const [first] = await db.curriculumImportSubStrand.findMany({ where: { fingerprint, edition }, orderBy: { ordinal: "asc" } });
+    expect(await reviews.subjectCount({ fingerprint, course, action: "APPROVE" })).toMatchObject({ ready: 0, excluded: { NO_ASSESSMENT: 4 } });
+    await db.curriculumSupplement.create({ data: { fingerprint, sub_strand: first.id, fields: { assessmentGuidance: "Fixture observation" }, source_title: "Fixture", pages: "1", origin: "ORGANISATION", content_hash: tag, actor_id: admin.id, actor_name: "Admin" } });
+    expect(await reviews.subjectCount({ fingerprint, course, action: "APPROVE" })).toMatchObject({ ready: 2, excluded: { NO_ASSESSMENT: 2 } });
+    await expect(reviews.decideSubject({ ...all, expected: 3 }, admin)).rejects.toThrow(/covers 2/);
+    expect(await reviews.decideSubject(all, admin)).toMatchObject({ status: "APPROVED", outcomes: 2 });
+    // The sub-strand without assessment information is decided one outcome at a time.
+    const all4 = await db.curriculumImportCandidate.findMany({ where: { fingerprint, edition }, include: { review: true } });
+    for (const c of all4.filter((c) => c.review?.status !== "APPROVED")) await decide("CANDIDATE", c.id, "APPROVE");
+    const one = all4[0];
     expect((await reviews.history({ type: "CANDIDATE", id: one.id, fingerprint })).events).toHaveLength(1);
   });
 
@@ -108,6 +116,19 @@ suite("From curriculum design to published resource", () => {
     expect(guided.startsWith(plain)).toBe(true);
     expect(guided).toMatch(/clap a four-beat fixture pattern/i);
     expect(guided).not.toMatch(/fixture dance phrase/i);
+    // Each question of a form draft can be traced to the one outcome it assesses, also after it is saved.
+    reply = () => ({ sections: [{ questions: [{ questionText: "First?", outcome: 2 }, { questionText: "Second?" }] }] });
+    const draft: any = await wired.generateAssignment(dto, admin), asked = draft.sections[0].questions;
+    expect(asked[0]).toEqual({ questionText: "First?", curriculumReference: expect.any(String) });
+    expect((await grounding.provenanceOf("form_question", asked[0].curriculumReference))!.outcomes).toHaveLength(1);
+    expect((await grounding.provenanceOf("form_question", asked[1].curriculumReference))!.outcomes).toHaveLength(2);
+    const save = { title: "Traced", subject, grade: "10", isPublished: false, questions: asked } as any;
+    const kept: any = await new AssignmentsService(db as any, {} as any, {} as any, grounding).create(save, admin);
+    expect((await grounding.provenanceOf("assignment_question", kept.questions[0].id))!.outcomes).toHaveLength(1);
+    // Another account cannot claim the trace.
+    const other: any = await new AssignmentsService(db as any, {} as any, {} as any, grounding).createIndependent(save, { ...admin, id: learner.id });
+    expect(await grounding.provenanceOf("assignment_question", other.questions[0].id)).toBeNull();
+    reply = () => ({ questions: [] });
     // A topic or subject the registry does not cover works exactly as before.
     for (const d of [{ ...dto, topic: "Trigonometry" }, { ...dto, subject: "Basket Weaving" }]) expect(await ask(wired, d)).toBe(await ask(new AiService(ai), d));
   });
@@ -149,16 +170,20 @@ suite("From curriculum design to published resource", () => {
     const plan = await batches.preview(request);
     expect(plan).toMatchObject({ enabled: false, skipped: [] });
     expect(plan.jobs.length).toBe(plan.ai_requests);
+    expect(plan.estimate.cost_usd).toBeCloseTo((plan.estimate.input_tokens * 1.32 + plan.estimate.output_tokens * 3.96) / 1e6, 5);
+    expect(await batches.preview({ ...request, budget_usd: 0.01 })).toMatchObject({ within_budget: false });
     await expect(batches.start(request, admin)).rejects.toThrow(/switched off/);
     await expect(batches.preview({ ...request, resourceType: "LESSON_PLANS", profile: "LS" as any })).rejects.toMatchObject({ code: "RESOURCE_TYPE_NOT_AVAILABLE" });
     await expect(batches.preview({ ...request, quantity: 11 })).rejects.toThrow(/at most 10/);
     expect(ai.generateAssignment.mock.calls.length).toBe(calls);
   });
 
-  let documentId: string;
+  let documentId: string, questionId: number;
   it("writes drafts, skips a repeated request, continues after an interruption and drops duplicates", async () => {
     flags.CURRICULUM_GENERATION_ENABLED = "true";
     const q = { ...request, subStrand: "Fixture Rhythm", quantity: 2, outcomes: (await grounding.plan({ grade: 10, subject, subStrand: "Fixture Rhythm", resourceType: "LESSON_PLANS", profile: "TS" })).subStrands[0].outcomes };
+    await expect(batches.start({ ...q, budget_usd: undefined }, admin)).rejects.toThrow(/Set a budget/);
+    await expect(batches.start({ ...q, budget_usd: 0.01 }, admin)).rejects.toThrow(/above the budget/);
     const { queued } = await batches.start(q, admin);
     expect(queued).toHaveLength(1);
     expect(await batches.start(q, admin)).toMatchObject({ queued: [], reused: 1 });
@@ -169,6 +194,17 @@ suite("From curriculum design to published resource", () => {
     const done: any = await run(queued[0]);
     expect(done).toMatchObject({ count: 2, duplicates: 0 });
     documentId = done.documentIds[0];
+    expect(done).toMatchObject({ requests: 2, input_tokens: 2000, output_tokens: 1000 });
+    // The repository already holds these, so nothing more is requested; a larger request asks only for the rest.
+    expect(await batches.start(q, admin)).toMatchObject({ queued: [], reused: 0, already_saved: 2 });
+    expect(await batches.preview({ ...q, quantity: 5 })).toMatchObject({ already_saved: 2, resources: 3, ai_requests: 3 });
+    expect(await batches.preview({ ...q, difficulty: "HARD" })).toMatchObject({ already_saved: 0 });
+    expect(await grounding.provenanceOf("document", documentId)).toMatchObject({ generation: { model: "fixture-model", input_tokens: 1000, output_tokens: 500, resources: 1 } });
+    // A job stops before its next request once the budget is spent, and keeps what it wrote.
+    const small = await batches.start({ ...q, again: true, quantity: 3 }, admin), job = await db.contentLibraryJob.findUniqueOrThrow({ where: { id: small.queued[0] } });
+    await db.contentLibraryJob.update({ where: { id: job.id }, data: { input: { ...(job.input as object), budget_usd: 0.003 } } });
+    await expect(run(job.id)).rejects.toThrow(/used its budget/);
+    expect(await db.personalResource.count({ where: { generation_job_id: job.id } })).toBe(1);
     const row = await library.adminGet(documentId);
     expect(row).toMatchObject({ review_status: "DRAFT", level: "G10", type_code: "LESSON_PLANS", publications: [], provenance: { academic_review_status: "DRAFT", outcomes: [expect.anything(), expect.anything()] } });
     // The same text again is not stored twice.
@@ -178,13 +214,16 @@ suite("From curriculum design to published resource", () => {
   });
 
   it("stores questions in the existing question bank as unapproved rows", async () => {
-    reply = questions;
+    reply = () => { const q = questions(); q.questions.forEach((x: any, i) => (x.outcome = i ? 1 : 99)); return q; };
     const { queued } = await batches.start({ ...request, resourceType: "PRACTICE_QUESTIONS", profile: "LS", strand: "Fixture Performing", subStrand: "Fixture Movement", quantity: 20, again: true }, admin);
     const out: any = await run(queued[0]);
     const rows = await db.questionBank.findMany({ where: { id: { in: out.questionIds } } });
     expect(rows.length).toBe(out.count);
     expect(rows.every((r) => r.status === "GENERATED" && r.grade === "Grade 10" && r.subject === subject && r.explanation)).toBe(true);
-    expect(await grounding.provenanceOf("question", rows[0].id)).toMatchObject({ resource_type: "PRACTICE_QUESTIONS" });
+    expect(await grounding.provenanceOf("question", rows[0].id)).toMatchObject({ resource_type: "PRACTICE_QUESTIONS", generation: { model: "fixture-model", resources: 15 } });
+    const outcomes = async (id: number) => (await grounding.provenanceOf("question", id))!.outcomes.length;
+    expect([await outcomes(out.questionIds[0]), await outcomes(out.questionIds[1])]).toEqual([2, 1]);
+    questionId = out.questionIds[1];
     const calls = ai.generateAssignment.mock.calls.length;
     expect(((await run(queued[0])) as any).questionIds).toEqual(out.questionIds);
     expect(ai.generateAssignment.mock.calls.length).toBe(calls);
@@ -257,6 +296,12 @@ suite("From curriculum design to published resource", () => {
     await reviews.decideSubject({ fingerprint, course, action: "WITHDRAW", expected: count, reason: "Fixture withdrawn" }, admin);
     expect(await code(library.review(documentId, { decision: "APPROVED", updated_at: draft.updated_at.toISOString() }, admin))).toBe("OUTCOME_NOT_AVAILABLE");
     expect(await grounding.find({ grade: 10, subject, resourceType: "LESSON_PLANS", profile: "TS" })).toBeNull();
+    // A bank question written from them can no longer be approved, alone or in bulk; nothing is deleted.
+    await expect(bank.approve(questionId, admin)).rejects.toThrow(/withdrawn or changed/);
+    expect(await bank.bulkApprove({ scope: "IDS", ids: [questionId] } as any, admin)).toMatchObject({ approved: 0, invalid: 1 });
+    await db.questionBank.update({ where: { id: questionId }, data: { status: "APPROVED" } });
+    await expect(bank.publishToIndependentStudents({ questionIds: [questionId], title: "Fixture" } as any, admin)).rejects.toThrow(/withdrawn or changed/);
+    expect(await grounding.provenanceOf("question", questionId)).not.toBeNull();
   });
 
   it("repeats a publishing cycle by week", () => {

@@ -290,7 +290,7 @@ export class TeacherEditableService {
         status: "DRAFT",
       },
     });
-    await this.curriculum?.record("lesson_plan", [plan.id], grounding, id);
+    await this.curriculum?.record("lesson_plan", [plan.id], grounding, id, undefined, { result });
     return plan;
   }
   async editPlan(id: number, docId: string, input: any) {

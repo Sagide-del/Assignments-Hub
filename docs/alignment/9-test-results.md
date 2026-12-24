@@ -1,5 +1,7 @@
 # 9. Regression test results
 
+**Latest run, after the generation audit:** backend 907 passed and the 2 that need a browser passed separately; Python 10; frontend groups 16 of 16; browser suites 29 of 29; learner compatibility 1,792 responses identical and the same 26 known differences; migration rehearsal 11 of 11 on synthetic records. Older results are below.
+
 All runs used synthetic records in local databases. **No production data, and no production backup, was used.**
 
 | Check | Result |

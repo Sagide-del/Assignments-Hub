@@ -1,4 +1,4 @@
-import { IsArray, IsEnum, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { QuestionType } from '@prisma/client';
 
 export class CreateQuestionDto {
@@ -63,4 +63,9 @@ export class CreateQuestionDto {
   @IsString()
   @MaxLength(5_000)
   explanation?: string;
+
+  /** Returned by the assignment generator. It keeps the link to the learning outcome the question assesses. */
+  @IsOptional()
+  @IsUUID()
+  curriculumReference?: string;
 }

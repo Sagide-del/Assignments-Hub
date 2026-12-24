@@ -62,6 +62,9 @@ const excludedText: Record<string, string> = {
   SOURCE_NOT_APPROVED: "from a source document that is not approved",
   SUBJECT_NOT_APPROVED: "in a subject that is not approved",
   NEEDS_CHECKING: "with a reading problem to check one by one",
+  DRAFT_SOURCE: "from a KICD draft; approve that source document on its own first",
+  READ_ONCE: "read from one copy only, to check one by one",
+  NO_ASSESSMENT: "without the design's assessment information",
   INCOMPLETE: "without a complete strand, sub-strand or outcome",
 };
 const actionsFor: Record<ReviewStatus, ReviewAction[]> = {
@@ -803,6 +806,28 @@ function ApproveTogether({ scope: chosen }: { scope: Pick<ReviewScope, "fingerpr
   );
 }
 
+/** What a person could approve in each subject after reading it, and what is kept out. */
+function Batches({ fingerprint, level, onPick }: { fingerprint: string; level: string; onPick: (course: string) => void }) {
+  const batches = useQuery({ queryKey: ["curriculum-registry", "batches", fingerprint, level], queryFn: () => registryApi.reviewBatches(fingerprint, level) });
+  return (
+    <Panel query={batches} empty={!batches.data?.length} emptyText="Nothing is waiting for review in this level.">
+      <Table head={["Subject", "Ready after checking", "Left out"]}>
+        {batches.data?.map((b) => (
+          <tr key={b.course} className="border-t align-top">
+            <td className="p-3">
+              <button type="button" className="min-h-11 text-left font-medium underline" onClick={() => onPick(b.course)}>{b.subject}</button>
+            </td>
+            <td className="p-3">{b.ready} of {b.waiting}</td>
+            <td className="p-3">
+              {Object.entries(b.excluded).map(([k, n]) => <p key={k}>{n} {excludedText[k] ?? k}</p>)}
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </Panel>
+  );
+}
+
 function ReviewTogether({ levels }: { levels: string[] }) {
   const [level, setLevel] = useState("");
   const [course, setCourse] = useState("");
@@ -829,6 +854,7 @@ function ReviewTogether({ levels }: { levels: string[] }) {
         </label>
       </div>
       {subjects.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(subjects.error, "Could not load the subjects.")}</p>}
+      {level && fingerprint && !course && <Batches fingerprint={fingerprint} level={level} onPick={setCourse} />}
       {level && fingerprint && <ApproveTogether key={`${level}:${course}`} scope={{ fingerprint, level, ...(course ? { course } : {}) }} />}
     </>
   );

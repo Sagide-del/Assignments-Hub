@@ -113,11 +113,22 @@ const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
     await reviews.decide({ ...f, type: "EDITION", id: edition, action: "CONFIRM_RIGHTS", rightsHolder: "OWNER", rightsScope: "This fixture only", reason: "The organisation wrote it", expectedVersion: 0 } as any, admin);
     expect(await db.curriculumReview.findFirstOrThrow({ where: { ...f, edition_id: edition } })).toMatchObject({ status: "PENDING", rights_confirmed: true, details: { rightsHolder: "OWNER" } });
     expect(await reviews.subjectCount({ ...scope, sources: undefined } as any)).toMatchObject({ ready: 0, excluded: { SOURCE_NOT_APPROVED: 7 } });
+    // A shared decision leaves out what a person must look at: no assessment information, a single reading, or a draft source.
+    expect(await count()).toMatchObject({ ready: 0, excluded: { NO_ASSESSMENT: 7 } });
+    const rubric = (number: string, sub_strand: string, note = "") => ({ ...at, number, sub_strand, pages: "6", field: "assessment_rubric", text: `Rubric for ${sub_strand}`, note });
+    await supplements.import(csv([rubric("1.1", "Cutting"), rubric("1.2", "Folding"), rubric("1.3", "Gluing", "Read once; no second copy was available to compare it with.")]), admin, true);
+    expect(await count()).toMatchObject({ ready: 5, excluded: { READ_ONCE: 2 } });
+    expect((await reviews.batches(f.fingerprint, "G10")).find((b) => b.course === course)).toMatchObject({ subject, ready: 5, waiting: 7, excluded: { READ_ONCE: 2 } });
+    await db.curriculumReview.updateMany({ where: { ...f, edition_id: edition }, data: { details: { rightsHolder: "OWNER", publication: "DRAFT" } } });
+    expect(await count()).toMatchObject({ ready: 0, excluded: { DRAFT_SOURCE: 7 } });
+    await db.curriculumReview.updateMany({ where: { ...f, edition_id: edition }, data: { details: { rightsHolder: "OWNER" } } });
     const open = await count();
-    expect(open).toMatchObject({ ready: 7, waiting: 7, excluded: {}, strands: [{ name: "1.0 Fixtures", ready: 7 }] });
+    expect(open).toMatchObject({ ready: 5, waiting: 7, strands: [{ name: "1.0 Fixtures", ready: 5 }] });
     expect(await reviews.subjectCount({ ...f, level: "G10", edition, strand: "2.0 Other", action: "APPROVE", sources: "yes" } as any)).toMatchObject({ ready: 0, waiting: 0 });
-    await expect(reviews.decideSubject({ ...scope, expected: 5, reason: "Read against the fixture" } as any, admin)).rejects.toThrow(/now covers 7/);
-    expect(await reviews.decideSubject({ ...scope, expected: 7, reason: "Read against the fixture" } as any, admin)).toMatchObject({ outcomes: 7, editions: 1, subjects: 1 });
+    await expect(reviews.decideSubject({ ...scope, expected: 7, reason: "Read against the fixture" } as any, admin)).rejects.toThrow(/now covers 5/);
+    expect(await reviews.decideSubject({ ...scope, expected: 5, reason: "Read against the fixture" } as any, admin)).toMatchObject({ outcomes: 5, editions: 1, subjects: 1 });
+    // Approving the source does not let the rest through a second shared decision.
+    expect(await reviews.subjectCount({ ...scope, sources: undefined } as any)).toMatchObject({ ready: 0, waiting: 2, excluded: { READ_ONCE: 2 } });
     expect((await supplements.import(csv([{ ...at, number: "1.2", sub_strand: "Folding", pages: "9", field: "values", text: "Care" }]), admin, true)).results[0].state).toBe("APPROVED_ALREADY");
 
     // Losing the permission ends the source's approval, so nothing from it can be used.

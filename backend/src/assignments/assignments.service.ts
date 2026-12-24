@@ -1,7 +1,8 @@
 import { assignmentStream, submissionScope } from "../teacher-scope/scope";
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional, Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
@@ -27,6 +28,7 @@ export class AssignmentsService {
     private readonly prisma: PrismaService,
     private readonly smsService: SmsService,
     private readonly delivery: AssignmentDeliveryService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   async create(dto: CreateAssignmentDto, actor: AuthenticatedUser) {
@@ -66,6 +68,8 @@ export class AssignmentsService {
     if (actor.role === Role.TEACHER) dto = { ...dto, targetStream: (await assignmentStream(this.prisma, actor, dto)) ?? undefined };
     this.validateQuestionConfigs(dto.questions);
     const rubricTotal = dto.rubric?.reduce((sum, c) => sum + (c.points || 0), 0) ?? 0;
+    const traced = (dto.questions ?? []).flatMap((q) => q.curriculumReference ?? []);
+    if (traced.length) await this.curriculum?.assertNoneOutdated("form_question", traced);
     // Normalize free-text grade input ("12", "grade12") to the canonical
     // "Grade 12" format that AssignmentsService.findAll's exact-match
     // `grade: actor.grade` filter (and User.grade) use — otherwise a
@@ -117,6 +121,15 @@ export class AssignmentsService {
       },
       include: { questions: { orderBy: { order: 'asc' } }, rubric: true },
     });
+    if (traced.length)
+      await this.curriculum?.carry(
+        dto.questions!.flatMap((q, index) => {
+          const saved = assignment.questions.find((s) => s.order === (q.order ?? index) && s.questionText === q.questionText);
+          return q.curriculumReference && saved ? [{ kind: "form_question" as const, id: q.curriculumReference, to: saved.id }] : [];
+        }),
+        actor.id,
+        tx,
+      );
 
     if (dto.notifyParents && assignment.isPublished) {
       this.notifyParentsOfNewAssignment(assignment, actor.id);
