@@ -15,6 +15,7 @@ These do not block release, because nothing unapproved reaches learners:
 
 - No outcome or document has been reviewed.
 - KICD's permission is recorded in the test database on 251 KICD documents, on the owner's statement. No written evidence is held yet. The 117 transcribed copies need their transcribers' permission.
+- All independent accounts share one school record, so on `main` as well as here they share one monthly limit of 20 AI generations. Once it is used, every independent learner and trainee is refused until the next month. It is a plan limit, so it was left unchanged; decide it before promoting AI features to them. Platform batches, including the pilot, are not affected.
 - Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
 - Official Mathematics policy is stated only in a draft KICD design, so no pathway rule is enforced. Learners without a recorded subject keep both; see `MATHEMATICS_SELECTION.md`.
 

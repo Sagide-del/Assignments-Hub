@@ -107,6 +107,8 @@ suite("Journeys from curriculum to learner", () => {
     const make = (code: string) => db.school.create({ data: { name: `Journey ${code}`, code: `${code}${tag}`, subscriptionStatus: "ACTIVE" } });
     school = (await make("JA")).id; other = (await make("JB")).id;
     const alone = (await db.school.upsert({ where: { code: "INDEPENDENT" }, create: { name: "Independent Students", code: "INDEPENDENT" }, update: {} })).id;
+    // Every independent account shares this school's monthly AI limit, so an earlier run would use it up.
+    await db.aiUsageLog.deleteMany({ where: { schoolId: alone } });
     await db.curriculumTaxonomy.upsert({ where: { id: "journey-g8-science" }, create: { id: "journey-g8-science", level: "Junior", grade: 8, subject: science, topics: [] }, update: {} });
     const user = async (name: string, role: Role, schoolId: number, extra: object = {}): Promise<Account> => { const u = await db.user.create({ data: { name, role, schoolId, ...extra } }); return { id: u.id, schoolId, role }; };
     const pupil = (name: string, at: number, stream: string | null = "East") => user(name, Role.STUDENT, at, { grade: "Grade 8", admissionNumber: `${name}${tag}`, studentProfile: { create: { grade: "Grade 8", stream } } });
