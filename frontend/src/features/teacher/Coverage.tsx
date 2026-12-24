@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiErrorMessage } from "../../api/axios";
 import { workspaceApi, type Coverage as CoverageData, type RecordedOutcome } from "../../api/workspace.api";
+import { CurriculumPicker, useOutline } from "../academic/CurriculumPicker";
+import { chosenOutcomes, classSelection, EMPTY, type Selection } from "../academic/selection";
 import type { TeachingClass } from "../../api/teacher.api";
 import { useAuthStore } from "../../store/auth.store";
 
@@ -14,9 +16,12 @@ const useCoverage = (classId: string, year: number) => {
   return useQuery({ queryKey: ["coverage", me, classId, year], queryFn: () => workspaceApi.coverage(classId, year), enabled: !!classId, retry: false });
 };
 
-/** The outcomes one lesson covered. Only what the teacher chooses here counts as taught. */
-export function OutcomePicker({ classId, year, value, onChange, label }: { classId: string; year: number; value: RecordedOutcome[]; onChange: (v: RecordedOutcome[]) => void; label: string }) {
-  const [open, setOpen] = useState(false), found = useCoverage(open ? classId : "", year);
+/** The outcomes one lesson covered, found through the strand and sub-strand. Only what the teacher chooses here counts as taught. */
+export function OutcomePicker({ of, value, onChange, onSubStrand, label }: { of?: TeachingClass; value: RecordedOutcome[]; onChange: (v: RecordedOutcome[]) => void; onSubStrand: (name: string) => void; label: string }) {
+  const start = classSelection(of), [picked, setPicked] = useState<Selection>(EMPTY), [open, setOpen] = useState(false);
+  // Another class has another curriculum, so earlier choices do not carry over.
+  const at = picked.level === start.level && picked.subject === start.subject ? picked : start;
+  const outline = useOutline(at, open), shown = at.subStrand ? chosenOutcomes(outline.data, at) : [];
   const set = (id: string, text: string, status: string) => {
     const rest = value.filter((o) => o.id !== id);
     onChange(status ? [...rest, { id, text, status: status as RecordedOutcome["status"] }] : rest);
@@ -26,21 +31,16 @@ export function OutcomePicker({ classId, year, value, onChange, label }: { class
       {value.map((o) => <p key={o.id}>{STATUS[o.status]}: {o.text}</p>)}
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-3 font-medium underline" aria-label={`${label} learning outcomes`}>{value.length ? "Change learning outcomes" : "Add learning outcomes"}</summary>
-        {found.error && <p role="alert" className="text-red-700">{apiErrorMessage(found.error, "The outcomes could not be loaded.")}</p>}
-        {found.data && !found.data.sub_strands.length && <p>The curriculum for this subject is not confirmed yet.</p>}
-        {found.data?.sub_strands.map((s) => (
-          <details key={s.strand + s.sub_strand} className="pl-3">
-            <summary className="min-h-11 cursor-pointer py-3">{s.sub_strand}</summary>
-            {s.outcomes.map((o) => (
-              <label key={o.id} className="mb-2 block">
-                {o.text}
-                <select value={value.find((v) => v.id === o.id)?.status ?? ""} onChange={(e) => set(o.id, o.text, e.target.value)}>
-                  <option value="">Not in this lesson</option>
-                  {Object.entries(STATUS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-                </select>
-              </label>
-            ))}
-          </details>
+        {open && (of ? <CurriculumPicker fixed depth="parts" value={at} waiting="The curriculum for this subject is not confirmed yet. Describe the work covered in your own words."
+          onChange={(v) => { setPicked(v); if (v.subStrand && v.subStrand !== at.subStrand) onSubStrand(v.subStrand); }} /> : <p>Choose the class first.</p>)}
+        {shown.map((o) => (
+          <label key={o.id} className="mt-2 block">
+            {o.text}
+            <select value={value.find((v) => v.id === o.id)?.status ?? ""} onChange={(e) => set(o.id, o.text, e.target.value)}>
+              <option value="">Not in this lesson</option>
+              {Object.entries(STATUS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+            </select>
+          </label>
         ))}
       </details>
     </div>

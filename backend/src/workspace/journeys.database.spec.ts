@@ -38,6 +38,8 @@ suite("Journeys from curriculum to learner", () => {
   /** A stand-in for the provider: it answers in the form each request asks for. */
   const answer = (prompt: string) => {
     prompts.push(prompt);
+    const weeks = Number(/(\d+)-week Scheme of Work/.exec(prompt)?.[1]);
+    if (weeks) return { weeks: Array.from({ length: weeks }, (_, i) => ({ week: i + 1, strand: "Fixture", sub_strand: "Fixture", learning_outcomes: "Fixture", key_inquiry_questions: "Fixture", learning_experiences: "Fixture", resources: "Fixture", assessment_methods: "Fixture" })) };
     if (/Include only these question types: SHORT_ANSWER/.test(prompt))
       return { questions: Array.from({ length: 15 }, () => ({ questionText: `Fixture ${tag}: describe step ${++serial} of the heating pattern.`, questionType: "SHORT_ANSWER", correctAnswer: `reading ${serial}`, explanation: `The fixture reading is ${serial}.`, points: 2, bloomLevel: "UNDERSTAND" })) };
     if (/"questions"/.test(prompt))
@@ -453,6 +455,34 @@ suite("Journeys from curriculum to learner", () => {
     expect((await call("POST", "workspace/personal-resources/generate", me, { ...ask, method_outcomes: [lesson.outcomes[0].id] })).status).toBeGreaterThanOrEqual(400);
     for (const who of [trainee, teacher, admin]) expect((await call("GET", `workspace/personal-resources/${plan.id}`, who)).status).toBeGreaterThanOrEqual(403);
     for (const path of ["assignments", "users", "teacher/productivity/classes", "platform/library-documents"]) expect((await call("GET", path, me)).status).toBe(403);
+  });
+
+  it("G. writes the planner's scheme and records from the chosen part of the curriculum", async () => {
+    const outline = await ok("GET", `academic/outline?${new URLSearchParams({ level: "G8", subject: science })}`, teacher);
+    const [part, elsewhere] = [heat, mix].map((name) => outline.sub_strands.find((s: any) => s.sub_strand === name));
+    const ask = { term: "Term 2", year, subject: science, grade_level: 8, weeks: 2, version: outline.version, strand: part.strand, sub_strand: heat, outcomes: [part.outcomes[0].id] };
+    const sent = prompts.length;
+    // The route allows a few requests a minute, so most refusals are checked on the service behind it.
+    const { SchemeOfWorkService } = await import("../teacher/sow.service"), schemes = app.get(SchemeOfWorkService, { strict: false });
+    for (const wrong of [{ outcomes: [elsewhere.outcomes[0].id] }, { outcomes: ["invented"] }, { version: "1999" }, { sub_strand: "Invented" }]) await expect(schemes.generate(teacher.id, { ...ask, ...wrong } as any)).rejects.toThrow();
+    expect((await call("POST", "teacher/sow/generate", teacher, { ...ask, weeks: 14 })).status).toBe(400);
+    process.env.CURRICULUM_CONTEXT_ENABLED = "false";
+    try { await expect(schemes.generate(teacher.id, ask as any)).rejects.toThrow(/not switched on/); } finally { process.env.CURRICULUM_CONTEXT_ENABLED = "true"; }
+    expect(prompts.length).toBe(sent);
+    const scheme = await ok("POST", "teacher/sow/generate", teacher, ask), prompt = prompts[prompts.length - 1];
+    expect(scheme.weeks_json).toHaveLength(2);
+    expect(prompt).toContain(part.outcomes[0].text);
+    expect(prompt).not.toContain(part.outcomes[1].text);
+    // The short scheme can be edited and saved like any other, and keeps its curriculum record.
+    await ok("PATCH", `teacher/sow/${scheme.id}`, teacher, { weeks_json: scheme.weeks_json, revision: scheme.revision });
+    expect(await db.curriculumResourceProvenance.count({ where: { kind: "scheme", resource_id: scheme.id } })).toBe(1);
+    // With nothing chosen the whole subject is used, as before.
+    expect((await schemes.generate(teacher.id, { term: "Term 2", year, subject: science, grade_level: 8 })).weeks_json).toHaveLength(13);
+    // The outcomes the menus offer are the ones a record of work accepts.
+    const [pair] = await ok("GET", "teacher/productivity/classes", teacher);
+    const entry = { id: randomUUID(), date: `${year}-05-04`, assignment_id: pair.id, topic: heat, source: "TEACHER_RECORDED", outcomes: part.outcomes.map((o: any) => ({ id: o.id, status: "TAUGHT" })) };
+    const saved = await ok("POST", "teacher/records/18", teacher, { term: "Term 2", year, entries_json: [entry] });
+    expect(saved.entries_json[0].outcomes.map((o: any) => o.text)).toEqual(part.outcomes.map((o: any) => o.text));
   });
 
   it("E. takes a platform administrator from selection to the learner's workspace and back", async () => {

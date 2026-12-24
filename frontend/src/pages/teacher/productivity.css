@@ -10,3 +10,12 @@
 @media(max-width:1150px){.tp-workbench{grid-template-columns:150px minmax(0,1fr);gap:12px}.tp-workbench .tp-split{grid-template-columns:165px minmax(0,1fr)}.tp-workbench .tp-evidence-layout{grid-template-columns:180px minmax(0,1fr)}}
 @media(max-width:767px){.tp-workbench{display:block;margin-top:12px}.tp-workbench>.tp-tabs{display:none}.tp-mobile-tool{display:flex!important;margin:12px 0!important}.tp-mobile-tool select{width:100%;min-height:44px;font-weight:600}.tp-header{margin-bottom:12px}.tp-header p{display:none}.tp-entitlement{padding-bottom:12px;gap:7px}.tp-workbench .tp-panel{padding:12px;min-height:0}.tp-workbench .tp-split,.tp-workbench .tp-evidence-layout{grid-template-columns:minmax(0,1fr)}.tp-timetable th:first-child{width:100px}.tp-timetable .tp-time-label{font-size:11px}.tp-palette{display:none}.tp-time-row{grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #dbe4dd;padding:10px 0;gap:8px}.tp-time-row b{grid-column:1/-1}.tp-time-row button{justify-self:start}.tp-time-row input{min-height:42px}.tp-time-editor{padding:10px}.tp-section-head h2{font-size:18px}.tp-evidence-purpose h3{font-size:15px}.tp-evidence-browser h3{font-size:13px}.tp-workbench .tp-actions button{min-height:40px}}
 @media(max-width:767px){.tp-workbench input:not([type=checkbox]),.tp-workbench select,.tp-workbench textarea,.tp-mobile-tool select{font-size:16px;min-height:44px}.tp-workbench .tp-actions button,.tp-mobile-tool select{min-height:44px}}
+/* Curriculum menus inside the planner. */
+.tp-fieldset fieldset label:has(> input[type="checkbox"]) {
+  display: flex;
+  flex-direction: row;
+  font-weight: 400;
+}
+.tp-table-wrap td details .grid {
+  grid-template-columns: 1fr;
+}

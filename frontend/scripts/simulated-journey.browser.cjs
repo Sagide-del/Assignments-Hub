@@ -99,6 +99,37 @@ const base = process.env.BASE_URL || 'http://localhost:5173', password = process
     await teacher.reload();
     await teacher.getByRole('button', { name: /^Open SIMULATED/ }).first().waitFor();
 
+    // The planner: a scheme and a record of work from the same menus.
+    const planner = teacher.getByRole('navigation', { name: 'Teacher productivity documents' });
+    await teacher.goto(base + '/teacher/productivity');
+    await planner.getByRole('button', { name: 'Schemes of work', exact: true }).click();
+    await teacher.getByLabel('Assigned class').selectOption({ index: 1 });
+    await strand(teacher);
+    await teacher.getByLabel('Number of weeks').selectOption('2');
+    await teacher.getByText('Learning outcomes', { exact: true }).first().waitFor();
+    await shot(teacher, '10-scheme');
+    const asked = teacher.waitForRequest((r) => r.url().endsWith('/teacher/sow/generate'));
+    await press(teacher, 'Generate scheme');
+    const body = (await asked).postDataJSON();
+    assert.ok(body.strand && body.sub_strand && body.weeks === 2, JSON.stringify(body));
+    await teacher.getByText(/Grade 8 · 2 weeks · Draft/).first().waitFor();
+    await planner.getByRole('button', { name: 'Work records', exact: true }).click();
+    await press(teacher, 'Add entry');
+    const last = await teacher.getByLabel(/^Entry \d+ topic$/).count();
+    await teacher.getByLabel(`Entry ${last} learning outcomes`).click();
+    await strand(teacher);
+    const status = teacher.locator('td select').filter({ hasText: 'Not in this lesson' }).first();
+    await status.selectOption('TAUGHT');
+    assert.equal(await teacher.getByLabel(`Entry ${last} topic`, { exact: true }).inputValue(), body.sub_strand, 'the sub-strand names the work covered');
+    const stored = teacher.waitForResponse((r) => /teacher\/records\/1$/.test(r.url()) && r.request().method() === 'POST');
+    await press(teacher, 'Save records');
+    assert.ok((await stored).ok());
+    await shot(teacher, '11-records');
+    await teacher.setViewportSize({ width: 390, height: 844 });
+    await teacher.waitForTimeout(600); // the side menu slides away
+    assert.ok(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+    await shot(teacher, '11-records-phone');
+
     const trainee = await open('trainee@staging.local', '', '/login?account=trainee', 390);
     await trainee.waitForTimeout(2000);
     assert.ok(await trainee.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');

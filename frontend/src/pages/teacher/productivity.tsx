@@ -1,5 +1,8 @@
 import { CoverageView, OutcomePicker } from "../../features/teacher/Coverage";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { workspaceApi } from "../../api/workspace.api";
+import { CurriculumPicker, useOutline } from "../../features/academic/CurriculumPicker";
+import { chosenOutcomes, classSelection, EMPTY, type Selection } from "../../features/academic/selection";
 import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import {
   timetablePeriodError,
@@ -803,6 +806,13 @@ function Schemes({
     [selected, setSelected] = useState<Row | null>(null),
     [week, setWeek] = useState(0),
     [edited, setEdited] = useState(false);
+  const me = useAuthStore((s) => s.user?.id),
+    writing = useQuery({ queryKey: ["workspace-writing", me], queryFn: workspaceApi.writing }),
+    guided = !!writing.data?.types?.length;
+  const [picked, setPicked] = useState<Selection>(EMPTY),
+    [length, setLength] = useState(13),
+    outline = useOutline(picked, guided),
+    chosen = chosenOutcomes(outline.data, picked).length;
   const items = (resource.data ?? []).filter(
     (r: Row) => r.term === period.term && r.year === period.year,
   );
@@ -852,15 +862,34 @@ function Schemes({
         <div>
           <h2>Schemes of work</h2>
           <p>
-            Generate a 13-week draft, then adapt every week to your classroom.
+            Generate a draft for the term, then adapt every week to your
+            classroom.
           </p>
         </div>
       </div>
       <div className="tp-inline">
-        <ClassSelect pairs={pairs} value={pair} onChange={setPair} />
+        <ClassSelect
+          pairs={pairs}
+          value={pair}
+          onChange={(v) => {
+            setPair(v);
+            setPicked(classSelection(pairs.find((p) => p.id === v)));
+          }}
+        />
+        <select
+          aria-label="Number of weeks"
+          value={length}
+          onChange={(e) => setLength(Number(e.target.value))}
+        >
+          {Array.from({ length: 13 }, (_, i) => (
+            <option key={i} value={i + 1}>
+              {i + 1} week{i ? "s" : ""}
+            </option>
+          ))}
+        </select>
         <button
           className="tp-primary"
-          disabled={!pair || action.busy || edited}
+          disabled={!pair || action.busy || edited || (guided && outline.isLoading)}
           onClick={() =>
             void action.run(async () => {
               const p = pairs.find((p) => p.id === pair)!;
@@ -868,6 +897,16 @@ function Schemes({
                 ...period,
                 subject: p.subject,
                 grade_level: Number(p.stream.grade.replace(/\D/g, "")),
+                weeks: length,
+                // Sent only when there are reviewed outcomes to follow.
+                ...(guided && chosen
+                  ? {
+                      version: picked.version || undefined,
+                      strand: picked.strand || undefined,
+                      sub_strand: picked.subStrand || undefined,
+                      outcomes: picked.outcomes.length ? picked.outcomes : undefined,
+                    }
+                  : {}),
               });
               choose(row);
               await resource.reload();
@@ -878,6 +917,16 @@ function Schemes({
           Generate scheme
         </button>
       </div>
+      {guided && !!pair && (
+        <div className="my-4" role="group" aria-label="Curriculum for this scheme">
+          <CurriculumPicker
+            fixed
+            value={picked}
+            onChange={setPicked}
+            waiting="No outcomes of this subject are approved yet. The draft will use the platform's topic list, so check it against the curriculum design."
+          />
+        </div>
+      )}
       <ErrorText text={resource.error} />
       <div className="tp-split">
         <div className="tp-doc-list">
@@ -1290,8 +1339,13 @@ function Records({
                   />
                   <OutcomePicker
                     label={`Entry ${i + 1}`}
-                    classId={e.assignment_id}
-                    year={period.year}
+                    of={pairs.find((p) => p.id === e.assignment_id)}
+                    onSubStrand={(name) => {
+                      if (!e.topic?.trim())
+                        editEntries(
+                          entries.map((r, j) => (i === j ? { ...r, topic: name } : r)),
+                        );
+                    }}
                     value={e.outcomes ?? []}
                     onChange={(outcomes) =>
                       editEntries(

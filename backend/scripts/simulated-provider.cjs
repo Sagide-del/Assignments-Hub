@@ -7,6 +7,8 @@ const filler = (n) => Array.from({ length: n }, () => Math.random().toString(36)
 const listed = (prompt, before) => (prompt.match(new RegExp(`${before} ([^\\n]+)`)) ?? [])[1] ?? "";
 
 function reply(prompt) {
+  const weeks = Number((prompt.match(/(\d+)-week Scheme of Work/) ?? [])[1]);
+  if (weeks) return { weeks: Array.from({ length: weeks }, (_, i) => ({ week: i + 1, ...Object.fromEntries(["strand", "sub_strand", "learning_outcomes", "key_inquiry_questions", "learning_experiences", "resources", "assessment_methods"].map((k) => [k, `SIMULATED ${k.replace(/_/g, " ")}`])) })) };
   if (/"questions"/.test(prompt)) {
     const types = (listed(prompt, "Include only these question types:").match(/[A-Z_]{5,}/g) ?? ["MULTIPLE_CHOICE"]), wanted = Math.min(30, Number((prompt.match(/Generate up to (\d+)/) ?? [])[1]) || 15);
     return { questions: Array.from({ length: wanted }, (_, i) => {

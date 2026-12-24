@@ -10,6 +10,9 @@ export function choose<K extends keyof Selection>(value: Selection, field: K, ne
   const after = ORDER.slice(ORDER.indexOf(field) + 1);
   return { ...value, ...Object.fromEntries(after.map((f) => [f, EMPTY[f]])), [field]: next };
 }
+/** The part of a selection that a teacher's class already decides. */
+export const classSelection = (c?: { subject: string; stream: { grade: string } }): Selection =>
+  c ? { ...EMPTY, level: `G${/\d+/.exec(c.stream.grade)?.[0] ?? ""}`, subject: c.subject } : EMPTY;
 export const sameSubject = (level: string, a: string, b: string) => (level === "DTE" ? a === b : subjectKey(a) === subjectKey(b));
 
 /** A subject every learner takes always fits. One whose track nobody has recorded fits its whole pathway. */

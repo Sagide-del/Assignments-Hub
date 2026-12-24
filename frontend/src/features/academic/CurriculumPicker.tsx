@@ -27,12 +27,16 @@ function Pick({ label, value, onChange, children, disabled }: { label: string; v
  * The connected curriculum menus used on every screen that needs a subject or an outcome.
  * `mine` lists the classes a teacher has; with `only`, nothing else can be chosen.
  */
-export function CurriculumPicker({ value, onChange, levels, mine = [], only = false, depth = "outcomes", names }: {
-  value: Selection; onChange: (v: Selection) => void; levels?: readonly string[]; mine?: { level: string; subject: string }[]; only?: boolean; depth?: "subject" | "outcomes";
+export function CurriculumPicker({ value, onChange, levels, mine = [], only = false, depth = "outcomes", names, fixed = false, waiting }: {
+  value: Selection; onChange: (v: Selection) => void; levels?: readonly string[]; mine?: { level: string; subject: string }[]; only?: boolean; depth?: "subject" | "parts" | "outcomes";
   /** Other words for the first two menus, such as "Class" where a page asks for two curricula. */
   names?: { level?: string; subject?: string };
+  /** The level and subject come from a class already chosen, so only what lies below them is asked. "parts" stops at the sub-strand. */
+  fixed?: boolean;
+  /** What the page does when no outcome of the subject is approved yet. */
+  waiting?: string;
 }) {
-  const all = useLevels(), data = useLevelSubjects(value.level), outline = useOutline(value, depth === "outcomes");
+  const all = useLevels(), data = useLevelSubjects(value.level), outline = useOutline(value, depth !== "subject");
   const shown = (all.data?.levels ?? []).filter((l) => (!levels || levels.includes(l.code)) && (!only || mine.some((m) => m.level === l.code)));
   const senior = !!data.data?.senior, tracks = all.data?.pathways?.find((p) => p.pathway === value.pathway)?.tracks ?? [];
   const isMine = (s: { subject: string }) => mine.some((m) => m.level === value.level && sameSubject(value.level, m.subject, s.subject));
@@ -46,11 +50,11 @@ export function CurriculumPicker({ value, onChange, levels, mine = [], only = fa
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Pick label={names?.level ?? "Grade or level"} value={value.level} onChange={(v) => set("level", v)}>
+        {!fixed && <Pick label={names?.level ?? "Grade or level"} value={value.level} onChange={(v) => set("level", v)}>
           <option value="">Choose a level</option>
           {[...new Set(shown.map((l) => l.stage))].map((stage) => <optgroup key={stage} label={stage}>{shown.filter((l) => l.stage === stage).map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</optgroup>)}
-        </Pick>
-        {senior && !only && (
+        </Pick>}
+        {senior && !only && !fixed && (
           <>
             <Pick label="Pathway" value={value.pathway} onChange={(v) => set("pathway", v)}>
               <option value="">All pathways</option>
@@ -70,7 +74,7 @@ export function CurriculumPicker({ value, onChange, levels, mine = [], only = fa
             )}
           </>
         )}
-        <Pick label={names?.subject ?? "Subject"} value={subjects.find((s) => sameSubject(value.level, s.subject, value.subject))?.subject ?? ""} disabled={!value.level || data.isPending} onChange={(v) => set("subject", v)}>
+        {!fixed && <Pick label={names?.subject ?? "Subject"} value={subjects.find((s) => sameSubject(value.level, s.subject, value.subject))?.subject ?? ""} disabled={!value.level || data.isPending} onChange={(v) => set("subject", v)}>
           <option value="">{value.level && data.isPending ? "Loading…" : "Choose a subject"}</option>
           {!only && subjects.some(isMine) && <optgroup label="My subjects">{subjects.filter(isMine).map(option)}</optgroup>}
           {KINDS.map(([kind, label]) => {
@@ -78,11 +82,11 @@ export function CurriculumPicker({ value, onChange, levels, mine = [], only = fa
             return list.length ? <optgroup key={kind} label={label}>{list.map(option)}</optgroup> : null;
           })}
           {known && subjects.some((s) => !s.official && (only || !isMine(s))) && <optgroup label="Not in the KICD designs held here">{subjects.filter((s) => !s.official && (only || !isMine(s))).map(option)}</optgroup>}
-        </Pick>
+        </Pick>}
         {depth === "outcomes" && !!value.subject && !!o && o.versions.length > 1 && (
           <Pick label="Curriculum edition" value={value.version || (o.version ?? "")} onChange={(v) => set("version", v)}>{o.versions.map((v) => <option key={v}>{v}</option>)}</Pick>
         )}
-        {depth === "outcomes" && !!strands.length && (
+        {depth !== "subject" && !!strands.length && (
           <>
             <Pick label="Strand" value={value.strand} onChange={(v) => set("strand", v)}>
               <option value="">Whole subject</option>
@@ -97,16 +101,16 @@ export function CurriculumPicker({ value, onChange, levels, mine = [], only = fa
           </>
         )}
       </div>
-      {depth === "outcomes" && !!value.subject && (
+      {depth !== "subject" && !!value.subject && (
         <>
           {outline.isPending && <p role="status" className="text-sm text-slate-500">Loading the curriculum…</p>}
           {o && !o.sub_strands.length && (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              {o.awaiting ? `The ${o.awaiting.toLocaleString()} outcomes of this subject are waiting for academic review, so nothing can be generated from them yet.` : "The curriculum for this subject is not held here yet."}
+              {waiting ?? (o.awaiting ? `The ${o.awaiting.toLocaleString()} outcomes of this subject are waiting for academic review, so nothing can be generated from them yet.` : "The curriculum for this subject is not held here yet.")}
             </p>
           )}
           {!!o?.sub_strands.length && <p className="text-xs text-slate-500">{o.approved.toLocaleString()} approved outcome(s){o.awaiting ? `, ${o.awaiting.toLocaleString()} not usable yet` : ""}{o.version ? ` · edition ${o.version}` : ""}</p>}
-          {open && (
+          {open && depth === "outcomes" && (
             <fieldset className="rounded-lg border p-3">
               <legend className="px-1 text-sm font-medium">Learning outcomes</legend>
               <p className="text-xs text-slate-500">Leave all unticked to use every approved outcome of this sub-strand.</p>
@@ -119,7 +123,7 @@ export function CurriculumPicker({ value, onChange, levels, mine = [], only = fa
               ))}
             </fieldset>
           )}
-          {open && GUIDANCE.some(([k]) => open.guidance[k]) && (
+          {open && depth === "outcomes" && GUIDANCE.some(([k]) => open.guidance[k]) && (
             <details className="rounded-lg border p-3 text-sm">
               <summary className="min-h-11 cursor-pointer py-2 font-medium">What the curriculum says for this sub-strand</summary>
               {GUIDANCE.filter(([k]) => open.guidance[k]).map(([k, label]) => <p key={k} className="mt-2 whitespace-pre-line text-slate-700"><b>{label}:</b> {open.guidance[k]}</p>)}
