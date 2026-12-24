@@ -13,6 +13,7 @@ import {
   type ReviewEntity,
   type ReviewStatus,
   type RegistryCandidate,
+  type ReviewScope,
 } from "../../api/curriculum-registry.api";
 
 const button =
@@ -26,6 +27,7 @@ const tabs = [
   ["COURSE", "Subjects"],
   ["EDITION", "Source documents"],
   ["CANDIDATE", "Outcome candidates"],
+  ["together", "Review together"],
   ["gaps", "Gaps & issues"],
   ["types", "Resource types"],
   ["mathematics", "Mathematics"],
@@ -48,6 +50,19 @@ const actionText: Record<ReviewAction, string> = {
   CORRECT: "Save corrections",
   WITHDRAW: "Withdraw",
   REOPEN: "Reopen",
+  CONFIRM_RIGHTS: "Record permission",
+  WITHDRAW_RIGHTS: "Withdraw permission",
+};
+// Whose permission a copy needs. KICD's permission does not cover a copy typed by someone else.
+const holderOf = (sourceState = "") =>
+  sourceState === "TRANSCRIPTION" ? "TRANSCRIBER" as const : sourceState === "SUPPLIED" ? "OWNER" as const : "KICD" as const;
+const holderText = { KICD: "KICD", TRANSCRIBER: "the person who typed this copy", OWNER: "this organisation" };
+const excludedText: Record<string, string> = {
+  RIGHTS_NOT_RECORDED: "from a source with no recorded permission",
+  SOURCE_NOT_APPROVED: "from a source document that is not approved",
+  SUBJECT_NOT_APPROVED: "in a subject that is not approved",
+  NEEDS_CHECKING: "with a reading problem to check one by one",
+  INCOMPLETE: "without a complete strand, sub-strand or outcome",
 };
 const actionsFor: Record<ReviewStatus, ReviewAction[]> = {
   PENDING: ["APPROVE", "REJECT"],
@@ -57,12 +72,14 @@ const actionsFor: Record<ReviewStatus, ReviewAction[]> = {
 };
 const fields: Record<ReviewEntity, [string, string][]> = {
   COURSE: [["label", "Corrected subject name"], ["pathway", "Pathway"], ["track", "Track"], ["notes", "Notes"]],
-  EDITION: [["title", "Corrected title"], ["year", "Edition year"], ["version", "Curriculum version"], ["notes", "Notes"]],
+  EDITION: [["title", "Corrected title"], ["year", "Edition year"], ["version", "Curriculum version"],
+    ["publication", "Status: PUBLISHED, DRAFT, SUPERSEDED or UNCONFIRMED"], ["notes", "Notes"]],
   CANDIDATE: [["strand", "Strand"], ["subStrand", "Sub-strand"], ["outcome", "Learning outcome"],
     ["learningExperiences", "Suggested learning experiences"], ["inquiryQuestions", "Key inquiry questions"],
     ["coreCompetencies", "Core competencies"], ["values", "Values"], ["pertinentIssues", "Pertinent and contemporary issues"],
     ["assessmentGuidance", "Assessment guidance"], ["assessmentRubric", "Assessment rubric"], ["suggestedResources", "Suggested resources"], ["keyContent", "Key content"],
     ["crossCurricular", "Links to other subjects"], ["supportActivities", "Suggested support activities"],
+    ["practicalActivities", "Practical activities"], ["communityService", "Community service learning"], ["inclusiveGuidance", "Inclusive learning guidance"],
     ["lessonAllocation", "Lesson allocation"], ["guidancePages", "Source pages for the guidance above"], ["notes", "Notes"]],
 };
 const gapText: Record<string, string> = {
@@ -85,6 +102,7 @@ interface Row {
   title: string;
   meta: string;
   source?: string;
+  sourceState?: string;
 }
 
 export function CurriculumRegistry() {
@@ -155,6 +173,8 @@ export function CurriculumRegistry() {
         <Components />
       ) : tab === "imports" ? (
         <Imports />
+      ) : tab === "together" ? (
+        <ReviewTogether levels={levels} />
       ) : tab === "gaps" ? (
         <Gaps />
       ) : (
@@ -293,11 +313,13 @@ function Records({
             meta: [
               e.pages ? `${e.pages} pages` : "Page count unknown",
               `source ${e.source_state}`,
-              e.source_version,
-              e.publication && (publicationText[e.publication] ?? e.publication),
+              e.details.version ?? e.source_version,
+              publicationText[e.details.publication ?? e.publication ?? ""],
+              e.details.rightsHolder && "permission recorded",
               e.usage_note,
             ].filter(Boolean).join(" · "),
             source: webUrl(e.preview_url),
+            sourceState: e.source_state,
           })),
         };
       }
@@ -726,30 +748,89 @@ function AddLink({ record }: { record: RegistryRecord }) {
 }
 
 /** One decision for a subject's outcomes that were read without a problem. The rest are reviewed one by one. */
-function ApproveSubject({ record }: { record: RegistryRecord }) {
+/** Approves the checked outcomes of a grade, subject, document or strand. Exceptions are always left out. */
+function ApproveTogether({ scope: chosen }: { scope: Pick<ReviewScope, "fingerprint" | "level" | "course"> }) {
   const client = useQueryClient();
   const [reason, setReason] = useState("");
-  const scope = { fingerprint: record.fingerprint, course: record.id, action: "APPROVE" as const };
+  const [strand, setStrand] = useState("");
+  const [edition, setEdition] = useState("");
+  const [sources, setSources] = useState(false);
+  const whole: ReviewScope = { ...chosen, action: "APPROVE", ...(sources ? { sources: "yes" as const } : {}) };
+  const scope: ReviewScope = { ...whole, ...(strand ? { strand } : {}), ...(edition ? { edition } : {}) };
+  const choices = useQuery({ queryKey: ["curriculum-registry", "subject-count", whole], queryFn: () => registryApi.subjectCount(whole) });
   const count = useQuery({ queryKey: ["curriculum-registry", "subject-count", scope], queryFn: () => registryApi.subjectCount(scope) });
   const approve = useMutation({
     mutationFn: () => registryApi.reviewSubject({ ...scope, expected: count.data!.ready, reason: reason.trim() }),
     onSettled: () => void client.invalidateQueries({ queryKey: ["curriculum-registry"] }),
   });
   const ready = count.data?.ready ?? 0;
+  const pick = (label: string, value: string, set: (v: string) => void, items: { name: string; ready: number; waiting: number }[]) =>
+    items.length > 1 || value ? (
+      <label className="block text-sm">
+        {label}
+        <select className={input} value={value} onChange={(e) => set(e.target.value)}>
+          <option value="">All</option>
+          {items.filter((i) => i.name).map((i) => <option key={i.name} value={i.name}>{i.name} ({i.ready} of {i.waiting} ready)</option>)}
+        </select>
+      </label>
+    ) : null;
   return (
     <form className="space-y-2 rounded-lg border p-3" onSubmit={(e) => { e.preventDefault(); approve.mutate(); }}>
-      <h3 className="text-sm font-semibold">Outcomes in this subject</h3>
+      <h3 className="text-sm font-semibold">Approve checked outcomes together</h3>
+      {pick("Source document", edition, setEdition, choices.data?.editions ?? [])}
+      {pick("Strand", strand, setStrand, choices.data?.strands ?? [])}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={sources} onChange={(e) => setSources(e.target.checked)} />
+        I have also checked the source documents and subjects, so approve them with these outcomes
+      </label>
       <p className="text-sm text-slate-600">
-        {count.isLoading ? "Counting…" : `${ready} of ${count.data?.waiting ?? 0} waiting outcomes can be approved together. The others need an approved source or an individual check.`}
+        {count.isLoading ? "Counting…" : `${ready} of ${count.data?.waiting ?? 0} waiting outcomes can be approved together.`}
       </p>
+      {!!count.data && Object.keys(count.data.excluded).length > 0 && (
+        <ul className="list-disc pl-5 text-sm text-slate-600">
+          {Object.entries(count.data.excluded).map(([k, n]) => <li key={k}>{n} left out: {excludedText[k] ?? k}</li>)}
+        </ul>
+      )}
       <label className="block text-sm">
         How you checked them
         <textarea className={input} rows={2} minLength={5} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <button className={button} disabled={!ready || reason.trim().length < 5 || approve.isPending}>Approve {ready} outcomes</button>
+      <button className={button} disabled={!ready || ready > 5000 || count.isFetching || reason.trim().length < 5 || approve.isPending}>Approve {ready} outcomes</button>
+      {ready > 5000 && <p className="text-sm">Choose a subject or strand: at most 5,000 outcomes can be approved at once.</p>}
       {approve.data && <p role="status" className="text-sm">{approve.data.outcomes} outcomes approved.</p>}
       {(approve.error ?? count.error) && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(approve.error ?? count.error, "Could not approve these outcomes.")}</p>}
     </form>
+  );
+}
+
+function ReviewTogether({ levels }: { levels: string[] }) {
+  const [level, setLevel] = useState("");
+  const [course, setCourse] = useState("");
+  const subjects = useQuery({ queryKey: ["curriculum-registry", "subjects", level], queryFn: () => registryApi.subjects({ level }), enabled: !!level });
+  const chosen = subjects.data?.find((s) => s.id === course);
+  const fingerprint = chosen?.fingerprint ?? subjects.data?.[0]?.fingerprint;
+  return (
+    <>
+      <p className="text-sm text-slate-600">Read the outcomes against their source first. Outcomes with an unsettled problem, or from a source without recorded permission, are never included.</p>
+      <div className="flex flex-wrap gap-3">
+        <label className="text-xs font-medium">
+          Level
+          <select className={input} value={level} onChange={(e) => { setLevel(e.target.value); setCourse(""); }}>
+            <option value="">Choose a level</option>
+            {levels.map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium">
+          Subject
+          <select className={input} value={course} disabled={!subjects.data?.length} onChange={(e) => setCourse(e.target.value)}>
+            <option value="">All subjects</option>
+            {subjects.data?.map((s) => <option key={s.fingerprint + s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+      </div>
+      {subjects.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(subjects.error, "Could not load the subjects.")}</p>}
+      {level && fingerprint && <ApproveTogether key={`${level}:${course}`} scope={{ fingerprint, level, ...(course ? { course } : {}) }} />}
+    </>
   );
 }
 
@@ -797,7 +878,7 @@ function Gaps() {
             <tr key={i.fingerprint + i.id} className="border-t align-top">
               <td className="p-3">{i.source_area}</td>
               <td className="p-3">{i.concern}</td>
-              <td className="p-3">{i.resolution}</td>
+              <td className="p-3">{i.settled ? `Settled. ${i.settled}` : i.resolution}</td>
             </tr>
           ))}
         </Table>
@@ -831,6 +912,9 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
   const [details, setDetails] = useState<Record<string, string>>(shown);
   const [reason, setReason] = useState("");
   const [rights, setRights] = useState(false);
+  const [covers, setCovers] = useState("");
+  const holder = holderOf(row.sourceState);
+  const recorded = type === "EDITION" && !!record.details.rightsHolder;
   const history = useQuery({
     queryKey: ["curriculum-registry", "history", type, record.fingerprint, record.id],
     queryFn: () => registryApi.history(type, record.fingerprint, record.id),
@@ -851,7 +935,8 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
         expectedVersion: record.version,
         ...(reason.trim() ? { reason: reason.trim() } : {}),
         ...(action === "CORRECT" ? { corrections: changed } : {}),
-        ...(type === "EDITION" && action === "APPROVE" ? { rightsConfirmed: rights } : {}),
+        ...(type === "EDITION" && action === "APPROVE" ? { rightsConfirmed: rights || recorded } : {}),
+        ...(action === "CONFIRM_RIGHTS" ? { rightsHolder: holder, rightsScope: covers.trim() } : {}),
       }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["curriculum-registry"] });
@@ -861,8 +946,9 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
   const editable = record.status === "PENDING" || record.status === "APPROVED";
   const blocked = (action: ReviewAction) => {
     if (decide.isPending || dirty) return true;
+    if (action === "CONFIRM_RIGHTS") return reason.trim().length < 10 || covers.trim().length < 10;
     if (action !== "APPROVE") return !reason.trim();
-    return type === "EDITION" && (!rights || !reason.trim());
+    return type === "EDITION" && (!(rights || recorded) || !reason.trim());
   };
   return (
     <dialog
@@ -921,14 +1007,25 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
           {type === "EDITION" && record.status === "PENDING" ? "Reason or basis for usage rights" : "Reason"}
           <textarea className={input} rows={2} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
-        {type === "EDITION" && record.status === "PENDING" && (
+        {recorded && (
+          <p role="note" className="rounded-lg border p-3 text-sm">
+            Permission from {holderText[record.details.rightsHolder as keyof typeof holderText] ?? record.details.rightsHolder}: {record.details.rightsScope} Evidence: {record.details.rightsEvidence}
+          </p>
+        )}
+        {type === "EDITION" && editable && !recorded && (
+          <label className="block text-sm">
+            What the permission from {holderText[holder]} covers. Put the evidence you hold in the reason above.
+            <textarea className={input} rows={2} maxLength={1000} value={covers} onChange={(e) => setCovers(e.target.value)} />
+          </label>
+        )}
+        {type === "EDITION" && record.status === "PENDING" && !recorded && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} />
             I have confirmed that we may use this document
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          {actionsFor[record.status].map((action) => (
+          {[...actionsFor[record.status], ...(recorded ? ["WITHDRAW_RIGHTS" as const] : type === "EDITION" && editable ? ["CONFIRM_RIGHTS" as const] : [])].map((action) => (
             <button key={action} className={button} disabled={blocked(action)} onClick={() => decide.mutate(action)}>
               {actionText[action]}
             </button>
@@ -940,7 +1037,7 @@ function Review({ type, row, onClose }: { type: ReviewEntity; row: Row; onClose:
             {apiErrorMessage(decide.error, "Could not save this decision.")}
           </p>
         )}
-        {type === "COURSE" && record.status === "APPROVED" && <ApproveSubject record={record} />}
+        {type === "COURSE" && record.status === "APPROVED" && <ApproveTogether scope={{ fingerprint: record.fingerprint, course: record.id }} />}
         {type === "CANDIDATE" && record.status === "APPROVED" && <AddLink record={record} />}
         <h3 className="font-semibold">Review history</h3>
         {history.error ? (

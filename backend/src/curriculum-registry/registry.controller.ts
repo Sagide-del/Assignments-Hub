@@ -11,16 +11,17 @@ import { Role } from "../common/enums/role.enum";
 import { CurriculumAlignmentService } from "./alignment.service";
 import { CAPABILITIES } from "./capabilities";
 import { COMPLETENESS, COMPLETENESS_TOTALS } from "./completeness";
-import { CurriculumEligibilityService } from "./eligibility.service";
+import { CurriculumEligibilityService, openProblems, supplement } from "./eligibility.service";
 import { FeatureLinkService } from "./feature-link.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { DesignImportService } from "./design-import.service";
 import { validateRun } from "./import-baseline";
 import {
   AlignmentQueryDto, AssessLinkDto, ContextQueryDto, DesignImportDto, DesignUploadDto, EligibleQueryDto, FeatureLinkDto, ReadinessDto, RegistryQueryDto,
-  ReviewDecisionDto, ReviewTargetDto, SubjectDecisionDto, SubjectScopeDto, SuggestionQueryDto,
+  ReviewDecisionDto, ReviewTargetDto, RightsRecordDto, SubjectDecisionDto, SubjectScopeDto, SuggestionQueryDto, SupplementImportDto,
 } from "./registry.dto";
 import { CurriculumReviewService } from "./review.service";
+import { SupplementService } from "./supplement.service";
 
 function pageNumber(value: string | undefined): number {
   if (value === undefined) return 1;
@@ -62,6 +63,7 @@ export class CurriculumRegistryController {
     private readonly links: FeatureLinkService,
     private readonly alignment: CurriculumAlignmentService,
     private readonly designs: DesignImportService,
+    private readonly supplements: SupplementService,
   ) {}
 
   @Get("overview")
@@ -111,8 +113,9 @@ export class CurriculumRegistryController {
     const limit = 50;
     const offset = (pageNumber(page) - 1) * limit;
     const items = await this.db.$queryRaw`
-      SELECT fingerprint, id, source_area, concern, resolution FROM curriculum_import_issue
-      ORDER BY fingerprint, id LIMIT ${limit} OFFSET ${offset}`;
+      SELECT i.fingerprint, i.id, i.source_area, i.concern, i.resolution,
+        (SELECT coalesce(max(x.note), 'Checked against the source.') FROM curriculum_supplement x WHERE x.fingerprint = i.fingerprint AND i.id = ANY(x.resolved) HAVING count(*) > 0) AS settled
+      FROM curriculum_import_issue i ORDER BY i.fingerprint, i.id LIMIT ${limit} OFFSET ${offset}`;
     return { page: offset / limit + 1, pageSize: limit, items };
   }
 
@@ -166,8 +169,9 @@ export class CurriculumRegistryController {
     return this.list(q, Prisma.sql`
       SELECT c.fingerprint, c.id, c.course, k.level, s.label AS subject, c.edition, c.page_no, c.ordinal,
         c.action_hint, d.preview_url, ${REVIEW},
-        CASE WHEN n.id IS NULL THEN NULL ELSE json_build_object('number', n.number, 'strand', n.strand, 'subStrand', n.name, 'outcome', c.action_hint,
-          'guidance', n.guidance, 'firstPage', n.first_page, 'lastPage', n.last_page, 'problems', n.problems) END AS extracted
+        CASE WHEN n.id IS NULL THEN NULL ELSE json_build_object('number', n.number, 'strand', coalesce(${supplement}->>'strand', n.strand),
+          'subStrand', coalesce(${supplement}->>'subStrand', n.name), 'outcome', c.action_hint, 'guidance', n.guidance || ${supplement},
+          'firstPage', n.first_page, 'lastPage', n.last_page, 'problems', ${openProblems}) END AS extracted
       FROM curriculum_import_candidate c
       LEFT JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
       JOIN curriculum_import_course k ON k.fingerprint = c.fingerprint AND k.id = c.course
@@ -395,7 +399,25 @@ export class CurriculumRegistryController {
     return this.reviews.decide(dto, actor);
   }
 
-  /** One decision for the complete outcomes of a subject or strand that the administrator has read. */
+  /** Records a permission on every source edition it covers. Approves nothing. */
+  @Post("review/rights")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  recordRights(@Body() dto: RightsRecordDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.reviews.recordRights(dto, actor);
+  }
+
+  /** Supplementary information (CSV) for sub-strands already imported. Reports only, unless apply is "yes". */
+  @Post("supplements")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
+  importSupplements(@UploadedFile() file: Express.Multer.File | undefined, @Body() dto: SupplementImportDto, @CurrentUser() actor: AuthenticatedUser) {
+    if (!file || !/\.csv$/i.test(file.originalname)) throw new BadRequestException("Attach the information as a CSV file.");
+    return this.supplements.import(file.buffer.toString("utf8"), actor, dto.apply === "yes");
+  }
+
+  /** One decision for the complete outcomes of a grade, subject, strand or edition that the administrator has read. */
   @Get("review/subject")
   @Header("Cache-Control", "private, no-store")
   subjectCount(@Query() q: SubjectScopeDto) {

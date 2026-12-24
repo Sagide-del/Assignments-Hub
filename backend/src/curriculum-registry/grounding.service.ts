@@ -2,7 +2,7 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, WorkspaceProfile } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { CurriculumProvenance, guidanceGaps } from "./alignment.policy";
+import { CurriculumProvenance, guidanceGaps, unsuitable } from "./alignment.policy";
 import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { bySubStrand, curriculumBlock, selectOutcomes } from "./grounding.policy";
@@ -70,7 +70,8 @@ export class CurriculumGroundingService {
 
   /** The approved sub-strands a batch request covers, each with what still prevents generation. */
   async plan(q: GroundingRequest) {
-    const { base, picked } = await this.select(q);
+    const { base, picked } = await this.select(q), instead = unsuitable(q.resourceType, base.level);
+    if (instead) throw new CurriculumCoverageError("RESOURCE_TYPE_NOT_AVAILABLE", [q.resourceType, instead]);
     return {
       level: base.level,
       subStrands: bySubStrand(picked).map((g) => ({

@@ -2,16 +2,25 @@
 
 ## Structured designs
 
-**All 280 subjects on the KICD checklist now have structured outcomes in a test database: 23,984 different outcomes in their current editions.** All are unreviewed. Production has none until the import is run there.
+**All 280 subjects on the KICD checklist have structured outcomes in a test database: 24,097 different outcomes in 2,905 strands and 5,946 sub-strands of their current editions.** All are unreviewed. Production has none until the import is run there.
 
-| Stage | Subjects | Sub-strands | Different outcomes | Flagged sub-strands |
+| Stage | Subjects | Sub-strands | Different outcomes | Still flagged |
 | --- | --- | --- | --- | --- |
-| Pre-primary | 14 | 251 | 890 | 7 |
-| Lower primary | 27 | 643 | 2,133 | 13 |
-| Upper primary | 45 | 1,135 | 3,933 | 52 |
-| Junior school | 48 | 1,188 | 4,383 | 12 |
-| Senior school | 117 | 1,960 | 8,856 | 66 |
-| Diploma in Teacher Education | 30 | 753 | 3,789 | 60 |
+| Pre-primary | 14 | 252 | 896 | 3 |
+| Lower primary | 27 | 643 | 2,134 | 0 |
+| Upper primary | 45 | 1,137 | 3,934 | 3 |
+| Junior school | 48 | 1,188 | 4,383 | 1 |
+| Senior school | 117 | 1,971 | 8,917 | 0 |
+| Diploma in Teacher Education | 30 | 755 | 3,833 | 0 |
+
+Before the corrections there were 23,984 outcomes, 2,902 strands and 5,930 sub-strands, with 210 sub-strands flagged and 53 in conflict. Each was read again in KICD's online preview:
+
+- 203 flagged sub-strands and all 53 conflicts are settled. What is left is in `6-missing-content.md`.
+- 65 outcomes were corrected and 129 added. 160 misread fragments and duplicates were set aside; a reviewer can reopen them.
+- 16 sub-strands that KICD prints were missing and are now added, 11 of them in the four thin subjects below.
+- 39 sub-strands in the thin subjects gained competencies, values, issues, rubrics, assessment methods and resources.
+
+Counts are of what is waiting for review. Every row from the earlier imports is still stored.
 
 Junior school includes Grade 9 CRE, which is not on the checklist. Two sources were joined:
 
@@ -22,7 +31,6 @@ So lesson plans can use every subject once approved, but examinations need asses
 
 ### The open copies
 
-- 11,258 outcomes were read without a problem. 36 sub-strands are flagged because their text is cut off or unclear; they need an individual check.
 - Each sub-strand keeps its own learning experiences, inquiry questions, competencies, values, issues, rubric, source document and pages. Empty fields were not in the source.
 - Rubrics are missing from most language designs. Assessment methods, resources and lesson counts appear only where a design has them.
 - 125 of the 142 subjects have the assessment information that examination papers need. All 142 support lesson plans and questions.

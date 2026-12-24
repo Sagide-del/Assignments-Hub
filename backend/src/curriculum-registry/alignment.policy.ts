@@ -4,6 +4,7 @@ import { gradeNumber, mathematicsForm, subjectKey } from "../student/student-sco
 export const GUIDANCE_FIELDS = [
   "keyContent", "learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues",
   "assessmentGuidance", "assessmentRubric", "suggestedResources", "lessonAllocation", "crossCurricular", "supportActivities",
+  "practicalActivities", "communityService", "inclusiveGuidance",
 ] as const;
 /** Printed for nearly every sub-strand. A subject counts as complete when all its approved outcomes have these. */
 export const CORE_GUIDANCE = ["learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues"] as const;
@@ -67,7 +68,16 @@ const NEEDS: Record<string, readonly GuidanceField[]> = {
   EXAMINATIONS: ["assessmentGuidance"],
   MARKING_GUIDES: ["assessmentGuidance"],
   ASSESSMENT_RUBRICS: ["assessmentGuidance"],
+  MOCK_EXAMINATIONS: ["assessmentGuidance"],
 };
+
+const WRITTEN_EXAMINATION = ["EXAMINATIONS", "MARKING_GUIDES"];
+/** What replaces a type that does not suit a level, or null when it suits. Pre-primary children are observed, not examined. */
+export const unsuitable = (type: string, level: string): string | null =>
+  /^PP[12]$/.test(level) && WRITTEN_EXAMINATION.includes(type)
+    ? "Pre-primary learning is assessed by observation. Use an assessment rubric or a practical activity instead."
+    : null;
+
 export function guidanceGaps(type: string, guidance: Guidance) {
   // Designs state how to assess either as methods or as a rubric.
   const absent = GUIDANCE_FIELDS.filter((f) => !guidance[f] && !(f === "assessmentGuidance" && guidance.assessmentRubric));

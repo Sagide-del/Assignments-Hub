@@ -1,7 +1,18 @@
 import { api } from "./axios";
 export type ReviewEntity = "COURSE" | "EDITION" | "CANDIDATE";
 export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
-export type ReviewAction = "APPROVE" | "REJECT" | "CORRECT" | "WITHDRAW" | "REOPEN";
+export type ReviewAction = "APPROVE" | "REJECT" | "CORRECT" | "WITHDRAW" | "REOPEN" | "CONFIRM_RIGHTS" | "WITHDRAW_RIGHTS";
+export type RightsHolder = "KICD" | "TRANSCRIBER" | "OWNER";
+export interface ReviewScope {
+  fingerprint: string;
+  action: "APPROVE" | "WITHDRAW";
+  level?: string;
+  course?: string;
+  edition?: string;
+  strand?: string;
+  sources?: "yes";
+}
+type ScopeCount = { name: string; ready: number; waiting: number };
 export interface RegistryRecord {
   fingerprint: string;
   id: string;
@@ -51,6 +62,7 @@ export interface RegistryIssue {
   source_area: string;
   concern: string;
   resolution: string;
+  settled: string | null;
 }
 export interface Coverage {
   fingerprint: string;
@@ -250,11 +262,13 @@ export const registryApi = {
     reason?: string;
     corrections?: Record<string, string>;
     rightsConfirmed?: boolean;
+    rightsHolder?: RightsHolder;
+    rightsScope?: string;
   }) => api.post<{ status: ReviewStatus; version: number }>("/platform/curriculum/review", body).then((r) => r.data),
-  subjectCount: (q: { fingerprint: string; course: string; action: "APPROVE" | "WITHDRAW" }) =>
-    get<{ ready: number; waiting: number }>("review/subject", q),
-  reviewSubject: (body: { fingerprint: string; course: string; action: "APPROVE" | "WITHDRAW"; expected: number; reason: string }) =>
-    send<{ outcomes: number }>("post", "curriculum/review/subject", body),
+  subjectCount: (q: ReviewScope) =>
+    get<{ ready: number; waiting: number; excluded: Record<string, number>; strands: ScopeCount[]; editions: ScopeCount[] }>("review/subject", q),
+  reviewSubject: (body: ReviewScope & { expected: number; reason: string }) =>
+    send<{ outcomes: number; editions: number; subjects: number; left_out: Record<string, number> }>("post", "curriculum/review/subject", body),
   designs: () => get<CurriculumDesign[]>("designs"),
   importDesigns: (body: { level?: string; limit?: number }) => send<DesignImportResult>("post", "curriculum/designs/import", body),
   uploadDesign: (body: FormData) => send<{ subStrands: number; outcomes: number }>("post", "curriculum/designs/upload", body),

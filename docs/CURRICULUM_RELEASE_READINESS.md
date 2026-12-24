@@ -1,6 +1,6 @@
 # Curriculum release readiness
 
-Branch `feature/master-curriculum-database`, 2026-12-23. Not merged and not deployed.
+Branch `feature/master-curriculum-database`, 2026-12-24. Not merged and not deployed.
 
 **Recommendation: not ready for production yet.** The code is complete and tested on synthetic data. Release is blocked until the two items below are done.
 
@@ -11,7 +11,8 @@ Branch `feature/master-curriculum-database`, 2026-12-23. Not merged and not depl
 
 These do not block release, because nothing unapproved reaches learners:
 
-- No outcome or document has been reviewed. Usage rights are undecided for every document.
+- No outcome or document has been reviewed.
+- KICD's permission is recorded in the test database on 251 KICD documents, on the owner's statement. No written evidence is held yet. The 117 transcribed copies need their transcribers' permission.
 - Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
 - Official Mathematics policy is stated only in a draft KICD design, so no pathway rule is enforced. Learners without a recorded subject keep both; see `MATHEMATICS_SELECTION.md`.
 
@@ -19,10 +20,10 @@ These do not block release, because nothing unapproved reaches learners:
 
 | Check | Result |
 | --- | --- |
-| Backend | 124 suites, 893 tests: all passed. AI is faked |
+| Backend | 126 suites, 906 tests: all passed. AI is faked |
 | Importer and inventory (Python) | 10 passed, synthetic package |
 | Frontend | 16 of 16 groups, 214 tests passed |
-| Browser suites | 27 passed, plus the trainee and mathematics journeys |
+| Browser suites | See `alignment/9-test-results.md` |
 | Type-check and builds | Passed |
 | Lint | Backend: 0 errors, 28 warnings. Frontend: **2 errors**, 49 warnings, all in code that predates this phase |
 | Learner compatibility | See `LEARNER_COMPATIBILITY_MATRIX.md` |
@@ -34,6 +35,16 @@ The two lint errors were left alone to avoid unrelated changes:
 
 Another existing fault, also on `main`: two simultaneous first requests to `/resources/payment-options` on a database with no payment settings can return an error once.
 
+## Approval readiness
+
+In the test database, with KICD's permission recorded. **Nothing is approved.** Reviewers use Curriculum registry, Review together.
+
+| Step | State |
+| --- | --- |
+| Permission | 251 KICD documents recorded; 117 transcriptions not |
+| Academic review | 0 done. 24,659 outcomes, in all 280 subjects, have no problem that stops approval once a person has checked them and their source |
+| Left out of shared approval | The exceptions in `alignment/6-missing-content.md`, incomplete records, and sources without permission |
+
 ## Migration rehearsal
 
 Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 checks passed.
@@ -41,8 +52,8 @@ Run on native PostgreSQL 16.16 with `psql`, using **synthetic** records. All 11 
 | Step | Result |
 | --- | --- |
 | Back up and restore | 132 tables and 2,193 rows identical |
-| Apply this release's seven migrations | Every existing record unchanged |
-| Prisma alignment | 25 new tables match. Older differences remain and predate this work |
+| Apply this release's migrations | Every existing record unchanged |
+| Prisma alignment | 26 new tables match. Older differences remain and predate this work |
 | Kept | 21 users, 3 schools, subscriptions, payments and learning records |
 | Import twice | Second run added nothing; both runs recorded |
 | Review decision | Survived the second import. Nothing approved |

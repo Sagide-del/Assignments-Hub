@@ -16,14 +16,26 @@ export interface ApprovedOutcome extends EligibleOutcome {
   version: number; details: Record<string, string>; course_details: Record<string, string>; edition_details: Record<string, string>;
   edition_title: string | null; preview_url: string; imported_at: Date;
 }
+/** Everything added to sub-strand n since its import; a later addition wins. */
+const SUPPLEMENT = `coalesce((SELECT jsonb_object_agg(f.key, f.value ORDER BY x.id) FROM curriculum_supplement x, jsonb_each(x.fields) f
+  WHERE x.fingerprint = n.fingerprint AND x.sub_strand = n.id), '{}'::jsonb)`;
+export const supplement = Prisma.raw(SUPPLEMENT);
+const SETTLED = (text: string) => `EXISTS (SELECT 1 FROM curriculum_supplement x WHERE x.fingerprint = n.fingerprint AND ${text} = ANY(x.resolved))`;
+/** Reading problems and differences between copies of sub-strand n that nobody has settled from the source yet. */
+export const openProblems = Prisma.raw(`(ARRAY(SELECT p FROM unnest(n.problems) p WHERE NOT EXISTS (SELECT 1 FROM curriculum_supplement x
+  WHERE x.fingerprint = n.fingerprint AND x.sub_strand = n.id AND p = ANY(x.resolved)))
+  || ARRAY(SELECT i.concern FROM curriculum_import_issue i WHERE i.fingerprint = n.fingerprint AND starts_with(i.id, n.course || '-') AND i.id ~ '-conflict-\\d+$'
+    AND (starts_with(i.concern, n.name || ':') OR starts_with(i.concern, n.number || ' ' || n.name || ':')) AND NOT ${SETTLED("i.id")}))`);
 /**
- * What a candidate says: the text read from its design, with a reviewer's corrections over it.
- * Source rows never change, so a review version still identifies exactly what was approved.
+ * What a candidate says: the text read from its design, then supplements, then a reviewer's corrections.
+ * Source rows never change and approved sub-strands take no supplement, so a review version still
+ * identifies exactly what was approved.
  * Expects the aliases c (candidate), n (its sub-strand, may be null) and the given review alias.
  */
 export const effectiveDetails = (review: string, candidate = "c") => Prisma.raw(`(CASE WHEN n.id IS NULL THEN '{}'::jsonb ELSE n.guidance
   || jsonb_strip_nulls(jsonb_build_object('strand', nullif(n.strand, ''), 'subStrand', n.name, 'outcome', ${candidate}.action_hint, 'guidancePages',
-    CASE WHEN n.first_page IS NULL THEN 'not numbered in the source' WHEN n.last_page > n.first_page THEN n.first_page || '-' || n.last_page ELSE n.first_page::text END)) END
+    CASE WHEN n.first_page IS NULL THEN 'not numbered in the source' WHEN n.last_page > n.first_page THEN n.first_page || '-' || n.last_page ELSE n.first_page::text END))
+  || ${SUPPLEMENT} END
   || coalesce(${review}.details, '{}'::jsonb))`);
 const APPROVED = Prisma.sql`
       FROM curriculum_review cr

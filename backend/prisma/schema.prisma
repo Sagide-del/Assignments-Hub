@@ -3899,10 +3899,33 @@ model CurriculumImportSubStrand {
   problems    String[]                    @default([])
   range       CurriculumImportSourceRange @relation(fields: [fingerprint, course, edition], references: [fingerprint, course, edition], onDelete: NoAction, onUpdate: NoAction)
   outcomes    CurriculumImportCandidate[]
+  supplements CurriculumSupplement[]
 
   @@id([fingerprint, id])
   @@index([fingerprint, course, edition])
   @@map("curriculum_import_sub_strand")
+}
+
+/// Guidance added to a sub-strand, or an import problem settled from the source. Append-only; later rows win.
+model CurriculumSupplement {
+  id             Int                       @id @default(autoincrement())
+  fingerprint    String
+  sub_strand     String
+  fields         Json                      @default("{}")
+  resolved       String[]                  @default([])
+  source_title   String
+  source_url     String?
+  pages          String
+  origin         String
+  note           String?
+  content_hash   String
+  actor_id       Int
+  actor_name     String
+  created_at     DateTime                  @default(now())
+  sub_strand_ref CurriculumImportSubStrand @relation(fields: [fingerprint, sub_strand], references: [fingerprint, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([fingerprint, sub_strand, content_hash])
+  @@map("curriculum_supplement")
 }
 
 // Without a sub-strand: an extracted cue, not a learning outcome. With one: an outcome read from the design.

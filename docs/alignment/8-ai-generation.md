@@ -39,6 +39,22 @@ It selects by grade, subject, strand, sub-strand or chosen outcomes. A free-text
 
 Labs, instruments and simulations do not use AI and were not changed.
 
+## Readiness by resource type
+
+If every record without a problem were approved. Today, with nothing approved, all are blocked. Tested on a throwaway database.
+
+| Resource | Needs, beyond outcomes | Subjects ready |
+| --- | --- | --- |
+| Notes, worksheets, assignments, practice questions, revision, practical and laboratory activities | Nothing | 250 of 250 school subjects |
+| Lesson plans, schemes of work | Learning experiences and inquiry questions | 250 of 250; 8 lack a few sub-strands |
+| Examinations, marking guides | Assessment methods or rubric | 114 of 236; not offered in pre-primary |
+| Assessment rubrics | Assessment methods or rubric | 114 of 250; in pre-primary these are observation rubrics |
+| Teacher education guides, journals, case studies, templates and aids | Nothing | 30 of 30 |
+| Teacher education sample lesson plans | Learning experiences and inquiry questions | 30 of 30; 3 lack a few sub-strands |
+| Mock examinations | Assessment methods or rubric | 0 of 30 |
+
+What is missing is listed in `6-missing-content.md`.
+
 ## Batches
 
 Curriculum registry, Generate content. The administrator chooses level, subject, strand, sub-strand, content, difficulty, quantity and audience. "Check this request" uses no AI and shows the jobs, AI requests and skipped sub-strands. Jobs run in the existing content queue; a retry continues after what was saved, and repeated requests are reused.

@@ -6,12 +6,13 @@ import { FeatureLinkService } from "./feature-link.service";
 import { CurriculumGroundingService } from "./grounding.service";
 import { CurriculumRegistryController } from "./registry.controller";
 import { CurriculumReviewService } from "./review.service";
+import { SupplementService } from "./supplement.service";
 
 // Global because generation pipelines in many modules read curriculum context.
 @Global()
 @Module({
   controllers: [CurriculumRegistryController],
-  providers: [CurriculumReviewService, CurriculumEligibilityService, FeatureLinkService, CurriculumAlignmentService, DesignImportService, CurriculumGroundingService],
+  providers: [CurriculumReviewService, CurriculumEligibilityService, FeatureLinkService, CurriculumAlignmentService, DesignImportService, SupplementService, CurriculumGroundingService],
   exports: [CurriculumEligibilityService, CurriculumAlignmentService, CurriculumGroundingService],
 })
 export class CurriculumRegistryModule implements NestModule {

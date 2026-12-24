@@ -14,13 +14,13 @@ describe("Curriculum registry isolation", () => {
     const users = files(root)
       .map((f) => relative(root, f).split(sep).join("/"))
       .filter((f) => !f.startsWith("curriculum-registry/"))
-      .filter((f) => /curriculum_(import|review)|curriculum(Import|Review)[A-Z.]/.test(readFileSync(join(root, f), "utf8")));
+      .filter((f) => /curriculum_(import|review|supplement)|curriculum(Import|Review|Supplement)[A-Z.]/.test(readFileSync(join(root, f), "utf8")));
     expect(users).toEqual([]);
   });
 
   it("reaches learner features only through the optional link table, which no learner code reads", () => {
-    const models = Prisma.dmmf.datamodel.models.filter((m) => /^Curriculum(Import|Review)/.test(m.name));
-    expect(models).toHaveLength(16);
+    const models = Prisma.dmmf.datamodel.models.filter((m) => /^Curriculum(Import|Review|Supplement)/.test(m.name));
+    expect(models).toHaveLength(17);
     const names = new Set([...models.map((m) => m.name), "CurriculumFeatureLink"]);
     for (const m of models)
       for (const f of m.fields.filter((x) => x.kind === "object")) expect(names).toContain(f.type);

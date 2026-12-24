@@ -83,7 +83,7 @@ See `CURRICULUM_RELEASE_READINESS.md`.
 
 ### Outstanding academic verification
 
-The cues from `Curriculum.zip` are not outcomes. The imported designs hold full outcomes and need a reviewer to compare and approve them. All editions need a rights decision. Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
+The cues from `Curriculum.zip` are not outcomes. The imported designs hold full outcomes and need a reviewer to compare and approve them. Grade 9 Arabic is blocked and Grade 9 CRE has no separate listing.
 
 ---
 

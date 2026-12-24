@@ -6,7 +6,10 @@ import {
 
 export const REVIEW_ENTITIES = ["COURSE", "EDITION", "CANDIDATE"] as const;
 export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
-export const REVIEW_ACTIONS = ["APPROVE", "REJECT", "CORRECT", "WITHDRAW", "REOPEN"] as const;
+export const REVIEW_ACTIONS = ["APPROVE", "REJECT", "CORRECT", "WITHDRAW", "REOPEN", "CONFIRM_RIGHTS", "WITHDRAW_RIGHTS"] as const;
+/** Who gave the permission. A volunteer's copy needs the volunteer's permission as well as KICD's. */
+export const RIGHTS_HOLDERS = ["KICD", "TRANSCRIBER", "OWNER"] as const;
+export type RightsHolder = (typeof RIGHTS_HOLDERS)[number];
 export const GAP_KINDS = [
   "COURSE_WITHOUT_SOURCE", "COURSE_WITHOUT_CANDIDATES", "EDITION_INCOMPLETE", "PAGE_COUNT_MISMATCH", "SHARED_DOCUMENT",
   "DOCUMENT_NOT_LISTED",
@@ -28,6 +31,17 @@ export class ReviewDecisionDto extends ReviewTargetDto {
   @IsOptional() @IsString() @MaxLength(2000) reason?: string;
   @IsOptional() @IsObject() corrections?: Record<string, unknown>;
   @IsOptional() @IsBoolean() rightsConfirmed?: boolean;
+  /** With CONFIRM_RIGHTS, whose reason is the evidence held. */
+  @IsOptional() @IsIn(RIGHTS_HOLDERS) rightsHolder?: RightsHolder;
+  @IsOptional() @IsString() @MinLength(10) @MaxLength(1000) rightsScope?: string;
+}
+/** One permission recorded on every source edition it covers. It approves nothing. */
+export class RightsRecordDto {
+  @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
+  @IsIn(RIGHTS_HOLDERS) holder!: RightsHolder;
+  @IsString() @MinLength(10) @MaxLength(1000) scope!: string;
+  /** What is held as proof. Say so when it is only a statement. */
+  @IsString() @MinLength(10) @MaxLength(2000) evidence!: string;
 }
 
 export class RegistryQueryDto {
@@ -85,16 +99,20 @@ export class ReadinessDto extends ContextQueryDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(300, { each: true }) outcomes!: string[];
 }
 
-/** One decision for the complete outcomes of a subject, or of one strand in it. */
+/** One decision for the complete outcomes of a grade, subject, strand or edition, or any mix of them. */
 export class SubjectScopeDto {
   @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
-  @IsString() @IsNotEmpty() @MaxLength(300) course!: string;
+  @IsOptional() @Matches(/^(PP[12]|G([1-9]|1[0-2])|DTE)$/) level?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(300) course?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(300) edition?: string;
   @IsIn(["APPROVE", "WITHDRAW"]) action!: "APPROVE" | "WITHDRAW";
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) strand?: string;
+  /** The reviewer has also checked the subjects and source documents, so they are approved in the same decision. */
+  @IsOptional() @IsIn(["yes"]) sources?: "yes";
 }
 export class SubjectDecisionDto extends SubjectScopeDto {
   /** How many outcomes the reviewer was shown. A different number means the list changed. */
-  @IsInt() @Min(1) @Max(2000) expected!: number;
+  @IsInt() @Min(1) @Max(5000) expected!: number;
   @IsString() @MinLength(5) @MaxLength(2000) reason!: string;
 }
 export class DesignImportDto {
@@ -113,4 +131,8 @@ export class DesignUploadDto {
   @IsString() @MinLength(10) @MaxLength(1000) usageNote!: string;
   /** Only for a volume that holds several subjects. */
   @IsOptional() @Matches(/^\d{1,4}-\d{1,4}$/) pdfPages?: string;
+}
+/** Without "yes" the file is only checked. */
+export class SupplementImportDto {
+  @IsOptional() @IsIn(["yes"]) apply?: "yes";
 }

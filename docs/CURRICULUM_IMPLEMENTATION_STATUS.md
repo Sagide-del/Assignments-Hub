@@ -8,7 +8,9 @@ Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`.
 | Customer profiles (LS, LI, TS, TI, DT) | Done | Derived from the signed-in account; never sent by the browser |
 | Teacher trainee account | Done | Own workspace only. Can become an independent teacher and keeps its documents |
 | Resource types | Done | 24 in use, 20 planned |
-| Structured curriculum designs | Importer done | 142 grade-subjects available; none reviewed. Many senior subjects have no open source (`alignment/6-missing-content.md`) |
+| Structured curriculum designs | Done in a test database | All 280 subjects; none reviewed. Gaps: `alignment/6-missing-content.md` |
+| Supplements and corrections | Done | `CURRICULUM_SUPPLEMENTS.md` |
+| Permission and shared review | Done | By grade, subject, strand and edition. Exceptions are left out |
 | Curriculum context in AI pipelines | Done, switched off | `alignment/8-ai-generation.md` |
 | Batch generation, document review, publishing | Done, switched off | Tested with a fake AI only |
 | Mathematics enrolment | Done | Schools record it, singly or in bulk; independent learners choose |
@@ -24,8 +26,9 @@ Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`.
 
 - [ ] Rehearse on a real backup with the real `Curriculum.zip`.
 - [ ] Ask schools to record senior mathematics. Confirm official policy (`MATHEMATICS_SELECTION.md`).
-- [ ] Review academic content and usage rights. Nothing has been approved.
+- [ ] Review academic content. Nothing has been approved.
 - [ ] Resolve Grade 9 Arabic (blocked) and Grade 9 CRE (no separate listing) with KICD.
 - [ ] Import the designs into production, then review and approve them.
-- [ ] Find permitted copies of the missing senior and diploma designs.
+- [ ] Add the printed rubrics and assessment methods for 152 subjects (`alignment/6-missing-content.md`).
+- [ ] File the written evidence of KICD's permission; ask the transcribers for theirs.
 - [ ] Authorise paid AI and check real output before switching generation on.

@@ -4,10 +4,10 @@ All runs used synthetic records in local databases. **No production data, and no
 
 | Check | Result |
 | --- | --- |
-| Backend tests | 893 passed, 0 failed (124 suites) |
+| Backend tests | 906 passed, 0 failed (126 suites) |
 | Frontend tests | 214 passed, 0 failed (16 groups) |
 | Importer tests | 10 passed |
-| Browser suites | 27 passed, plus the trainee and mathematics journeys on a real API |
+| Browser suites | Curriculum registry passed after the latest change. The other 26, and the trainee and mathematics journeys, last passed before it; no other screen has changed since |
 | Type checks and production builds | Pass |
 | Lint | 2 frontend errors, 77 warnings; all present before this phase |
 | Migration rehearsal | 11 of 11 checks, synthetic data |
@@ -21,7 +21,7 @@ All runs used synthetic records in local databases. **No production data, and no
 | `main` and this branch | 1,792 | 26 |
 | This branch before and after the generation work, switches off | 1,818 | 0 |
 | Phase 1B and this branch | 1,575 | 243 |
-| Empty registry and full unverified registry | 1,818 | 0 |
+| Empty registry and full unverified registry, with supplements | 1,818 | 0 |
 | `main` code on the old and the new database | 1,818 | 0 |
 | Phase 1B code on the old and the new database | 1,818 | 0 |
 
@@ -39,6 +39,7 @@ All runs used synthetic records in local databases. **No production data, and no
 | Assignments and grades | `assignments.spec.ts`, `report-book.database.spec.ts` |
 | Empty, unverified and approved registry; withdrawn outcomes | `alignment.database.spec.ts`, `registry.database.spec.ts` |
 | Design reading, import, subject approval, AI context, batches, review, publishing | `design.spec.ts`, `generation.database.spec.ts` |
+| Supplements, permission, shared approval, pre-primary assessment | `supplement.spec.ts`, `curriculum-registry.browser.cjs` |
 | Mathematics transition | `workspace.database.spec.ts`, `workspace-journeys.browser.cjs` |
 
 Spec files are under `backend/src/`.

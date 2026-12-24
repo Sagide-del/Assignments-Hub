@@ -28,6 +28,8 @@ DATABASE_URL=... node scripts/curriculum-designs.cjs --pack=PACK_FOLDER --checkl
 
 Each design is compared with the staged copy of the same edition. Outcomes already there are skipped, missing ones are added, and different wording is listed under Gaps and issues. Existing rows and reviews never change. It can be stopped and repeated.
 
+Corrections and extra information: `CURRICULUM_SUPPLEMENTS.md`.
+
 ## Importing outside the local test database
 
 The importer never connects to any other database. For a separately authorised import, write the transaction to a file, inspect it, then run it with `psql` after a verified backup:

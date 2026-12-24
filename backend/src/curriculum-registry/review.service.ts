@@ -5,13 +5,13 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
 import { GUIDANCE_FIELDS } from "./alignment.policy";
-import { effectiveDetails } from "./eligibility.service";
-import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, SubjectDecisionDto, SubjectScopeDto } from "./registry.dto";
+import { effectiveDetails, openProblems } from "./eligibility.service";
+import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, RightsHolder, RightsRecordDto, SubjectDecisionDto, SubjectScopeDto } from "./registry.dto";
 
 /** Metadata an administrator may correct. Source rows themselves never change. */
 export const CORRECTABLE: Record<ReviewEntity, readonly string[]> = {
   COURSE: ["label", "pathway", "track", "notes"],
-  EDITION: ["title", "year", "version", "notes"],
+  EDITION: ["title", "year", "version", "publication", "notes"],
   // Guidance is copied from the official design by a reviewer and approved together with its outcome.
   CANDIDATE: ["strand", "subStrand", "outcome", ...GUIDANCE_FIELDS, "guidancePages", "notes"],
 };
@@ -21,8 +21,10 @@ const FROM: Record<ReviewAction, readonly ReviewStatus[]> = {
   CORRECT: ["PENDING", "APPROVED"],
   WITHDRAW: ["APPROVED"],
   REOPEN: ["REJECTED", "WITHDRAWN"],
+  CONFIRM_RIGHTS: ["PENDING", "APPROVED"],
+  WITHDRAW_RIGHTS: ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"],
 };
-const TO: Record<ReviewAction, ReviewStatus> = {
+const TO: Record<Exclude<ReviewAction, "CONFIRM_RIGHTS" | "WITHDRAW_RIGHTS">, ReviewStatus> = {
   APPROVE: "APPROVED",
   REJECT: "REJECTED",
   // A correction to approved material must be approved again.
@@ -33,6 +35,11 @@ const TO: Record<ReviewAction, ReviewStatus> = {
 const COLUMN = { COURSE: "course_id", EDITION: "edition_id", CANDIDATE: "candidate_id" } as const;
 type Details = Record<string, string>;
 type Tx = Prisma.TransactionClient;
+
+/** Whose permission a source needs. KICD's permission does not cover a copy typed by someone else. */
+export const rightsHolder = (sourceState: string): RightsHolder =>
+  sourceState === "TRANSCRIPTION" ? "TRANSCRIBER" : sourceState === "SUPPLIED" ? "OWNER" : "KICD";
+const PUBLICATIONS = ["PUBLISHED", "DRAFT", "SUPERSEDED", "UNCONFIRMED"];
 
 export const isBlockedSource = (state: string) => /block|unavailable|inaccessible/i.test(state);
 
@@ -62,10 +69,17 @@ export class CurriculumReviewService {
       throw new BadRequestException("Save corrections separately, then make the decision.");
     if (dto.rightsConfirmed !== undefined && !(dto.type === "EDITION" && dto.action === "APPROVE"))
       throw new BadRequestException("Usage rights are confirmed only when approving a source edition.");
-    if (["REJECT", "WITHDRAW", "REOPEN"].includes(dto.action) && !reason)
+    const about = dto.action === "CONFIRM_RIGHTS" || dto.action === "WITHDRAW_RIGHTS";
+    if (about && dto.type !== "EDITION") throw new BadRequestException("Usage rights belong to a source edition.");
+    if (dto.action !== "CONFIRM_RIGHTS" && (dto.rightsHolder || dto.rightsScope)) throw new BadRequestException("Record usage rights as a separate decision.");
+    if (dto.action === "CONFIRM_RIGHTS" && (!dto.rightsHolder || !dto.rightsScope?.trim() || !reason))
+      throw new BadRequestException("Give who granted the permission, what it covers and the evidence held.");
+    if (["REJECT", "WITHDRAW", "REOPEN", "WITHDRAW_RIGHTS"].includes(dto.action) && !reason)
       throw new BadRequestException("Give a reason for this decision.");
 
     return this.db.$transaction(async (tx) => {
+      // Supplements take this lock alone, so none can change an outcome while it is being approved.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('curriculum-designs'))`;
       const source = await this.source(tx, dto);
       const column = COLUMN[dto.type];
       // The unique key makes concurrent first reviews share one row, then lock it.
@@ -87,10 +101,22 @@ export class CurriculumReviewService {
       const before = review.details as Details;
       let details = before;
       if (dto.action === "CORRECT") details = this.correct(dto, before, source);
-      if (dto.action === "APPROVE") await this.assertApprovable(tx, dto, details, source, reason);
+      if (dto.action === "APPROVE") await this.assertApprovable(tx, dto, details, source, reason, review.rights_confirmed);
+      if (dto.action === "CONFIRM_RIGHTS") {
+        if (dto.rightsHolder !== rightsHolder(source.source_state))
+          throw new BadRequestException(`Permission for this copy must come from its ${rightsHolder(source.source_state) === "TRANSCRIBER" ? "transcriber" : rightsHolder(source.source_state) === "OWNER" ? "owner" : "publisher, KICD"}.`);
+        details = { ...before, rightsHolder: dto.rightsHolder!, rightsScope: dto.rightsScope!.trim(), rightsEvidence: reason! };
+      }
+      if (dto.action === "WITHDRAW_RIGHTS") {
+        const { rightsHolder: _holder, rightsScope: _scope, rightsEvidence: _evidence, ...rest } = before;
+        details = rest;
+      }
 
-      const status = TO[dto.action];
-      const rights = dto.type === "EDITION" && status === "APPROVED";
+      // Recording rights is not an academic decision, so it leaves the status alone. Only losing them ends an approval.
+      const status: ReviewStatus = dto.action === "CONFIRM_RIGHTS" ? review.status
+        : dto.action === "WITHDRAW_RIGHTS" ? (review.status === "APPROVED" ? "WITHDRAWN" : review.status)
+          : TO[dto.action];
+      const rights = dto.type === "EDITION" && dto.action !== "WITHDRAW_RIGHTS" && (status === "APPROVED" || !!details.rightsHolder);
       const updated = await tx.curriculumReview.update({
         where: { id: review.id },
         data: {
@@ -107,7 +133,7 @@ export class CurriculumReviewService {
       await tx.curriculumReviewEvent.create({
         data: {
           review_id: review.id, action: dto.action, from_status: review.status, to_status: status, reason,
-          changes: { ...changes, ...(rights ? { rightsConfirmed: true } : {}) },
+          changes: { ...changes, ...(rights !== review.rights_confirmed ? { rightsConfirmed: rights } : {}) },
           actor_id: actor.id, actor_name: actor.name,
         },
       });
@@ -121,70 +147,141 @@ export class CurriculumReviewService {
     });
   }
 
+  /** Records one permission on every accessible edition of that rights holder. Editions stay unapproved. Safe to repeat. */
+  async recordRights(dto: RightsRecordDto, actor: AuthenticatedUser) {
+    const all = await this.db.curriculumImportEdition.findMany({ where: { fingerprint: dto.fingerprint }, include: { review: true }, orderBy: { id: "asc" } });
+    if (!all.length) throw new NotFoundException("Curriculum record not found.");
+    const mine = all.filter((e) => rightsHolder(e.source_state) === dto.holder && !isBlockedSource(e.source_state));
+    const waiting = mine.filter((e) => !(e.review?.details as Details | undefined)?.rightsHolder && ["PENDING", "APPROVED"].includes(e.review?.status ?? "PENDING"));
+    for (const e of waiting)
+      await this.decide({
+        type: "EDITION", fingerprint: dto.fingerprint, id: e.id, action: "CONFIRM_RIGHTS", expectedVersion: e.review?.version ?? 0,
+        reason: dto.evidence, rightsHolder: dto.holder, rightsScope: dto.scope,
+      }, actor);
+    return { recorded: waiting.length, already: mine.length - waiting.length, other_holders: all.length - mine.length };
+  }
+
   /**
-   * The same decision for every complete outcome of a subject or strand, once a person has read
-   * them. Sub-strands with an extraction problem are left for individual review, and each
-   * outcome still gets its own history entry.
+   * The same decision for every complete outcome of a grade, subject, strand or edition, once a person
+   * has read them. Outcomes with an unsettled problem are left out, and each record decided still gets
+   * its own history entry.
    */
   async decideSubject(dto: SubjectDecisionDto, actor: AuthenticatedUser) {
     const [from, to] = dto.action === "APPROVE" ? (["PENDING", "APPROVED"] as const) : (["APPROVED", "WITHDRAWN"] as const);
+    this.assertScope(dto);
     return this.db.$transaction(async (tx) => {
-      const course = await this.source(tx, { type: "COURSE", fingerprint: dto.fingerprint, id: dto.course });
-      const editions = course.ranges.map((r: { edition: string }) => r.edition) as string[];
-      if (dto.action === "APPROVE") {
-        if (!editions.length || !(await this.approved(tx, dto.fingerprint, "edition_id", editions)))
-          throw new BadRequestException("Approve a source edition for this subject first.");
-        if (!(await this.approved(tx, dto.fingerprint, "course_id", [dto.course])))
-          throw new BadRequestException("Approve this subject first.");
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('curriculum-designs'))`;
+      if (dto.course) {
+        const course = await this.source(tx, { type: "COURSE", fingerprint: dto.fingerprint, id: dto.course });
+        const editions = course.ranges.map((r: { edition: string }) => r.edition) as string[];
+        if (dto.action === "APPROVE" && !dto.sources) {
+          if (!editions.length || !(await this.approved(tx, dto.fingerprint, "edition_id", editions)))
+            throw new BadRequestException("Approve a source edition for this subject first.");
+          if (!(await this.approved(tx, dto.fingerprint, "course_id", [dto.course])))
+            throw new BadRequestException("Approve this subject first.");
+        }
       }
-      const found = await this.together(tx, dto);
-      if (found.length !== dto.expected)
-        throw new ConflictException(`This now covers ${found.length} outcomes, not ${dto.expected}. Reload the list before deciding.`);
-      const ids = found.map((f) => f.id), where = { fingerprint: dto.fingerprint, candidate_id: { in: ids }, status: from };
-      await tx.curriculumReview.createMany({
-        data: ids.map((id) => ({ id: randomUUID(), fingerprint: dto.fingerprint, entity_type: "CANDIDATE" as const, candidate_id: id })), skipDuplicates: true,
-      });
-      const reviews = await tx.curriculumReview.findMany({ where, select: { id: true } });
-      const { count } = await tx.curriculumReview.updateMany({
-        where, data: { status: to, reason: dto.reason.trim(), version: { increment: 1 }, reviewed_by: actor.id, reviewed_at: new Date() },
-      });
-      if (count !== ids.length || reviews.length !== count) throw new ConflictException("Another administrator changed one of these records. Reload the list before deciding.");
-      await tx.curriculumReviewEvent.createMany({
-        data: reviews.map((r) => ({
-          review_id: r.id, action: dto.action, from_status: from, to_status: to, reason: dto.reason.trim(),
-          changes: { together: count }, actor_id: actor.id, actor_name: actor.name,
-        })),
-      });
+      let found = await this.together(tx, dto);
+      let ready = found.filter((f) => !f.excluded);
+      const reason = dto.reason.trim(), decide = (type: ReviewEntity, ids: string[]) => this.settle(tx, type, dto, ids, from, to, reason, actor);
+      const editions = [...new Set(ready.map((f) => f.edition))], courses = [...new Set(ready.map((f) => f.course))];
+      const approved = { editions: 0, subjects: 0 };
+      if (dto.action === "APPROVE" && ready.length) {
+        if (dto.sources) {
+          approved.editions = await decide("EDITION", editions.filter((id) => found.some((f) => f.edition === id && !f.edition_approved)));
+          approved.subjects = await decide("COURSE", courses.filter((id) => found.some((f) => f.course === id && !f.course_approved)));
+        }
+        // Locked, then read again, so a withdrawal at the same moment cannot slip through.
+        await this.approved(tx, dto.fingerprint, "edition_id", editions);
+        await this.approved(tx, dto.fingerprint, "course_id", courses);
+        found = await this.together(tx, { ...dto, sources: undefined });
+        ready = found.filter((f) => !f.excluded);
+        if (dto.sources) ready = ready.filter((f) => editions.includes(f.edition) && courses.includes(f.course));
+      }
+      if (ready.length !== dto.expected)
+        throw new ConflictException(`This now covers ${ready.length} outcomes, not ${dto.expected}. Reload the list before deciding.`);
+      const outcomes = await decide("CANDIDATE", ready.map((f) => f.id));
       await tx.auditLog.create({
         data: {
-          action: `curriculum.${dto.action.toLowerCase()}`, userId: actor.id, resource: `CurriculumCOURSE:${dto.course}`,
-          metadata: { fingerprint: dto.fingerprint, reason: dto.reason, strand: dto.strand ?? null, outcomes: count },
+          action: `curriculum.${dto.action.toLowerCase()}`, userId: actor.id, resource: `CurriculumCOURSE:${dto.course ?? dto.level ?? dto.edition}`.slice(0, 190),
+          metadata: { fingerprint: dto.fingerprint, reason: dto.reason, level: dto.level ?? null, edition: dto.edition ?? null, strand: dto.strand ?? null, outcomes, ...approved },
         },
       });
-      return { status: to, outcomes: count };
-    }, { timeout: 30_000 });
+      return { status: to, outcomes, ...approved, left_out: dto.action === "APPROVE" ? this.tally(found) : {} };
+    }, { timeout: 60_000 });
   }
 
-  /** How many outcomes one subject decision would cover, and how many wait in all. */
+  /** How many outcomes one decision would cover, how many wait in all, and why the rest are left out. */
   async subjectCount(q: SubjectScopeDto) {
-    const [ready, waiting] = await Promise.all([
-      this.together(this.db, q),
-      this.db.curriculumImportCandidate.count({ where: { fingerprint: q.fingerprint, course: q.course, OR: [{ review: null }, { review: { status: "PENDING" } }] } }),
-    ]);
-    return { ready: ready.length, waiting };
+    this.assertScope(q);
+    const found = await this.together(this.db, q);
+    const split = (key: "strand" | "edition") => {
+      const n = new Map<string, { ready: number; waiting: number }>();
+      for (const f of found) {
+        const at = n.get(f[key] ?? "") ?? { ready: 0, waiting: 0 };
+        n.set(f[key] ?? "", { ready: at.ready + (f.excluded ? 0 : 1), waiting: at.waiting + 1 });
+      }
+      return [...n].map(([name, count]) => ({ name, ...count })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    };
+    const one = !!q.course || !!q.edition;
+    return {
+      ready: found.filter((f) => !f.excluded).length, waiting: q.action === "APPROVE" ? found.length : 0, excluded: this.tally(found),
+      strands: one ? split("strand") : [], editions: one ? split("edition") : [],
+    };
   }
 
-  /** Outcomes of a subject that may be decided together: complete, without a reading problem, and from an approved source. */
-  private together(db: Tx | PrismaService, q: SubjectScopeDto): Promise<{ id: string }[]> {
-    return db.$queryRaw<{ id: string }[]>`
-      SELECT c.id FROM curriculum_import_candidate c
-      JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
+  private assertScope(q: SubjectScopeDto) {
+    if (!q.level && !q.course && !q.edition) throw new BadRequestException("Choose a grade, a subject or a source edition.");
+  }
+
+  private tally(found: { excluded: string | null }[]) {
+    const n: Record<string, number> = {};
+    for (const f of found) if (f.excluded) n[f.excluded] = (n[f.excluded] ?? 0) + 1;
+    return n;
+  }
+
+  private async settle(tx: Tx, type: ReviewEntity, { fingerprint, action }: SubjectScopeDto, ids: string[], from: ReviewStatus, to: ReviewStatus, reason: string, actor: AuthenticatedUser) {
+    if (!ids.length) return 0;
+    const column = COLUMN[type], where = { fingerprint, [column]: { in: ids }, status: from, ...(type === "EDITION" ? { rights_confirmed: true } : {}) };
+    await tx.curriculumReview.createMany({ data: ids.map((id) => ({ id: randomUUID(), fingerprint, entity_type: type, [column]: id })), skipDuplicates: true });
+    const reviews = await tx.curriculumReview.findMany({ where, select: { id: true } });
+    const { count } = await tx.curriculumReview.updateMany({
+      where, data: { status: to, reason, version: { increment: 1 }, reviewed_by: actor.id, reviewed_at: new Date() },
+    });
+    if (count !== ids.length || reviews.length !== count) throw new ConflictException("Another administrator changed one of these records. Reload the list before deciding.");
+    await tx.curriculumReviewEvent.createMany({
+      data: reviews.map((r) => ({ review_id: r.id, action, from_status: from, to_status: to, reason, changes: { together: count }, actor_id: actor.id, actor_name: actor.name })),
+    });
+    return count;
+  }
+
+  /** Every waiting outcome in the scope, with the first reason it cannot be decided together, or null when it can. */
+  private together(db: Tx | PrismaService, q: SubjectScopeDto) {
+    const also = q.sources === "yes", from = q.action === "APPROVE" ? "PENDING" : "APPROVED";
+    return db.$queryRaw<{ id: string; course: string; edition: string; strand: string | null; excluded: string | null; edition_approved: boolean; course_approved: boolean }[]>`
+      SELECT c.id, c.course, c.edition, v.d->>'strand' AS strand, coalesce(er.status = 'APPROVED', FALSE) AS edition_approved, coalesce(kr.status = 'APPROVED', FALSE) AS course_approved,
+        CASE WHEN ${q.action} = 'WITHDRAW' THEN NULL
+          WHEN NOT coalesce(er.rights_confirmed, FALSE) THEN 'RIGHTS_NOT_RECORDED'
+          WHEN er.status <> 'APPROVED' AND NOT (${also} AND er.status = 'PENDING' AND e.source_state !~* 'block|unavailable|inaccessible' AND e.preview_hash IS NOT NULL
+            AND (e.pages IS NOT NULL OR e.version IS NOT NULL) AND coalesce(er.details->>'publication', e.publication, '') <> 'SUPERSEDED') THEN 'SOURCE_NOT_APPROVED'
+          WHEN coalesce(kr.status::text, 'PENDING') <> 'APPROVED' AND NOT (${also} AND coalesce(kr.status::text, 'PENDING') = 'PENDING') THEN 'SUBJECT_NOT_APPROVED'
+          WHEN n.id IS NULL THEN 'INCOMPLETE'
+          WHEN cardinality(p.open) > 0 THEN 'NEEDS_CHECKING'
+          WHEN coalesce(v.d->>'strand', '') = '' OR coalesce(v.d->>'subStrand', '') = '' OR length(coalesce(v.d->>'outcome', '')) < 8 THEN 'INCOMPLETE' END AS excluded
+      FROM curriculum_import_candidate c
+      JOIN curriculum_import_course k ON k.fingerprint = c.fingerprint AND k.id = c.course
+      JOIN curriculum_import_edition e ON e.fingerprint = c.fingerprint AND e.id = c.edition
+      LEFT JOIN curriculum_import_sub_strand n ON n.fingerprint = c.fingerprint AND n.id = c.sub_strand
       LEFT JOIN curriculum_review r ON r.fingerprint = c.fingerprint AND r.candidate_id = c.id
-      WHERE c.fingerprint = ${q.fingerprint} AND c.course = ${q.course} AND coalesce(r.status::text, 'PENDING') = ${q.action === "APPROVE" ? "PENDING" : "APPROVED"}
-        AND (${q.action} = 'WITHDRAW' OR (cardinality(n.problems) = 0
-          AND EXISTS (SELECT 1 FROM curriculum_review er WHERE er.fingerprint = c.fingerprint AND er.edition_id = c.edition AND er.status = 'APPROVED')
-          AND ${effectiveDetails("r")}->>'strand' <> '' AND ${effectiveDetails("r")}->>'subStrand' <> '' AND length(${effectiveDetails("r")}->>'outcome') >= 8))
-        AND (${q.strand ?? null}::text IS NULL OR ${effectiveDetails("r")}->>'strand' = ${q.strand ?? null})`;
+      LEFT JOIN curriculum_review er ON er.fingerprint = c.fingerprint AND er.edition_id = c.edition
+      LEFT JOIN curriculum_review kr ON kr.fingerprint = c.fingerprint AND kr.course_id = c.course
+      LEFT JOIN LATERAL (SELECT ${openProblems} AS open) p ON n.id IS NOT NULL
+      CROSS JOIN LATERAL (SELECT ${effectiveDetails("r")} AS d) v
+      WHERE c.fingerprint = ${q.fingerprint} AND coalesce(r.status::text, 'PENDING') = ${from}
+        AND ${q.course ? Prisma.sql`c.course = ${q.course}` : Prisma.sql`TRUE`}
+        AND ${q.level ? Prisma.sql`k.level = ${q.level}` : Prisma.sql`TRUE`}
+        AND ${q.edition ? Prisma.sql`c.edition = ${q.edition}` : Prisma.sql`TRUE`}
+        AND ${q.strand ? Prisma.sql`v.d->>'strand' = ${q.strand}` : Prisma.sql`TRUE`}`;
   }
 
   private async source(db: Tx | PrismaService, { type, fingerprint, id }: ReviewTargetDto): Promise<any> {
@@ -194,7 +291,7 @@ export class CurriculumReviewService {
         ? await db.curriculumImportCourse.findUnique({ where, include: { subject_ref: true, ranges: true } })
         : type === "EDITION"
           ? await db.curriculumImportEdition.findUnique({ where })
-          : await db.curriculumImportCandidate.findUnique({ where, include: { sub_strand_ref: true } });
+          : await db.curriculumImportCandidate.findUnique({ where, include: { sub_strand_ref: { include: { supplements: { orderBy: { id: "asc" } } } } } });
     if (!row) throw new NotFoundException("Curriculum record not found.");
     return row;
   }
@@ -209,6 +306,7 @@ export class CurriculumReviewService {
       if (typeof value !== "string" || value.length > 20000)
         throw new BadRequestException(`"${field}" must be text of at most 20000 characters.`);
       const text = value.trim();
+      if (field === "publication" && text && !PUBLICATIONS.includes(text)) throw new BadRequestException(`"publication" must be one of ${PUBLICATIONS.join(", ")}.`);
       if (text) next[field] = text;
       else delete next[field];
     }
@@ -231,14 +329,14 @@ export class CurriculumReviewService {
     return rows.length > 0;
   }
 
-  private async assertApprovable(tx: Tx, dto: ReviewDecisionDto, details: Details, source: any, reason: string | null) {
+  private async assertApprovable(tx: Tx, dto: ReviewDecisionDto, details: Details, source: any, reason: string | null, rightsRecorded = false) {
     if (dto.type === "EDITION") {
       if (isBlockedSource(source.source_state))
         throw new BadRequestException("This source is blocked. Resolve access to the document first.");
       // A transcription may not number its pages; its checksum still identifies it exactly.
       if (!source.preview_hash || (!source.pages && !source.version))
         throw new BadRequestException("This edition has no verified page count or fingerprint.");
-      if (dto.rightsConfirmed !== true || !reason)
+      if ((dto.rightsConfirmed !== true && !rightsRecorded) || !reason)
         throw new BadRequestException("Confirm usage rights and record the basis for them.");
       return;
     }
@@ -253,7 +351,7 @@ export class CurriculumReviewService {
     if (!(await this.approved(tx, dto.fingerprint, "course_id", [source.course])))
       throw new BadRequestException("Approve this candidate's subject first.");
     const read = source.sub_strand_ref;
-    if (read) details = { ...read.guidance, strand: read.strand, subStrand: read.name, outcome: source.action_hint, guidancePages: "read from the source", ...details };
+    if (read) details = { ...read.guidance, strand: read.strand, subStrand: read.name, outcome: source.action_hint, guidancePages: "read from the source", ...Object.assign({}, ...read.supplements.map((x: { fields: Details }) => x.fields)), ...details };
     if (!details.strand || !details.subStrand || (details.outcome ?? "").length < 8)
       throw new BadRequestException("An extracted cue is not an outcome. Complete the strand, sub-strand and learning outcome first.");
     if (GUIDANCE_FIELDS.some((f) => details[f]) && !details.guidancePages)

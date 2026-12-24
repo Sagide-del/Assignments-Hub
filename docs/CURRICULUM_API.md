@@ -25,7 +25,9 @@ Base path `/platform/curriculum`, under the global API prefix. Every route requi
 | `GET alignment/context`, `alignment/gaps`, `alignment/suggestions` | Approved context, uncovered outcomes, possible matches; need `audience`, `level`, `subject` |
 | `POST alignment/readiness` | Whether a resource could be grounded. Generates nothing |
 | `POST review` | Record a decision |
-| `GET`, `POST review/subject` | Count, or approve or withdraw together, the clearly read outcomes of a subject |
+| `GET`, `POST review/subject` | Count, or approve or withdraw together, the clearly read outcomes of a `level`, `course`, `edition` or `strand`. The count lists what is left out and why. `sources=yes` also approves their documents and subjects |
+| `POST review/rights` | Record one permission on every document of a rights holder |
+| `POST supplements` | Check or import supplementary information (`CURRICULUM_SUPPLEMENTS.md`) |
 | `GET designs` | Designs that can be imported |
 | `POST designs/import` | Import the next designs, unreviewed; `level`, `limit` |
 | `POST designs/upload` | Read a design supplied by an administrator (PDF or Markdown, 25 MB) |
@@ -45,6 +47,8 @@ Filters where they apply: `page`, `fingerprint`, `level`, `subject`, `course`, `
 | `APPROVE` | Pending | Approved | Edition: rights and reason. Course: an approved edition. Candidate: approved edition and course, plus strand, sub-strand and outcome |
 | `REJECT` | Pending | Rejected | Reason |
 | `CORRECT` | Pending, Approved | Pending | `corrections`: course `label`, `pathway`, `track`, `notes`; edition `title`, `year`, `version`, `notes`; candidate `strand`, `subStrand`, `outcome`, `notes` and the guidance fields. Guidance needs `guidancePages` before approval |
+| `CONFIRM_RIGHTS` | Pending or approved editions | Unchanged | `rightsHolder` (`KICD`, `TRANSCRIBER` or `OWNER`), `rightsScope`, and the evidence as `reason` |
+| `WITHDRAW_RIGHTS` | Any, editions only | Withdrawn if it was approved | Reason |
 | `WITHDRAW` | Approved | Withdrawn | Reason |
 | `REOPEN` | Rejected, Withdrawn | Pending | Reason |
 

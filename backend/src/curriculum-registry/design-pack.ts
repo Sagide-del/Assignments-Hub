@@ -47,12 +47,13 @@ const flat = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p
 export const outcomeKey = flat;
 const titleKey = (s: string) => flat(s.replace(/\(\d+\)\s*$/, ""));
 export const sameTitle = (a: string, b: string) => titleKey(a) === titleKey(b);
-const bare = (s: string) => flat(s.replace(/\d+(?:\.\s?\d+)+\.?/g, " "));
+/** A title without its number. */
+export const bare = (s: string) => flat(s.replace(/\d+(?:\.\s?\d+)+\.?/g, " "));
 
 type Pairs = Map<string, number>;
-const pairs = (s: string) => { const m: Pairs = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) ?? 0) + 1); } return m; };
+export const pairs = (s: string) => { const m: Pairs = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) ?? 0) + 1); } return m; };
 /** 1 for the same letters in the same order, 0 for nothing in common. Spacing and punctuation do not count. */
-function likeness(a: { t: string; p: Pairs }, b: { t: string; p: Pairs }) {
+export function likeness(a: { t: string; p: Pairs }, b: { t: string; p: Pairs }) {
   if (a.t === b.t) return 1;
   if (a.t.length < 2 || b.t.length < 2) return 0;
   let both = 0;

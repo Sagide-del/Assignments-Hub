@@ -3,7 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import { StudentScope, subjectKey } from "../student/student-scope.policy";
 import {
-  CoverageCode, CurriculumProvenance, effectiveAlignment, GENERATION_CONTRACT, Guidance, guidanceGaps, GUIDANCE_FIELDS,
+  CoverageCode, CurriculumProvenance, effectiveAlignment, GENERATION_CONTRACT, Guidance, guidanceGaps, GUIDANCE_FIELDS, unsuitable,
   isAmbiguousMathematics, isOfficiallyVerified, LinkAlignment, OutcomeReference, overallAlignment, resolveVersion,
 } from "./alignment.policy";
 import { CAPABILITIES } from "./capabilities";
@@ -182,6 +182,8 @@ export class CurriculumAlignmentService {
     // Teaching-practice material is about teaching a school outcome, so only TEACHER_EDUCATION types use that curriculum.
     if (!type || (type.curriculum_scope === "TEACHER_EDUCATION") !== (q.audience === "TEACHER_EDUCATION"))
       throw new CurriculumCoverageError("RESOURCE_TYPE_NOT_AVAILABLE", [q.resourceType]);
+    const instead = unsuitable(q.resourceType, q.level);
+    if (instead) throw new CurriculumCoverageError("RESOURCE_TYPE_NOT_AVAILABLE", [q.resourceType, instead]);
     const context = await this.context(q);
     const absent = q.outcomes.filter((id) => !context.outcomes.some((o) => o.id === id));
     if (absent.length) throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", absent);

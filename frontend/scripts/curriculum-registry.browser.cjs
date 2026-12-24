@@ -8,7 +8,7 @@ const fp = 'a'.repeat(64);
     const open = async (role, viewport) => {
       const ctx = await browser.newContext({ viewport });
       const user = { id: 1, schoolId: 1, name: 'Owner', role };
-      const state = { calls: [], edition: { fingerprint: fp, id: 'e1', title: 'Sample Core Mathematics', pages: 10, source_state: 'pending', preview_url: 'javascript:alert(1)', listings: [], status: 'PENDING', version: 0, details: {}, reason: null }, events: [], conflict: true };
+      const state = { calls: [], edition: { fingerprint: fp, id: 'e1', title: 'Sample Core Mathematics', pages: 10, source_state: 'KICD_PREVIEW', preview_url: 'javascript:alert(1)', listings: [], status: 'PENDING', version: 0, details: {}, reason: null }, events: [], conflict: true };
       await ctx.addInitScript(u => localStorage.setItem('assignments-hub-auth', JSON.stringify({ state: { accessToken: 'fixture', refreshToken: 'fixture', accessTokenExpiresAt: Date.now() + 3600000, user: u }, version: 0 })), user);
       await ctx.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '');
@@ -45,9 +45,20 @@ const fp = 'a'.repeat(64);
         if (path === '/platform/library-documents/d1/review') { state.docStatus = route.request().postDataJSON().decision; value = doc; }
         if (path === '/platform/library-documents/d1/publications') { state.published = route.request().postDataJSON(); value = {}; }
         if (name === 'history') value = { events: state.events };
+        if (name === 'review/subject') {
+          if (route.request().method() === 'POST') { state.together = route.request().postDataJSON(); value = { outcomes: 3, editions: 1, subjects: 1, left_out: {} }; }
+          else {
+            const strand = url.searchParams.get('strand'), sources = url.searchParams.get('sources');
+            value = { ready: sources ? (strand ? 3 : 8) : 0, waiting: strand ? 5 : 12, excluded: sources ? { NEEDS_CHECKING: strand ? 2 : 4 } : { SOURCE_NOT_APPROVED: 12 }, editions: [{ name: 'e1', ready: 8, waiting: 12 }], strands: [{ name: '1.0 Numbers', ready: 3, waiting: 5 }, { name: '2.0 Shapes', ready: 5, waiting: 7 }] };
+          }
+        }
         if (name === 'review') {
           const body = route.request().postDataJSON();
-          if (state.conflict) { state.conflict = false; status = 409; value = { message: 'Another administrator changed this record. Reload it before deciding.' }; }
+          if (body.action === 'CONFIRM_RIGHTS') {
+            state.rights = body;
+            state.edition = { ...state.edition, version: 2, details: { rightsHolder: body.rightsHolder, rightsScope: body.rightsScope, rightsEvidence: body.reason } };
+            value = { status: 'APPROVED', version: 2 };
+          } else if (state.conflict) { state.conflict = false; status = 409; value = { message: 'Another administrator changed this record. Reload it before deciding.' }; }
           else {
             assert.deepEqual(body, { type: 'EDITION', fingerprint: fp, id: 'e1', action: 'APPROVE', expectedVersion: 0, reason: 'Written permission', rightsConfirmed: true });
             state.edition = { ...state.edition, status: 'APPROVED', version: 1 };
@@ -152,7 +163,30 @@ const fp = 'a'.repeat(64);
       await button('Review Sample Core Mathematics').click();
       await page.getByText('Written permission').waitFor();
       assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Withdraw', exact: true }).isDisabled(), true);
+      await page.getByRole('dialog').getByLabel(/^What the permission from KICD covers/).fill('Online resources only');
+      await page.getByRole('dialog').getByLabel('Reason', { exact: true }).fill('Statement held on file');
+      await button('Record permission').click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      assert.deepEqual(state.rights, { type: 'EDITION', fingerprint: fp, id: 'e1', action: 'CONFIRM_RIGHTS', expectedVersion: 1, reason: 'Statement held on file', rightsHolder: 'KICD', rightsScope: 'Online resources only' });
+      await button('Review Sample Core Mathematics').click();
+      await page.getByText('Permission from KICD: Online resources only Evidence: Statement held on file').waitFor();
+      await button('Withdraw permission').waitFor();
       await button('Close').click();
+      await button('Review together').click();
+      await page.getByLabel('Level').selectOption('G10');
+      await page.getByRole('combobox', { name: /^Subject/ }).selectOption('core');
+      await page.getByText('0 of 12 waiting outcomes can be approved together.').waitFor();
+      await page.getByText('12 left out: from a source document that is not approved').waitFor();
+      await page.getByLabel(/I have also checked the source documents/).check();
+      await page.getByLabel('Strand').selectOption('1.0 Numbers');
+      await page.getByText('3 of 5 waiting outcomes can be approved together.').waitFor();
+      await page.getByText('2 left out: with a reading problem to check one by one').waitFor();
+      assert.equal(await button('Approve 3 outcomes').isDisabled(), true, 'approval needs a basis');
+      await page.getByLabel('How you checked them').fill('Read against the design');
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/registry-together-${viewport.width}.png`, fullPage: true });
+      await button('Approve 3 outcomes').click();
+      await page.getByText('3 outcomes approved.').waitFor();
+      assert.deepEqual(state.together, { fingerprint: fp, level: 'G10', course: 'core', action: 'APPROVE', sources: 'yes', strand: '1.0 Numbers', expected: 3, reason: 'Read against the design' });
       await button('Outcome candidates').click(); await page.getByText('No matching records.').waitFor();
       await button('Gaps & issues').click(); await page.getByRole('cell', { name: 'Subject has no source document' }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways page scroll');
