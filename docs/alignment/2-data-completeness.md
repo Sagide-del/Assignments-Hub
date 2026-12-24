@@ -29,7 +29,7 @@ So lesson plans can use every subject once approved, but examinations need asses
 
 **Sources.** Most text comes from a volunteer's public transcription of the KICD designs. KICD holds the rights to it. Grades 1–3 English and the pre-primary designs come from PDFs on KICD's own website. The pre-primary volumes are from 2017 and marked as older curriculum. The repository holds only links and checksums, not the text.
 
-As a check, all 192 outcomes for Grade 1 English in the transcription matched KICD's PDF; the PDF has 13 more. The other subjects have not been compared.
+The open copies agree with KICD's previews wherever both exist, apart from the conflicts listed under Gaps and issues.
 
 To import: Curriculum registry, Import designs. Or from `backend`, after a build:
 
