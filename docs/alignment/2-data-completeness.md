@@ -2,16 +2,25 @@
 
 ## Structured designs
 
-**142 grade-subject designs were imported into a test database: 2,975 sub-strands and 11,429 learning outcomes, all unreviewed.** Production has none until the import is run there.
+**All 280 subjects on the KICD checklist now have structured outcomes in a test database: 23,984 different outcomes in their current editions.** All are unreviewed. Production has none until the import is run there.
 
-| Stage | Subjects | Sub-strands |
-| --- | --- | --- |
-| Senior school | 17 | 335 |
-| Junior school | 48 | 981 |
-| Upper primary | 45 | 1,001 |
-| Lower primary | 18 | 424 |
-| Pre-primary | 14 | 234 |
-| Diploma in Teacher Education | 0 | 0 |
+| Stage | Subjects | Sub-strands | Different outcomes | Flagged sub-strands |
+| --- | --- | --- | --- | --- |
+| Pre-primary | 14 | 251 | 890 | 7 |
+| Lower primary | 27 | 643 | 2,133 | 13 |
+| Upper primary | 45 | 1,135 | 3,933 | 52 |
+| Junior school | 48 | 1,188 | 4,383 | 12 |
+| Senior school | 117 | 1,960 | 8,856 | 66 |
+| Diploma in Teacher Education | 30 | 753 | 3,789 | 60 |
+
+Junior school includes Grade 9 CRE, which is not on the checklist. Two sources were joined:
+
+1. **Open copies of 142 designs**, with competencies, values, issues and rubrics where printed. Described below.
+2. **Tables from KICD's online previews**, supplied by the platform owner, for 279 subjects. They hold outcomes, experiences and inquiry questions only. Where both exist, 9,759 of 9,788 matching outcomes have the same text.
+
+So lesson plans can use every subject once approved, but examinations need assessment information that most senior, all teacher education and all pre-primary subjects lack.
+
+### The open copies
 
 - 11,258 outcomes were read without a problem. 36 sub-strands are flagged because their text is cut off or unclear; they need an individual check.
 - Each sub-strand keeps its own learning experiences, inquiry questions, competencies, values, issues, rubric, source document and pages. Empty fields were not in the source.

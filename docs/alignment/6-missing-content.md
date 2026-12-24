@@ -1,18 +1,19 @@
 # 6. Missing academic content
 
-## Subjects without an open source
+## Gaps in the curriculum text
 
-- **KICD's 219 current designs open in a viewer with downloading switched off** (one link is broken). They were not extracted. An administrator can add any design the platform may use under Import designs.
-- **Senior school:** Grade 10 has Agriculture, Arabic, Aviation, Biology, Business Studies, Christian Religious Education and English. Grade 11 has the same and Fine Arts. Grade 12 has Literature in English and Fasihi ya Kiswahili. All others are missing, including **Core and Essential Mathematics, Physics, Chemistry, Kiswahili, Geography, History, Computer Studies and Music and Dance**.
-- **Lower primary:** Grade 2 Kiswahili; Grade 3 Mathematics, Kiswahili, Christian and Hindu Religious Education, and Creative Activities.
-- **Diploma in Teacher Education:** everything.
-- **Sub-strands cut from the transcription** are listed under Gaps and issues, for example 22 in Grade 10 English and 17 in Grade 11 English.
+- **Competencies, values, issues, rubrics and assessment** for subjects known only from KICD's previews: most of senior school, all teacher education and all pre-primary subjects.
+- **Thin subjects:** Grade 10 Geography, Grade 11 ICT, Grade 12 CRE, and Grade 10 and 11 Marine and Fisheries Technology have far fewer sub-strands than other grades.
+- **Grade 10 Marine and Fisheries Technology** is named Grade 11 in its file. Confirm the grade.
+- **Grade 9 Arabic:** KICD's preview is blocked. The staged text is the open copy.
+- **Curriculum year** is not known for most teacher education subjects and pre-primary.
+- Skipped numbers, conflicts and unreadable headings are listed under Gaps and issues.
 
 ## Blocking use
 
 | Missing | Effect | Who can supply it |
 | --- | --- | --- |
-| Approved outcomes: 0 of 11,429 | No content can be called aligned and no generation can be grounded | Curriculum reviewers |
+| Approved outcomes: 0 of 23,984 | No content can be called aligned and no generation can be grounded | Curriculum reviewers |
 | Usage rights: 0 editions confirmed | No outcome can become usable | The owner, with KICD |
 | Senior pathway and track | Senior subjects cannot be placed | Reviewers |
 

@@ -34,6 +34,21 @@ const numberOf = (s: string) => {
 const add = (a: string | undefined, b: string) => compact(`${a ?? ""} ${b}`);
 const BULLET = /\s*[∙•●▪➢]\s*|\s+[-–]\s+(?=[A-Z])/;
 
+/**
+ * In text read from an online preview, a sub-strand heading can run into the strand column:
+ * "1.0 Numbers 1.3 Fractions" beside an empty cell. The printed numbers show where it belongs.
+ */
+export function splitHeadings(strand: string, sub: string): [string, string] {
+  const m = /^(\W*\d+(?:\.\s?\d+)*\.?\s+\D.*?)\s+((\d+(?:\.\s?\d+)+)(?![\d.]).*)$/.exec(strand);
+  if (!m) return [strand, sub];
+  const parent = /\d+(?:\.\s?\d+)*/.exec(m[1])![0].replace(/\s/g, "").replace(/\.0$/, ""), id = m[3].replace(/\s/g, "");
+  if (!id.startsWith(`${parent}.`) || /\.0$/.test(id)) return [strand, sub];
+  // The sub-strand cell already has this number: the strand column only repeats it.
+  if (numberOf(sub.replace(/(\d\.) (?=\d)/g, "$1")) === id) return [m[1], sub];
+  return numberOf(sub) ? [strand, sub] : [m[1], `${id} ${m[2].slice(m[3].length).trim()} ${sub}`.trim()];
+}
+const PREVIEW_HOURS = /\(?\s*(?:\b(\d{1,3})\s*(?:hrs?|hours?)\b|\bsaa\s*(\d{1,3}))\.?\s*\)?/i;
+
 /** Column positions, or null. A conversion can merge two headings, so a five-column table with every heading is read by position. */
 function columns(c: string[]): Column[] | null {
   if (!c.some(outcomeHeader) || c.some((s) => s.length > 130)) return null;
@@ -48,12 +63,15 @@ function columns(c: string[]): Column[] | null {
 }
 
 /** A page number stands alone at the foot of each page. Returns the page of every line. */
-export function pageOfLine(lines: string[]) {
+export function pageOfLine(lines: string[], marksLead = false) {
   const pages: (number | null)[] = Array(lines.length).fill(null);
   let last = 0, start = 0, highest = 0;
   // A converted PDF marks its own pages, which are exact.
   const marks = lines.flatMap((l, i) => { const m = /^<!-- page (\d+) -->$/.exec(l); return m ? [[i, Number(m[1])]] : []; });
   if (marks.length) {
+    // Preview tables print the mark above the page, converted PDFs below it.
+    if (marksLead) marks.forEach(([i, n], k) => pages.fill(n, i, marks[k + 1]?.[0]));
+    else
     for (const [i, n] of marks) { pages.fill(n, start, i + 1); start = i + 1; }
     return { pages, count: marks[marks.length - 1][1] };
   }
@@ -73,13 +91,13 @@ export function pageOfLine(lines: string[]) {
  * Reads the tables of one KICD curriculum design. Nothing is written that is not in the
  * document: text that cannot be placed is reported as a problem and left out.
  */
-export function parseDesign(markdown: string, { grade, pdfPages }: { grade?: number; pdfPages?: [number, number] } = {}): ParsedDesign {
+export function parseDesign(markdown: string, { grade, pdfPages, preview = false }: { grade?: number; pdfPages?: [number, number]; preview?: boolean } = {}): ParsedDesign {
   const lines = markdown.split(/\r?\n/);
   const problems: string[] = [];
   const front = compact(curriculumText(lines.slice(0, 60).join("\n"))).slice(0, 6000);
   if (pdfPages) {
-    const { pages } = pageOfLine(lines), inside = pages.map((p) => p !== null && p >= pdfPages[0] && p <= pdfPages[1]);
-    return finish(parseLines(lines.filter((_, i) => inside[i]), pages.filter((_, i) => inside[i]), problems, false), front, pdfPages[1], problems);
+    const { pages } = pageOfLine(lines, preview), inside = pages.map((p) => p !== null && p >= pdfPages[0] && p <= pdfPages[1]);
+    return finish(parseLines(lines.filter((_, i) => inside[i]), pages.filter((_, i) => inside[i]), problems, false, preview), front, pdfPages[1], problems);
   }
   if (grade) {
     const heading = (l: string) => /^\W*[A-Z][A-Za-z ]*\b(?:GRADE|GREDI YA)\s+([123])\W*$/.exec(l.trim())?.[1];
@@ -90,11 +108,11 @@ export function parseDesign(markdown: string, { grade, pdfPages }: { grade?: num
     const { pages, count } = pageOfLine(lines);
     return finish(parseLines(lines.slice(from, next < 0 ? undefined : next), pages.slice(from, next < 0 ? undefined : next), problems, true), front, count, problems);
   }
-  const { pages, count } = pageOfLine(lines);
-  return finish(parseLines(lines, pages, problems, false), front, count, problems);
+  const { pages, count } = pageOfLine(lines, preview);
+  return finish(parseLines(lines, pages, problems, false, preview), front, count, problems);
 }
 
-function parseLines(lines: string[], pages: (number | null)[], problems: string[], oneGrade: boolean) {
+function parseLines(lines: string[], pages: (number | null)[], problems: string[], oneGrade: boolean, preview = false) {
   const drafts: Draft[] = [], listed = new Map<string, string | null>(), seen = new Map<string, Draft>();
   let table: Column[] | null = null, now: Draft | null = null, section: GuidanceField | null = null;
   let rubric: string[] | null = null, rubricFrom = 0, rubricEnd = 0, appendix: { sub: number; assess: number; resources: number } | null = null;
@@ -180,8 +198,18 @@ function parseLines(lines: string[], pages: (number | null)[], problems: string[
       return;
     }
     const at = (k: Column) => (table!.includes(k) ? c[table!.indexOf(k)] : "");
+    let printed: string | null = null;
+    if (preview) {
+      const put = (k: Column, v: string) => { if (table!.includes(k)) c[table!.indexOf(k)] = v; };
+      const [a, b] = splitHeadings(at("strand"), at("sub").replace(/^(\W*\d+\.) (?=\d)/, "$1"));
+      const h = PREVIEW_HOURS.exec(b);
+      if (h) printed = `${h[1] ?? h[2]} hours`;
+      put("strand", a); put("sub", h ? compact(b.replace(PREVIEW_HOURS, " ")) : b);
+      put("outcomes", at("outcomes").replace(/(^|[\s,;.:])\(?([a-n])\s?\)\s*(?=\S)/g, "$1 $2) "));
+    }
     const sub = at("sub"), out = at("outcomes"), id = numberOf(sub) ?? null;
     const opens = /by the end|should be able|kufikia mwisho|ifikapo mwisho|mwanafunzi aweze|(?:^|\s)a\s*[).]\s/i.test(out);
+    if (preview && !sub && /by the end of the sub|kufikia mwisho wa mada/i.test(out) && now) now.problems.push(`A second list of outcomes on page ${page ?? "?"} has no heading of its own.`);
     const fresh = sub && opens && !(now && id && id === now.number);
     if (fresh) {
       section = null;
@@ -196,8 +224,14 @@ function parseLines(lines: string[], pages: (number | null)[], problems: string[
       const [name, ...content] = tidy(sub.replace(/\(+\s*(?:\d+\s*)?\(?\s*\d+\s*(?:lessons?|vipindi)[^)]*\)*/gi, " ").replace(/\([^()]*\d[^()]*(?:hrs?|hours?|minutes?)\s*\)/gi, " ").replace(/\(\s*vipindi\s*\d+\s*\)/gi, " ")).split(BULLET);
       now = { strand, subStrand: compact(name).slice(0, 300), number: id, outcomeText: "", guidance: {}, firstPage: page, lastPage: page, problems: [] };
       if (content.length) now.guidance.keyContent = content.map((x) => x.trim()).filter(Boolean).join("; ");
-      if (hours) now.guidance.lessonAllocation = hours;
+      if (hours ?? printed) now.guidance.lessonAllocation = (hours ?? printed)!;
       else if (lessons) now.guidance.lessonAllocation = `${lessons} lessons`;
+      if (preview) {
+        const parent = /^\W*(\d+(?:\.\d+)*?)(?:\.0)?\.?(?![\d.])/.exec(strand)?.[1];
+        if (id && parent && !id.startsWith(`${parent}.`)) now.problems.push("The sub-strand number does not belong to the strand printed beside it.");
+        if (!id && parent && drafts.some((d) => d.number)) now.problems.push("The sub-strand has no number, so its heading may be incomplete.");
+        if (!/(?:^|\s)a\)\s/i.test(at("outcomes"))) now.problems.push("The outcomes are not lettered in this copy, so words may be missing.");
+      }
       if (!now.strand) now.problems.push("No strand is printed for this sub-strand.");
       drafts.push(now);
       if (id && !seen.has(id)) seen.set(id, now);
@@ -254,6 +288,7 @@ function finish({ drafts, listed }: { drafts: Draft[]; listed: Map<string, strin
       });
     if (!outcomes.length) d.problems.push("No learning outcome could be read.");
     if (outcomes.some((o) => o.length < 16 || o.length > 420 || CUT.test(o) || /\. (?:The )?learner /i.test(o))) d.problems.push("An outcome looks cut off or mixed with other text.");
+    if (!/\p{L}{3}/u.test(d.subStrand)) d.problems.push("The sub-strand heading could not be read.");
     if (d.subStrand.length > 160 || MIXED.test(d.subStrand)) d.problems.push("The sub-strand heading is mixed with other text.");
     for (const [k, v] of Object.entries(d.guidance)) d.guidance[k as GuidanceField] = plain(v).trim();
     return { ...d, outcomes: [...new Set(outcomes)] };

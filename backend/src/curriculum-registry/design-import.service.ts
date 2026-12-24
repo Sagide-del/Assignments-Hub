@@ -5,6 +5,7 @@ import { readFile } from "fs/promises";
 import { join } from "path";
 import { PrismaService } from "../prisma/prisma.service";
 import juniorAndSenior from "../question-bank/github-curriculum.manifest.json";
+import { outcomeKey, PackEntry, packEntries, numberGaps, reconcile, registrySubject, sameTitle, withoutRepeats } from "./design-pack";
 import { pageOfLine, ParsedDesign, parseDesign } from "./design-parser";
 import { pdfToDesignMarkdown } from "./design-pdf";
 import other from "./design-sources.json";
@@ -17,13 +18,14 @@ const RAW = `https://raw.githubusercontent.com/${other.repository}/${other.commi
 const BLOB = `https://github.com/${other.repository}/blob/${other.commit}/`;
 const TRANSCRIPTION = "A volunteer's text copy of a KICD design. KICD holds all rights to the text. Compare it with KICD's current design before approving it; KICD shows some current designs as drafts.";
 const DOWNLOAD = "Downloaded from KICD's website. KICD holds all rights to the text.";
+const PREVIEW = "Tables read from KICD's online preview and supplied by the platform owner. KICD holds all rights to the text and has switched off downloading, so confirm permission before approving it. Competencies, values, issues and rubrics are not in this copy.";
 const HOSTS = ["kicd.ac.ke", "raw.githubusercontent.com"];
 const MAX_BYTES = 25 * 1024 * 1024;
 
 export type Publication = "PUBLISHED" | "DRAFT" | "SUPERSEDED" | "UNCONFIRMED";
 export interface DesignSource {
-  id: string; level: string; subject: string; sha256: string; version: string; publication: Publication;
-  origin: "KICD_DOWNLOAD" | "TRANSCRIPTION" | "SUPPLIED"; url: string; official: string; usageNote: string; title: string;
+  id: string; level: string; subject: string; sha256: string; version: string | null; publication: Publication;
+  origin: "KICD_DOWNLOAD" | "TRANSCRIPTION" | "SUPPLIED" | "KICD_PREVIEW"; url: string; official: string; usageNote: string; title: string;
   fetchFrom?: string; grade?: number; pdfPages?: [number, number]; pathway?: string | null; track?: string | null;
 }
 
@@ -31,7 +33,12 @@ export interface DesignSource {
 const PATHWAY: Record<string, string> = {
   "Fine Arts": "Arts & Sports Science", "Literature in English": "Social Sciences", "Fasihi ya Kiswahili": "Social Sciences",
   Arabic: "Social Sciences", "Christian Religious Education": "Social Sciences", "Business Studies": "Social Sciences",
-  Biology: "STEM", Agriculture: "STEM", Aviation: "STEM", English: "Core subject",
+  English: "Core subject", Kiswahili: "Core subject", "Core Mathematics": "Core subject", "Essential Mathematics": "Core subject", "Community Service Learning": "Core subject",
+  "Physical Education": "Offered to all learners", ICT: "Offered to all learners",
+  ...Object.fromEntries(["Sports and Recreation", "Music and Dance", "Theatre and Film"].map((s) => [s, "Arts & Sports Science"])),
+  ...Object.fromEntries(["Indigenous Languages", "French", "German", "Mandarin", "Islamic Religious Education", "Hindu Religious Education", "History and Citizenship", "Geography"].map((s) => [s, "Social Sciences"])),
+  ...Object.fromEntries(["Biology", "Chemistry", "Physics", "General Science", "Agriculture", "Computer Studies", "Home Science", "Aviation", "Building Construction", "Electricity", "Metalwork",
+    "Power Mechanics", "Woodwork", "Media Technology", "Marine & Fisheries Technology"].map((s) => [s, "STEM"])),
 };
 const senior = (level: string) => ["G10", "G11", "G12"].includes(level);
 const STAGE: Record<string, string> = { PP: "Pre-primary", G1: "Lower primary", G4: "Upper primary", G7: "Junior school", G10: "Senior school", DTE: "Teacher education" };
@@ -43,11 +50,13 @@ export function stageOf(level: string) {
 /** Senior school first, then junior, primary, pre-primary and teacher education. */
 const priority = (level: string) => ["Senior school", "Junior school", "Upper primary", "Lower primary", "Pre-primary", "Teacher education"].indexOf(stageOf(level));
 
+const place = (level: string, subject: string) => ({
+  pathway: senior(level) ? PATHWAY[subject] ?? null : null, track: senior(level) && subject === "Aviation" ? "Technical Studies" : null,
+});
+const median = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length / 2)] ?? 0;
+
 export function designSources(): DesignSource[] {
   const name = (path: string) => path.split("/").pop()!.replace(/\.(md|pdf)$/, "");
-  const place = (level: string, subject: string) => ({
-    pathway: senior(level) ? PATHWAY[subject] ?? null : null, track: senior(level) && subject === "Aviation" ? "Technical Studies" : null,
-  });
   const mirrored = juniorAndSenior.files.map((f): DesignSource => {
     const level = f.grade.replace("Grade ", "G");
     return {
@@ -98,6 +107,8 @@ export class DesignImportService {
     const imported = [], failed: { level: string; subject: string; reason: string }[] = [], files = new Map<string, Promise<Buffer>>(), texts = new Map<string, Promise<string>>();
     for (const s of waiting.slice(0, filter.limit ?? 5)) {
       try {
+        if ((await this.staged(courseId(s.level, s.subject))).some((x) => x.origin === "KICD_PREVIEW" && x.version === s.version))
+          throw Error("The preview tables of this edition are already staged, so this copy would repeat them. Import the listed designs before a pack.");
         if (!files.has(s.id)) files.set(s.id, this.load(s));
         const data = await files.get(s.id)!;
         if (!texts.has(s.id)) texts.set(s.id, this.text(data));
@@ -128,6 +139,94 @@ export class DesignImportService {
     return result;
   }
 
+  /**
+   * Imports tables read from KICD's previews: a folder with a checklist (CSV), manifest.json and the tables.
+   * Every design is compared with the staged copy of the same edition, so only what is missing is added.
+   * Repeating it skips what is done. Nothing is approved, and existing rows and reviews are never changed.
+   */
+  async importPack(dir: string, checklist: string) {
+    const entries = packEntries(await readFile(checklist, "utf8"), JSON.parse(await readFile(join(dir, "manifest.json"), "utf8")));
+    const done = await this.imported(), read = new Map<string, string>();
+    const parsed = [];
+    for (const e of entries) {
+      if (!e.file) { parsed.push({ e, design: null, repeats: 0 }); continue; }
+      if (!/^[\w-]+(?:\/[\w-]+)*\.md$/.test(e.file)) throw Error("The manifest names a file outside the pack.");
+      if (!read.has(e.file)) read.set(e.file, await readFile(join(dir, e.file), "utf8"));
+      const design = parseDesign(read.get(e.file)!, { pdfPages: e.pages, preview: true }), { kept, repeats } = withoutRepeats(design.subStrands);
+      // These copies have no cover page, so "draft" can only be a word in an outcome. The checklist says which are drafts.
+      parsed.push({ e, design: { ...design, draft: false, subStrands: kept }, repeats });
+    }
+    const results = [], failed: { level: string; subject: string; reason: string }[] = [];
+    for (const { e, design, repeats } of parsed) {
+      const subject = registrySubject(e.level, e.subject), course = courseId(e.level, subject), row = { level: e.level, subject: e.subject, course };
+      try {
+        if (!design) {
+          await this.note(`${course}-preview-blocked`, `${e.level} ${subject}`, `KICD's preview of ${e.listing} could not be opened: ${e.note}.`, "Obtain the design from KICD. Any staged text for it comes from another copy.");
+          results.push({ ...row, state: "BLOCKED" as const, staged: await this.db.curriculumImportCandidate.count({ where: { fingerprint: DESIGN_SNAPSHOT, course } }) });
+          continue;
+        }
+        const data = read.get(e.file!)!, before = await this.staged(course);
+        const year = /\b20[12]\d\b/.exec(e.title)?.[0] ?? before.find((x) => sameTitle(x.title, e.title))?.version ?? null;
+        const source: DesignSource = {
+          id: `kp-${sha(e.preview).slice(0, 20)}`, sha256: sha(data), level: e.level, subject, version: year, publication: e.draft ? "DRAFT" : "UNCONFIRMED",
+          origin: "KICD_PREVIEW", url: e.preview, official: e.official, usageNote: PREVIEW, title: e.title, pdfPages: e.pages, ...place(e.level, subject),
+        };
+        if (done.has(this.key(source))) { results.push({ ...row, state: "SKIPPED" as const }); continue; }
+        // Only the same edition is compared. Another year is another edition and is kept whole.
+        const same = before.filter((x) => year && x.version === year), r = reconcile(same.flatMap((x) => x.subStrands), design.subStrands);
+        const alike = parsed.filter((p) => p.design && p.e.subject === e.subject && p.e.level !== e.level);
+        const extra = this.packIssues(source, e, design, r, before.filter((x) => x.version !== year).map((x) => x.version), alike.map((p) => ({ level: p.e.level, design: p.design! })));
+        const stored = await this.store(source, data, { ...design, subStrands: r.add, missing: [], listed: [] }, extra);
+        results.push({ ...row, state: "IMPORTED" as const, read: design.subStrands.reduce((n, x) => n + x.outcomes.length, 0), added: stored.outcomes, subStrands: stored.subStrands, duplicates: r.duplicates + repeats, conflicts: r.conflicts.length, flagged: stored.incomplete });
+      } catch (error) {
+        failed.push({ level: e.level, subject: e.subject, reason: error instanceof Error ? error.message.slice(0, 300) : "Unknown error" });
+      }
+    }
+    const added = results.flatMap((x) => (x.state === "IMPORTED" ? [{ subStrands: x.subStrands, outcomes: x.added }] : []));
+    if (added.length) await this.record(added);
+    return { results, failed };
+  }
+
+  private async staged(course: string) {
+    const f = { fingerprint: DESIGN_SNAPSHOT };
+    const ranges = await this.db.curriculumImportSourceRange.findMany({ where: { ...f, course }, select: { edition: true } });
+    const editions = await this.db.curriculumImportEdition.findMany({ where: { ...f, id: { in: ranges.map((r) => r.edition) } } });
+    const subs = await this.db.curriculumImportSubStrand.findMany({ where: { ...f, course }, orderBy: { ordinal: "asc" } });
+    const outcomes = await this.db.curriculumImportCandidate.findMany({ where: { ...f, course }, orderBy: { ordinal: "asc" }, select: { sub_strand: true, action_hint: true } });
+    const of = new Map<string, string[]>();
+    for (const o of outcomes) if (o.sub_strand) (of.get(o.sub_strand) ?? of.set(o.sub_strand, []).get(o.sub_strand)!).push(o.action_hint);
+    return editions.map((e) => ({
+      title: e.drive_title ?? "", version: e.version, origin: e.source_state,
+      subStrands: subs.filter((s) => s.edition === e.id).map((s) => ({ strand: s.strand, name: s.name, number: s.number, problems: s.problems, outcomes: of.get(s.id) ?? [] })),
+    }));
+  }
+
+  private packIssues(s: DesignSource, e: PackEntry, d: ParsedDesign, r: ReturnType<typeof reconcile>, others: (string | null)[], alike: { level: string; design: ParsedDesign }[]) {
+    const at = `${courseId(s.level, s.subject)}-${editionId(s)}`, area = `${s.level} ${s.subject}`, count = d.subStrands.length;
+    const issue = (kind: string, concern: string, resolution: string) => ({ id: `${at}-${kind}`, source_area: area, concern: concern.slice(0, 2000), resolution });
+    const gaps = numberGaps(d.subStrands.map((x) => x.number)), titled = /grade?i?\s*(\d{1,2})\b(?!\s*-\s*\d\b)/i.exec(e.title)?.[1];
+    const usual = median(alike.filter((x) => stageOf(x.level) === stageOf(s.level)).map((x) => x.design.subStrands.length));
+    const mine = new Set(d.subStrands.flatMap((x) => x.outcomes.map(outcomeKey)));
+    const copies = alike.filter((x) => { const o = x.design.subStrands.flatMap((y) => y.outcomes); return o.length > 10 && o.filter((y) => mine.has(outcomeKey(y))).length > 0.6 * o.length; });
+    return [
+      ...(gaps.length ? [issue("gaps", `The numbering skips ${gaps.join(", ")}. The text may be missing, or numbered differently in the design.`, "Check these numbers in the KICD preview.")] : []),
+      ...(usual && count < 0.6 * usual ? [issue("short", `Only ${count} sub-strands were read; other grades of this subject have about ${usual}.`, "Compare with the KICD preview and add what is missing.")] : []),
+      ...(titled && e.level !== `G${titled}` && !e.pages ? [issue("grade", `Listed for ${e.level}, but the file is named "${e.title}".`, "Confirm the grade before approving the edition.")] : []),
+      ...copies.map((x) => issue(`same-${x.level}`, `Most outcomes are the same as in ${x.level} ${s.subject}.`, "Check that KICD published the right document for both grades.")),
+      ...(others.length ? [issue("edition", `Another edition of this subject is staged (${others.map((v) => v ?? "year unknown").join(", ")}).`, "Approve the current edition only.")] : []),
+      ...(r.cleaner.length ? [issue("cleaner", `A clearer copy was added for: ${r.cleaner.join("; ")}.`, "Approve the clearer copy and reject the earlier one.")] : []),
+      ...(r.notInPack.length ? [issue("absent", `Staged earlier but not found in KICD's preview: ${r.notInPack.join("; ")}.`, "Check whether the headings differ or the preview text is incomplete.")] : []),
+      ...r.conflicts.map((c, i) => issue(`conflict-${i + 1}`,
+        `${c.subStrand}: ${[...c.reworded.map((x) => `staged "${x.staged}", preview "${x.incoming}"`), ...c.stagedOnly.map((x) => `only in the staged copy "${x}"`)].join("; ")}.`,
+        "Compare with the KICD preview and correct the staged outcome if needed.")),
+    ];
+  }
+
+  private async note(id: string, source_area: string, concern: string, resolution: string) {
+    await this.db.curriculumImportSnapshot.createMany({ data: [{ fingerprint: DESIGN_SNAPSHOT }], skipDuplicates: true });
+    await this.db.curriculumImportIssue.createMany({ data: [{ fingerprint: DESIGN_SNAPSHOT, id, source_area, concern, resolution }], skipDuplicates: true });
+  }
+
   private async load(s: DesignSource): Promise<Buffer> {
     const prepared = s.origin === "TRANSCRIPTION" ? await readFile(join(process.cwd(), "dist/curriculum-data", `${s.id}.md`)).catch(() => null) : null;
     if (prepared && sha(prepared) === s.sha256) return prepared;
@@ -149,13 +248,13 @@ export class DesignImportService {
   }
 
   /** Only complete sub-strands are stored; an unreadable document is refused rather than half recorded. */
-  async store(s: DesignSource, markdown: string) {
-    const design = parseDesign(markdown, { grade: s.grade, pdfPages: s.pdfPages });
+  async store(s: DesignSource, markdown: string, compared?: ParsedDesign, notes: ReturnType<DesignImportService["issues"]> = []) {
+    const design = compared ?? parseDesign(markdown, { grade: s.grade, pdfPages: s.pdfPages });
     const readable = design.subStrands.filter((x) => x.outcomes.length);
-    if (!readable.length) throw Error("No sub-strand with learning outcomes could be read from this document.");
+    if (!readable.length && !compared) throw Error("No sub-strand with learning outcomes could be read from this document.");
     const f = { fingerprint: DESIGN_SNAPSHOT }, course = courseId(s.level, s.subject), edition = editionId(s);
-    const issues = this.issues(s, design);
-    const lines = markdown.split(/\r?\n/), { pages, count } = pageOfLine(lines);
+    const issues = [...this.issues(s, design), ...notes];
+    const lines = markdown.split(/\r?\n/), { pages, count } = pageOfLine(lines, s.origin === "KICD_PREVIEW");
     const numbered = [...new Set(readable.map((x) => x.firstPage))];
     const pageText = (n: number | null) => sha(n === null ? markdown : lines.filter((_, i) => pages[i] === n).join("\n"));
 
@@ -182,7 +281,7 @@ export class DesignImportService {
         data: numbered.map((n) => ({ ...f, edition, page_no: n ?? 1, kind: n === null ? "UNNUMBERED" : "TABLE", text_hash: pageText(n) })), skipDuplicates,
       });
       const known = readable.flatMap((x) => (x.firstPage ? [x.firstPage, x.lastPage ?? x.firstPage] : []));
-      await tx.curriculumImportSourceRange.create({ data: { ...f, course, edition, first_page: known.length ? Math.min(...known) : 1, last_page: known.length ? Math.max(...known) : null } });
+      await tx.curriculumImportSourceRange.create({ data: { ...f, course, edition, first_page: known.length ? Math.min(...known) : s.pdfPages?.[0] ?? 1, last_page: known.length ? Math.max(...known) : s.pdfPages?.[1] ?? null } });
       const subId = (i: number) => `${course}-${edition}-${i + 1}`;
       await tx.curriculumImportSubStrand.createMany({
         data: readable.map((x, i) => ({

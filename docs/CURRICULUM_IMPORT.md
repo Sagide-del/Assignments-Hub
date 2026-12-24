@@ -18,6 +18,16 @@ The importer inserts immutable, fingerprint-scoped source snapshots using one tr
 
 Before committing, the importer checks that each stored table holds exactly the source's row count for that fingerprint, and rolls back otherwise. Review decisions are never touched.
 
+## Tables read from KICD's previews
+
+Run this after the listed designs (`alignment/2-data-completeness.md`). Keep the pack outside the repository. From `backend`, after a build:
+
+```bash
+DATABASE_URL=... node scripts/curriculum-designs.cjs --pack=PACK_FOLDER --checklist=KICD-all-subjects.csv
+```
+
+Each design is compared with the staged copy of the same edition. Outcomes already there are skipped, missing ones are added, and different wording is listed under Gaps and issues. Existing rows and reviews never change. It can be stopped and repeated.
+
 ## Importing outside the local test database
 
 The importer never connects to any other database. For a separately authorised import, write the transaction to a file, inspect it, then run it with `psql` after a verified backup:
