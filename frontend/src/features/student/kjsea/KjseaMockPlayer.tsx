@@ -348,6 +348,7 @@ function PaperWorkspace({
         <p className="text-xs leading-6 text-slate-500">
           This paper: {result.questions.length} questions ·{" "}
           {new Set(result.questions.map((q) => q.topicId)).size} topics ·{" "}
+          {result.coverage?.difficulty && Object.keys(result.coverage.difficulty).length ? `${Object.entries(result.coverage.difficulty).map(([d, n]) => `${n} ${d.toLowerCase()}`).join(", ")} · ` : ""}
           {
             result.questions.filter(
               (q) =>
@@ -411,6 +412,19 @@ function PaperWorkspace({
             Retry submission
           </button>
         </div>
+      )}
+      {completed && !!result.outcomes?.length && (
+        <section aria-label="Learning outcomes" className="rounded-2xl border bg-white p-5">
+          <h2 className="text-lg font-semibold">Learning outcomes to revise</h2>
+          <ul className="mt-3 divide-y">
+            {result.outcomes.map((o) => (
+              <li key={o.strand + o.sub_strand} className="py-3 text-sm">
+                <span className="font-medium">{o.sub_strand}</span> · {o.marks}/{o.of} marks
+                {o.outcomes.map((t) => <span key={t} className="mt-1 block text-xs text-slate-500">{t}</span>)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {completed && (
         <section

@@ -30,7 +30,25 @@ export interface PublishedDetail extends PublishedDocument {
   body: string;
   curriculum: null | { level: string; subject: string; version: string; sub_strands: { strand: string; sub_strand: string }[]; outcomes: string[] };
 }
+export interface OutcomeProgress {
+  level: string; subject: string; strand: string; sub_strand: string; answers: number; percent: number; learners: number;
+  state: "TOO_FEW" | "NEEDS_WORK" | "DEVELOPING" | "SECURE";
+  outcomes: { text: string; answers: number; percent: number }[];
+}
+export interface ExplorerSubject { level: string; subject: string; ready?: boolean; use?: "COURSE" | "PRACTICE" }
+export interface TraineeChoices { learning_areas: string[]; practice_levels: string[]; practice_subjects: string[] }
 export const workspaceApi = {
+  recommendations: () =>
+    api.get<{ items: { id: string; title: string; subject: string; type: string; reason: string; place: string; href: string }[]; progress: { done: number; total: number } }>("/workspace/recommendations").then((r) => r.data),
+  outcomes: () => api.get<OutcomeProgress[]>("/workspace/outcomes").then((r) => r.data),
+  classOutcomes: () => api.get<OutcomeProgress[]>("/teacher/outcomes").then((r) => r.data),
+  curriculum: () => api.get<{ mine: ExplorerSubject[]; others: ExplorerSubject[] }>("/workspace/curriculum").then((r) => r.data),
+  curriculumSubject: (level: string, subject: string) =>
+    api.get<{ subject: string; version: string | null; source: string | null; sub_strands: { strand: string; sub_strand: string; outcomes: string[]; lessons: string | null; inquiry: string | null; experiences: string | null }[] }>("/workspace/curriculum/subject", { params: { level, subject } }).then((r) => r.data),
+  calendar: () => api.get<{ id: number; name: string; kind: "TERM" | "HOLIDAY"; starts_on: string; ends_on: string }[]>("/workspace/academic-calendar").then((r) => r.data),
+  choices: () =>
+    api.get<{ learning_areas: string[]; practice_levels: string[]; practice_subjects: { level: string; subject: string }[]; chosen: TraineeChoices }>("/trainee/choices").then((r) => r.data),
+  choose: (d: TraineeChoices) => api.put<TraineeChoices>("/trainee/choices", d).then((r) => r.data),
   types: () => api.get<ResourceType[]>("/workspace/resource-types").then((r) => r.data),
   documents: () => api.get<PersonalDocument[]>("/workspace/personal-resources").then((r) => r.data),
   document: (id: string) =>
@@ -40,8 +58,8 @@ export const workspaceApi = {
       ? api.patch(`/workspace/personal-resources/${d.id}`, { title: d.title, body: d.body })
       : api.post("/workspace/personal-resources", d),
   remove: (id: string) => api.delete(`/workspace/personal-resources/${id}`),
-  writing: () => api.get<{ types: ResourceType[] }>("/workspace/writing").then((r) => r.data),
-  write: (d: { type_code: string; grade: string; subject: string; topic: string; difficulty: string }) =>
+  writing: () => api.get<{ types: ResourceType[]; assignments?: boolean }>("/workspace/writing").then((r) => r.data),
+  write: (d: { type_code: string; grade: string; subject: string; topic: string; difficulty: string; method_area?: string }) =>
     api.post<PersonalDocument & { body: string }>("/workspace/personal-resources/generate", d).then((r) => r.data),
   library: (params?: { component?: string; audience?: "LEARNERS" }) => api.get<PublishedDocument[]>("/workspace/library", { params }).then((r) => r.data),
   published: (id: string) => api.get<PublishedDetail>(`/workspace/library/${id}`).then((r) => r.data),

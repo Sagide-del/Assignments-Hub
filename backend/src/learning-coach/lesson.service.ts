@@ -12,6 +12,7 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 
+import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { CurriculumGroundingService, Grounding } from "../curriculum-registry/grounding.service";
 import { StudentScopeService } from "../student/student-scope.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
@@ -217,7 +218,7 @@ export class LessonService {
             {}) as Prisma.InputJsonValue,
         },
       });
-      await this.curriculum?.record("lesson", [lesson.id], generated.grounding, actor.id);
+      await this.curriculum?.record("lesson", [lesson.id], generated.grounding, actor.id, undefined, { result: generated.result });
     }
     const progress = await this.prisma.studentLessonProgress.upsert({
       where: {
@@ -310,7 +311,7 @@ export class LessonService {
     topic: string,
     grade: number,
     actor: AuthenticatedUser,
-  ): Promise<LessonScript & { grounding?: Grounding | null }> {
+  ): Promise<LessonScript & { grounding?: Grounding | null; result?: AiGenerationResult }> {
     const grounding = await this.curriculum?.find({
       grade, subject, topic, resourceType: "LEARNER_NOTES", profile: actor.isIndependentTrial ? "LI" : "LS",
     });
@@ -318,11 +319,11 @@ export class LessonService {
     try {
       const result = await this.ai.generateAssignment(
         prompt,
-        { schoolId: actor.schoolId, userId: actor.id },
+        { schoolId: actor.schoolId, userId: actor.id, cost: { purpose: "COACH_LESSON", item: `lesson:${grade}:${subject}:${topic}`, destination: { component: "learner.coach" } } },
         { maxOutputTokens: 1400, timeoutMs: 25000, maxRetries: 0 },
       );
       const parsed = this.parse(result.content);
-      if (parsed) return { ...parsed, grounding };
+      if (parsed) return { ...parsed, grounding, result };
     } catch {
       // A lesson must remain available when the optional provider is offline.
     }

@@ -1,3 +1,4 @@
+import { Recommendations } from "../trainee/LearningOutcomes";
 import { useLabConfig } from "../../hooks/useLabConfig";
 import { useStudentContentScope, studentToolAvailable } from '../../hooks/useStudentContentScope';
 import { subjectAppearance } from "./subject-appearance";
@@ -410,6 +411,7 @@ export function StudentDashboard() {
               </div>
             </section>
           )}
+          <Recommendations />
           <section
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
             aria-label="Your assignments"

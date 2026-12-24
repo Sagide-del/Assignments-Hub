@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { validateRecall } from "../question-bank/content-tools";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
+import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { Role } from "../common/enums/role.enum";
 import { normalizeGrade } from "../common/utils/grade.util";
@@ -10,7 +11,7 @@ import { UpdateMnemonicCardDto } from "./dto/update-mnemonic-card.dto";
 
 @Injectable()
 export class MnemonicCardsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly curriculum?: CurriculumGroundingService) {}
 
   findAll(
     actor: AuthenticatedUser,
@@ -117,6 +118,7 @@ export class MnemonicCardsService {
         e instanceof Error ? e.message : "Invalid recall content.",
       );
     }
+    if (dto.isPublished) await this.curriculum?.assertNoneOutdated("recall_card", [id]);
     return this.prisma.mnemonicCard.update({
       where: { id },
       data: {

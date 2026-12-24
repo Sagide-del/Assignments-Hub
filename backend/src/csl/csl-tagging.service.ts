@@ -1,4 +1,5 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
+import { Optional, Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { PrismaService } from "../prisma/prisma.service";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
@@ -21,6 +22,7 @@ export class CslTaggingService {
   constructor(
     private readonly db: PrismaService,
     private readonly ai: AiProviderRouterService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
   @Cron("*/30 * * * * *") async tick() {
     if (this.busy) return;
@@ -72,6 +74,10 @@ export class CslTaggingService {
     if (!claim.count) return;
     const row = await this.db.cSL_Logbook.findUniqueOrThrow({ where: { id } });
     try {
+      const student = await this.db.user.findUnique({ where: { id: row.student_id }, select: { grade: true } });
+      const grounding = student?.grade
+        ? await this.curriculum?.find({ grade: student.grade, subject: "Community Service Learning", resourceType: "ASSESSMENT_RUBRICS", profile: "TS", detail: "OUTLINE" })
+        : null;
       const result = await this.ai.generateAssignment(
         "Analyze this student reflection and return KICD core competencies demonstrated. Only choose from " +
           JSON.stringify(COMPETENCIES) +
@@ -79,8 +85,9 @@ export class CslTaggingService {
           JSON.stringify({
             activity: row.activity_name,
             reflection: row.description,
-          }),
-        { schoolId: row.school_id, userId: row.student_id },
+          }) +
+          (grounding?.text ?? ""),
+        { schoolId: row.school_id, userId: row.student_id, cost: { purpose: "CSL_TAGGING", item: `csl:${id}`, destination: { component: "learner.csl" } } },
       );
       await this.db.cSL_Logbook.update({
         where: { id },
@@ -89,6 +96,7 @@ export class CslTaggingService {
           ai_status: "COMPLETE",
         },
       });
+      await this.curriculum?.record("csl_log", [id], grounding, row.student_id, undefined, { result }).catch(() => undefined);
     } catch {
       await this.db.cSL_Logbook.update({
         where: { id },

@@ -1,4 +1,5 @@
-import {
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
+import { Optional,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -49,6 +50,7 @@ export class ReportBookService {
   constructor(
     private readonly db: PrismaService,
     private readonly ai: AiProviderRouterService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
   admin(a: AuthenticatedUser) {
     if (![Role.SCHOOL_ADMIN, Role.PLATFORM_ADMIN].includes(a.role as any))
@@ -1084,6 +1086,9 @@ export class ReportBookService {
     });
     if (rows.length !== new Set(dto.record_ids).size)
       throw new BadRequestException("Choose marks from this assessment only.");
+    const grounding = await this.curriculum?.find({
+      grade: assessment.period.stream.grade, subject: assessment.subject, resourceType: "TEACHING_NOTES", profile: "TS", detail: "OUTLINE",
+    });
     const result = await this.ai.generateAssignment(
       'Return ONLY JSON {"remarks":[{"id":"record ID","remark":"two short sentences"}]}. Suggest constructive teacher-review drafts for ' +
         assessment.period.stream.grade +
@@ -1095,8 +1100,9 @@ export class ReportBookService {
             id: r.id,
             percentage: round((r.score! / assessment.max_score) * 100),
           })),
-        ),
-      { schoolId: a.schoolId, userId: a.id },
+        ) +
+        (grounding ? `${grounding.text}\nThe marks do not show which outcome a learner missed. Use the outline only to word the learning action.` : ""),
+      { schoolId: a.schoolId, userId: a.id, cost: { purpose: "REPORT_COMMENTS", resources: rows.length } },
       { maxOutputTokens: 3000, timeoutMs: 30000, maxRetries: 0 },
     );
     const content = result.content as any;
@@ -1178,6 +1184,7 @@ export class ReportBookService {
           details: json({ records: rows.map((r) => r.id) }),
         },
       });
+      await this.curriculum?.record("report_remark", rows.map((r) => r.id), grounding, a.id, tx, { result });
       return { suggested: rows.length, requires_teacher_review: true };
     });
   }

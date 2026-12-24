@@ -466,7 +466,7 @@ describe("Master Content Library HTTP API", () => {
       'Grade 11 module for Subject "Aviation Technology", Topic "Aerodynamics"',
     );
     expect(prompt).toContain("exactly 30 distinct");
-    expect(actor).toEqual({ userId: 42, schoolId: 1 });
+    expect(actor).toEqual({ userId: 42, schoolId: 1, cost: { purpose: "STUDY_MODULE", destination: { component: "learner.study-hub" } } });
   });
   it("rejects malformed JSON and invalid generated schemas without storing or repairing them through another AI call", async () => {
     const invalid = [

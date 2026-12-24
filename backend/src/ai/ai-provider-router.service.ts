@@ -1,10 +1,12 @@
 import {
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { AiUsageStatus } from "@prisma/client";
 
+import { AiCostContext, AiCostService } from "./ai-cost.service";
 import { AiUsageService } from "./ai-usage.service";
 import { OpenaiService } from "./openai.service";
 import {
@@ -27,6 +29,8 @@ import {
 export interface GenerateAssignmentContext {
   schoolId?: number | null;
   userId?: number | null;
+  /** What the request is for, and the budget it belongs to. */
+  cost?: AiCostContext;
 }
 
 /**
@@ -56,6 +60,7 @@ export class AiProviderRouterService {
   constructor(
     private readonly openaiService: OpenaiService,
     private readonly aiUsageService: AiUsageService,
+    @Optional() private readonly costs?: AiCostService,
   ) {}
 
   async generateAssignment(
@@ -71,11 +76,14 @@ export class AiProviderRouterService {
       await this.aiUsageService.assertWithinMonthlyLimit(context.schoolId);
     }
 
+    // Throws before anything is sent when a budget cannot cover the highest possible cost.
+    const held = (await this.costs?.reserve(prompt, limits && Math.max(1000, limits.maxOutputTokens), context ?? {}, context?.cost)) ?? null;
     try {
       const result = limits
         ? await this.openaiService.generateAssignment(prompt, limits)
         : await this.openaiService.generateAssignment(prompt);
 
+      await this.costs?.succeed(held, result, context?.cost?.resources);
       void this.aiUsageService.record({
         schoolId: context?.schoolId,
         userId: context?.userId,
@@ -103,6 +111,7 @@ export class AiProviderRouterService {
         `DeepSeek generation failed (${aiError.reason}): ${aiError.message}`,
       );
 
+      await this.costs?.fail(held, aiError.reason);
       void this.aiUsageService.record({
         schoolId: context?.schoolId,
         userId: context?.userId,

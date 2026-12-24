@@ -208,7 +208,7 @@ export interface BatchPlan {
   resources: number;
   already_saved: number;
   ai_requests: number;
-  estimate: { input_tokens: number; output_tokens: number; cost_usd: number; prices: { input: number; output: number } };
+  estimate: { input_tokens: number; output_tokens: number; cost_usd: number; budget_needed_usd?: number; prices: { input: number; output: number; confirmed?: boolean } };
   within_budget: boolean | null;
 }
 export interface ReviewBatch {
@@ -266,7 +266,13 @@ const send = <T>(method: "post" | "patch" | "delete", path: string, data?: unkno
   api.request<T>({ method, url: `/platform/${path}`, data }).then((r) => r.data);
 const get = <T>(path: string, params?: object) =>
   api.get<T>(`/platform/curriculum/${path}`, { params }).then((r) => r.data);
+export interface AiCosts {
+  prices: { input: number; output: number; confirmed: boolean };
+  rows: { purpose: string; component: string | null; model: string; requests: number; failed: number; retries: number; input_tokens: number; output_tokens: number; resources: number; estimated_usd: number; actual_usd: number; retry_usd: number; unsettled_usd: number }[];
+}
 export const registryApi = {
+  aiCosts: () => api.get<AiCosts>("/platform/ai-costs").then((r) => r.data),
+  curriculumStatus: () => api.get<{ level: string; subject: string; status: "CONFIRMED" | "PROVISIONAL" | "UNVERIFIED" | "WITHDRAWN"; outcomes: number }[]>("/platform/curriculum-testing/status").then((r) => r.data),
   coverage: () => get<Coverage[]>("coverage"),
   subjects: (f: RegistryFilters) => get<RegistrySubject[]>("subjects", f),
   courses: (f: RegistryFilters) => get<RegistryPage<RegistryCourse>>("courses", f),

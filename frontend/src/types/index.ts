@@ -65,6 +65,9 @@ export interface Assignment {
     cms_content?: unknown;
     priority_focus?: boolean;
   };
+  /** What the work is for, when the teacher said. */
+  purpose?: "HOMEWORK" | "TOPICAL" | "PRACTICAL" | "HOLIDAY" | "REVISION" | "REMEDIAL";
+  periodName?: string;
   bankPractice?: {
     subject: string;
     topic: string;
@@ -166,6 +169,8 @@ export interface GenerateAssignmentInput {
 // Converted before sending to assignments/from-json.
 
 export interface GeneratedAssignmentJsonQuestion {
+  /** Ties the question to its learning outcome when it is saved. */
+  curriculumReference?: string;
   questionText: string;
   questionType: AiQuestionType;
   points: number;

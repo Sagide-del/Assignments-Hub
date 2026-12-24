@@ -17,11 +17,13 @@ import { languageExam } from "./language-paper";
 import {
   BadRequestException,
   Injectable,
+  Optional,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { randomInt } from "crypto";
 import type { KjseaMockAttempt, Prisma } from "@prisma/client";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { gradeTopics, MOCK_BLUEPRINT, type MockQuestion } from "./mathematics";
@@ -31,7 +33,7 @@ import { CreateMockDto, SaveMockDto } from "./kjsea.dto";
 
 @Injectable()
 export class KjseaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly curriculum?: CurriculumGroundingService) {}
   async configuration() {
     try {
       await this.prisma.kjseaMockAttempt.findFirst({
@@ -382,6 +384,9 @@ export class KjseaService {
             : "VARIED",
       grades: [grade],
     };
+    const sourceIds = questions.flatMap((q) => q.sourceQuestionId ?? []);
+    const levels = sourceIds.length ? await this.prisma.questionBank.findMany({ where: { id: { in: sourceIds } }, select: { difficulty: true } }) : [];
+    const difficulty = Object.fromEntries(["EASY", "MEDIUM", "HARD"].map((d) => [d, levels.filter((l) => l.difficulty === d).length]).filter(([, n]) => n));
     const attempt = await this.prisma.kjseaMockAttempt.create({
       data: {
         schoolId: actor.schoolId,
@@ -395,7 +400,7 @@ export class KjseaService {
             : "kjsea-bank-v1",
         subject,
         source,
-        coverage: JSON.parse(JSON.stringify(coverage)),
+        coverage: JSON.parse(JSON.stringify(sourceIds.length ? { ...coverage, difficulty } : coverage)),
         questions: questions as unknown as Prisma.InputJsonValue,
         timeLimitMinutes:
           dto.timeLimitMinutes ??
@@ -435,7 +440,25 @@ export class KjseaService {
     }));
   }
   async get(id: string, actor: AuthenticatedUser) {
-    return this.present(await this.owned(id, actor));
+    const attempt = await this.owned(id, actor), shown = this.present(attempt);
+    const outcomes = attempt.status === "SUBMITTED" ? await this.outcomes(attempt) : [];
+    return outcomes.length ? { ...shown, outcomes } : shown;
+  }
+  /** Marks by sub-strand, for the questions that name the outcome they assess. */
+  private async outcomes(attempt: KjseaMockAttempt) {
+    const questions = (attempt.questions as unknown as MockQuestion[]).filter((q) => q.sourceQuestionId);
+    const traces = (await this.curriculum?.traces("question", questions.map((q) => String(q.sourceQuestionId)))) ?? new Map();
+    const groups = new Map<string, { strand: string; sub_strand: string; marks: number; of: number; outcomes: Set<string> }>();
+    for (const q of questions) {
+      const t = traces.get(String(q.sourceQuestionId));
+      if (!t || new Set(t.outcomes.map((o: { sub_strand: string }) => o.sub_strand)).size !== 1) continue;
+      const { strand, sub_strand, text } = t.outcomes[0], g = groups.get(strand + sub_strand) ?? { strand, sub_strand, marks: 0, of: 0, outcomes: new Set<string>() };
+      groups.set(strand + sub_strand, g);
+      g.marks += questionMarks(q, this.answers(attempt)[q.id]);
+      g.of += totalMarks([q]);
+      if (t.outcomes.length === 1 && text) g.outcomes.add(text);
+    }
+    return [...groups.values()].map((g) => ({ ...g, outcomes: [...g.outcomes] })).sort((a, b) => a.marks / a.of - b.marks / b.of);
   }
   async save(id: string, dto: SaveMockDto, actor: AuthenticatedUser) {
     const attempt = await this.owned(id, actor);

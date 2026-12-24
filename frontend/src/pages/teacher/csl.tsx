@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, CheckCircle2, HeartHandshake } from "lucide-react";
@@ -153,6 +154,7 @@ export default function TeacherCsl() {
           next group.
         </p>
       )}
+      <PublishedDocuments component="teacher.csl" title="Service learning resources" />
       <Link
         to="/teacher/csl-review"
         className="inline-block text-xs text-slate-500 underline"

@@ -1,3 +1,4 @@
+import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import {
   timetablePeriodError,
   timetableSaveError,
@@ -2222,6 +2223,7 @@ export default function TeacherProductivity() {
               )}
             </section>
           </UnsavedContext.Provider>
+          {["schemes", "plans", "notes", "aids"].includes(tab) && <PublishedDocuments component={tab === "schemes" || tab === "plans" ? "teacher.planner" : "teacher.resources"} title="Reviewed resources from Assignment Hub" />}
         </div>
       </div>
     </main>

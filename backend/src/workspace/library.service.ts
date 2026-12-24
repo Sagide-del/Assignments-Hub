@@ -14,6 +14,7 @@ import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherProductivityAccess } from "../teacher/productivity-access.service";
 import { TeacherSubscriptionService } from "../teacher/subscription.service";
 import { BrowseLibraryDto, GenerateOwnDto, ListLibraryDto, ProgressDto, PublishLibraryDto, ReviewLibraryDto, ScheduleLibraryDto, UpdateLibraryDto } from "./library.dto";
+import { PRACTICE_LEVELS } from "./explorer.service";
 import { clashes, periodWindow, planReleases } from "./publication-schedule";
 import { WorkspaceService } from "./workspace.service";
 
@@ -254,7 +255,7 @@ export class LibraryDocumentService {
       if (!open.length) continue;
       const places = [...new Map(open.map((p) => [`${p.component}|${p.lab}|${p.tool}`, { component: p.component, lab: p.lab, tool: p.tool }])).values()];
       visible.push({
-        ...row, places, progress: progress[0] ?? null,
+        ...row, places, since: open.reduce((d, p) => (p.publish_at > d ? p.publish_at : d), open[0].publish_at), progress: progress[0] ?? null,
         ...(actor.role === Role.TEACHER ? { mine: taught.some((c) => levelCode(c.stream.grade) === row.level && subjectKey(c.subject) === subjectKey(row.subject!)) } : {}),
       });
     }
@@ -302,8 +303,14 @@ export class LibraryDocumentService {
       if (!(await this.teachers.classes(actor.id)).some((c) => levelCode(c.stream.grade) === level && subjectKey(c.subject) === subjectKey(dto.subject)))
         throw new ForbiddenException("Choose a grade and subject you teach.");
     }
+    const course = levelCode(dto.grade) === "DTE";
+    if (profile === "DT" && !course && !(PRACTICE_LEVELS as readonly string[]).includes(levelCode(dto.grade)!)) throw new ForbiddenException("Choose a pre-primary or primary class, or your diploma course.");
+    if (dto.method_area && (profile !== "DT" || course)) throw new BadRequestException("Teaching methods are added when a trainee writes for a class.");
     const grounding = await this.curriculum.require({ grade: dto.grade, subject: dto.subject, topic: dto.topic, resourceType: dto.type_code, profile, detail: dto.type_code === "SCHEMES_OF_WORK" ? "OUTLINE" : "FULL" });
-    const doc = await this.writer.write(dto.type_code, grounding, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId });
+    // The class curriculum says what is taught; the diploma area says how the trainee is learning to teach it.
+    const method = dto.method_area ? await this.curriculum.require({ grade: "DTE", subject: dto.method_area, resourceType: dto.type_code, profile, detail: "OUTLINE" }) : null;
+    const text = method ? `${grounding.text}\nTeach the class outcomes above. Use the diploma course below only for teaching methods, and do not teach its content to the class.${method.text}` : grounding.text;
+    const doc = await this.writer.write(dto.type_code, { ...grounding, text }, { profile, difficulty: dto.difficulty ?? "MIXED" }, { userId: actor.id, schoolId: actor.schoolId });
     const row = await this.workspace.createPersonal({ type_code: dto.type_code, title: doc.title, body: doc.body }, actor);
     await this.curriculum.record("document", [row.id], grounding, actor.id, undefined, { result: doc.result });
     return row;
@@ -312,7 +319,7 @@ export class LibraryDocumentService {
   /** Whether this account can write a guided document now, and which types. */
   async writing(actor: AuthenticatedUser) {
     const enabled = this.curriculum.flag("CURRICULUM_CONTEXT_ENABLED") && this.curriculum.flag("CURRICULUM_GENERATION_ENABLED") && actor.role !== Role.STUDENT;
-    return { types: enabled ? (await this.workspace.resourceTypes(actor)).filter((t) => DOCUMENTS[t.code]).map(({ code, label }) => ({ code, label })) : [] };
+    return { types: enabled ? (await this.workspace.resourceTypes(actor)).filter((t) => DOCUMENTS[t.code]).map(({ code, label }) => ({ code, label })) : [], assignments: enabled && actor.role === Role.TEACHER };
   }
 
   private async subscribed(actor: AuthenticatedUser, profile: string) {

@@ -8,7 +8,10 @@ const rate = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
   return process.env[name]?.trim() && Number.isFinite(n) && n >= 0 ? n : fallback;
 };
-export const aiPrices = () => ({ input: rate("AI_PRICE_INPUT_USD_PER_MILLION", 1.32), output: rate("AI_PRICE_OUTPUT_USD_PER_MILLION", 3.96) });
+export const aiPrices = () => ({ input: rate("AI_PRICE_INPUT_USD_PER_MILLION", 1.32), output: rate("AI_PRICE_OUTPUT_USD_PER_MILLION", 3.96),
+  /** Set only after comparing both prices with the provider's own page. */
+  confirmed: process.env.AI_PRICES_CONFIRMED === "true",
+});
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 export const aiCost = (inputTokens: number, outputTokens: number) => {
   const p = aiPrices();

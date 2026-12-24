@@ -22,6 +22,8 @@ export class CheatsheetDiagramService {
     subject: string,
     grade: number,
     context?: GenerateAssignmentContext,
+    /** Approved outcomes, so the drawing shows what the notes must teach. */
+    curriculum = "",
   ): Promise<{ sheet: TheoryCheatsheet; tokens: number }> {
     const sheet = validateTheoryCheatsheet(value);
     // Reuse detailed teaching artwork where available; no repeated provider cost.
@@ -34,8 +36,9 @@ export class CheatsheetDiagramService {
         prompt +
           (attempt
             ? "\nThe previous drawing failed structural validation. Use fewer shapes and strictly follow the drawing contract."
-            : ""),
-        context,
+            : "") +
+          curriculum,
+        { ...context, cost: { purpose: "TEACHING_DIAGRAM", destination: { component: "learner.study-hub" } } },
       );
       tokens += cmsGenerationTokens(result.usage);
       try {

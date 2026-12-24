@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { key, subjectKey } from "../student/student-scope.policy";
 import { outcomeKey } from "./design-pack";
+import { DESIGN_SNAPSHOT } from "./design-import.service";
 import { EligibleQueryDto } from "./registry.dto";
 
 export const TEACHER_EDUCATION_LEVEL = "DTE";
@@ -68,6 +69,28 @@ export class CurriculumEligibilityService {
     if (!reviewIds.length) return new Map();
     const rows = await this.db.$queryRaw<{ id: string; version: number }[]>`SELECT cr.id, cr.version ${APPROVED} AND cr.id IN (${Prisma.join(reviewIds)})`;
     return new Map(rows.map((r) => [r.id, r.version]));
+  }
+
+  /** Every level and subject with at least one usable outcome. */
+  subjects() {
+    return this.db.$queryRaw<{ level: string; subject: string; outcomes: number }[]>`SELECT k.level, coalesce(kr.details->>'label', s.label) AS subject, count(*)::int AS outcomes ${APPROVED} GROUP BY 1, 2 ORDER BY 1, 2`;
+  }
+
+  /** Subject names the curriculum lists at these levels, whether or not their outcomes are approved. */
+  async courses(levels: string[]) {
+    if (!levels.length) return [];
+    return this.db.$queryRaw<{ level: string; subject: string }[]>`
+      SELECT DISTINCT k.level, s.label AS subject FROM curriculum_import_course k JOIN curriculum_import_subject s ON s.fingerprint = k.fingerprint AND s.id = k.subject
+      WHERE k.level IN (${Prisma.join(levels)}) AND k.fingerprint = ${DESIGN_SNAPSHOT} ORDER BY 1, 2`;
+  }
+
+  /** Approved wording of each outcome, by "fingerprint:id:version". An outcome that is no longer approved is absent. */
+  async texts(refs: { fingerprint: string; id: string; version: number }[]): Promise<Map<string, string>> {
+    if (!refs.length) return new Map();
+    const rows = await this.db.$queryRaw<{ key: string; text: string }[]>`
+      SELECT q.key, q.details->>'outcome' AS text FROM (SELECT c.fingerprint || ':' || c.id || ':' || cr.version AS key, ${effectiveDetails("cr")} AS details ${APPROVED} AND c.id IN (${Prisma.join([...new Set(refs.map((r) => r.id))])})) q`;
+    const wanted = new Set(refs.map((r) => `${r.fingerprint}:${r.id}:${r.version}`));
+    return new Map(rows.flatMap((r) => (wanted.has(r.key) && r.text ? [[r.key, r.text] as const] : [])));
   }
 
   async approved({ audience, level, subject }: EligibleQueryDto): Promise<ApprovedOutcome[]> {

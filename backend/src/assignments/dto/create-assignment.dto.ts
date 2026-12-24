@@ -3,9 +3,11 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -17,6 +19,8 @@ import { AssignmentKind, AssignmentType } from '@prisma/client';
 import { CreateQuestionDto } from './create-question.dto';
 import { RubricCriterionDto } from './rubric-criterion.dto';
 import { AttachmentRefDto } from './attachment-ref.dto';
+
+export const ASSIGNMENT_PURPOSES = ['HOMEWORK', 'TOPICAL', 'PRACTICAL', 'HOLIDAY', 'REVISION', 'REMEDIAL'] as const;
 
 export class CreateAssignmentDto {
   @IsString()
@@ -103,6 +107,22 @@ export class CreateAssignmentDto {
   @ValidateNested({ each: true })
   @Type(() => RubricCriterionDto)
   rubric?: RubricCriterionDto[];
+
+  /** What the work is for. Leave out for an ordinary assignment. */
+  @IsOptional()
+  @IsIn(ASSIGNMENT_PURPOSES)
+  purpose?: (typeof ASSIGNMENT_PURPOSES)[number];
+
+  /** With holiday work: the holiday in the academic calendar. Its last day becomes the due date unless one is given. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  periodId?: number;
+
+  /** The published activity these questions were taken from. They keep its learning outcomes. */
+  @IsOptional()
+  @IsUUID()
+  libraryResourceId?: string;
 
   // Not persisted on Assignment — a one-shot instruction to AssignmentsService
   // to SMS every parent (with a phone on file) in this grade once the

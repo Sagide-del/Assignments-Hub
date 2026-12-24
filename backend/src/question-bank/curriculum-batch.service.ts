@@ -2,13 +2,14 @@ import { BadRequestException, Body, Controller, Get, HttpCode, Injectable, Post,
 import { Prisma, QuestionType, WorkspaceProfile } from "@prisma/client";
 import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { createHash, randomUUID } from "crypto";
+import { AiCostContext } from "../ai/ai-cost.service";
 import { addSpend, aiCost, aiPrices, AiSpend, NO_SPEND, spendOf, tokensIn } from "../ai/ai-cost";
 import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
-import { DIFFICULTIES, Difficulty, DocumentWriterService, DOCUMENTS } from "../curriculum-registry/document-writer.service";
+import { DIFFICULTIES, Difficulty, DocumentWriterService, DOCUMENTS, MAX_OUTPUT_TOKENS } from "../curriculum-registry/document-writer.service";
 import { Destination, destination } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -87,12 +88,14 @@ export class CurriculumBatchService {
       await this.curriculum.require({ grade: dto.level, subject: dto.subject, outcomes: jobs[0].outcomes, resourceType: dto.resourceType, profile: dto.profile });
     if (jobs.length > MAX_JOBS) throw new BadRequestException(`This covers ${jobs.length} sub-strands. Choose a strand; one batch may cover at most ${MAX_JOBS}.`);
     const cost_usd = aiCost(input_tokens, output_tokens);
+    // Room for the last request to be as long as it is allowed to be, which it rarely is.
+    const reserve_usd = jobs.length ? aiCost(0, MAX_OUTPUT_TOKENS) : 0, budget_needed_usd = Math.ceil((cost_usd + reserve_usd) * 100) / 100;
     return {
       enabled: this.curriculum.flag("CURRICULUM_GENERATION_ENABLED"),
       destination: place, jobs, skipped: skipped.map(({ strand, subStrand, missing }) => ({ strand, subStrand, missing })),
       resources: jobs.reduce((n, j) => n + j.quantity, 0), already_saved, ai_requests,
-      estimate: { input_tokens, output_tokens, cost_usd, prices: aiPrices() },
-      within_budget: dto.budget_usd === undefined ? null : cost_usd <= dto.budget_usd,
+      estimate: { input_tokens, output_tokens, cost_usd, budget_needed_usd, prices: aiPrices() },
+      within_budget: dto.budget_usd === undefined ? null : budget_needed_usd <= dto.budget_usd,
     };
   }
 
@@ -112,7 +115,7 @@ export class CurriculumBatchService {
     this.assertEnabled();
     if (dto.budget_usd === undefined) throw new BadRequestException("Set a budget before starting generation.");
     const { jobs, skipped, already_saved, estimate, within_budget } = await this.preview(dto);
-    if (!within_budget) throw new BadRequestException(`This is estimated at $${estimate.cost_usd.toFixed(2)}, above the budget of $${dto.budget_usd.toFixed(2)}. Choose less, or raise the budget.`);
+    if (!within_budget) throw new BadRequestException(`This needs a budget of $${estimate.budget_needed_usd.toFixed(2)}, above the budget of $${dto.budget_usd.toFixed(2)}. Choose less, or raise the budget.`);
     const request = randomUUID(), budget_usd = dto.budget_usd;
     return this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('content-generation-queue'))`;
@@ -141,11 +144,11 @@ export class CurriculumBatchService {
   async process(job: { id: string; input: unknown }, actor: AuthenticatedUser) {
     this.assertEnabled();
     const input = job.input as Input;
-    const before = async () => {
-      const spent = (await this.db.contentLibraryJob.findMany({ where: { kind: CURRICULUM_RESOURCE, input: { path: ["request"], equals: input.request } }, select: { result: true } }))
-        .reduce((n, j) => n + ((j.result as Partial<AiSpend> | null)?.cost_usd ?? 0), 0);
-      if (spent >= input.budget_usd) throw new BadRequestException(`This request has used its budget of $${input.budget_usd.toFixed(2)}. What was written is saved.`);
-    };
+    // The AI router holds each request's highest possible cost against this budget before sending it.
+    const cost = (item: string, resources: number): AiCostContext => ({
+      purpose: "CURRICULUM_BATCH", destination: { ...input.destination, profile: input.profile, resource_type: input.resourceType },
+      item: `${job.id}:${item}`, budget: { key: input.request, limit_usd: input.budget_usd }, resources,
+    });
     // Kept after every answer, including one that turns out to be unusable, because it was paid for.
     let spend = { ...NO_SPEND, ...((await this.db.contentLibraryJob.findUnique({ where: { id: job.id }, select: { result: true } }))?.result as object | null) } as AiSpend;
     const paid = async (r: AiGenerationResult) => {
@@ -161,13 +164,12 @@ export class CurriculumBatchService {
     if (QUESTION_TYPES.includes(input.resourceType)) {
       const ids: number[] = [];
       for (let offset = 0; offset < input.quantity; offset += PER_REQUEST) {
-        await before();
         const rows = await this.bank.generate(undefined, {
           inputType: "KNOWLEDGE", subject: input.subject, grade: input.level.replace(/^G(?=\d)/, "Grade "), topic: input.subStrand,
           questionCount: Math.min(PER_REQUEST, input.quantity - offset), difficulty: input.difficulty, autoTagTopic: false,
           questionTypes: input.resourceType === "ASSIGNMENTS"
             ? [QuestionType.MULTIPLE_CHOICE, QuestionType.SHORT_ANSWER, QuestionType.NUMERIC, QuestionType.ESSAY] : [QuestionType.MULTIPLE_CHOICE],
-        }, actor, `${job.id}:${offset}`, undefined, grounding, paid, input.destination);
+        }, actor, `${job.id}:${offset}`, undefined, grounding, paid, { destination: input.destination, cost: cost(String(offset), Math.min(PER_REQUEST, input.quantity - offset)) });
         ids.push(...rows.map((r) => r.id));
       }
       return { ...spend, count: ids.length, questionIds: ids };
@@ -176,8 +178,7 @@ export class CurriculumBatchService {
     const ids = saved.map((r) => r.id);
     let duplicates = 0;
     for (let i = ids.length; i < input.quantity; i++) {
-      await before();
-      const doc = await this.writer.write(input.resourceType, grounding, { profile: input.profile, difficulty: input.difficulty, variant: i + 1 }, { userId: actor.id }, paid);
+      const doc = await this.writer.write(input.resourceType, grounding, { profile: input.profile, difficulty: input.difficulty, variant: i + 1 }, { userId: actor.id, cost: cost(String(i), 1) }, paid);
       if (await this.db.personalResource.findFirst({ where: { content_hash: doc.hash, review_status: { not: null } }, select: { id: true } })) { duplicates++; continue; }
       ids.push(await this.db.$transaction(async (tx) => {
         const row = await tx.personalResource.create({

@@ -237,6 +237,60 @@ export function DesignImport() {
   );
 }
 
+const dollars = (n: number) => `$${n.toFixed(n < 1 ? 4 : 2)}`;
+/** What AI requests cost in the last 90 days, by purpose and destination. */
+export function AiSpending() {
+  const costs = useQuery({ queryKey: ["ai-costs"], queryFn: registryApi.aiCosts });
+  if (costs.error) return <Problem error={costs.error} text="AI spending could not be loaded." />;
+  if (!costs.data) return <p role="status" className="text-sm">Loading…</p>;
+  const { prices, rows } = costs.data;
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        Last 90 days, at ${prices.input} in and ${prices.output} out per million tokens.{!prices.confirmed && " These prices are not confirmed with the provider, so treat the costs as estimates."}
+      </p>
+      {rows.length ? (
+        <div className="overflow-x-auto rounded-xl border bg-white">
+          <table className="w-full min-w-[48rem] text-left text-sm">
+            <thead><tr>{["Purpose", "Destination", "Model", "Requests", "Failed", "Retries", "Tokens in / out", "Resources", "Estimated", "Actual", "Retry cost", "No answer recorded"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={[r.purpose, r.component, r.model].join("|")} className="border-t">
+                  <td className="p-3">{r.purpose.toLowerCase().replace(/_/g, " ")}</td><td className="p-3">{r.component ?? "Not set"}</td><td className="p-3">{r.model}</td>
+                  <td className="p-3">{r.requests}</td><td className="p-3">{r.failed}</td><td className="p-3">{r.retries}</td>
+                  <td className="p-3">{r.input_tokens.toLocaleString()} / {r.output_tokens.toLocaleString()}</td><td className="p-3">{r.resources}</td>
+                  <td className="p-3">{dollars(r.estimated_usd)}</td><td className="p-3">{dollars(r.actual_usd)}</td><td className="p-3">{dollars(r.retry_usd)}</td><td className="p-3">{dollars(r.unsettled_usd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="text-sm">No AI request has been made.</p>}
+    </>
+  );
+}
+
+const STATUS_NAMES = { CONFIRMED: "Confirmed", PROVISIONAL: "Provisional or draft", UNVERIFIED: "Unverified", WITHDRAWN: "Withdrawn" } as const;
+/** How far each subject can be trusted. Only confirmed outcomes reach generation or customers. */
+export function CurriculumStatus() {
+  const rows = useQuery({ queryKey: ["curriculum-status"], queryFn: registryApi.curriculumStatus });
+  if (rows.error) return <Problem error={rows.error} text="The curriculum status could not be loaded." />;
+  if (!rows.data) return <p role="status" className="text-sm">Loading…</p>;
+  const subjects = [...new Set(rows.data.map((r) => `${r.level}|${r.subject}`))], keys = Object.keys(STATUS_NAMES) as (keyof typeof STATUS_NAMES)[];
+  const count = (key: string, status: string) => rows.data.find((r) => `${r.level}|${r.subject}` === key && r.status === status)?.outcomes ?? 0;
+  return (
+    <>
+      <p className="text-sm text-slate-600">Outcomes by status. Only confirmed outcomes are used for generation and publishing.</p>
+      <div className="overflow-x-auto rounded-xl border bg-white">
+        <table className="w-full min-w-[36rem] text-left text-sm">
+          <thead><tr><th className="p-3 font-medium">Subject</th>{keys.map((k) => <th key={k} className="p-3 font-medium">{STATUS_NAMES[k]}</th>)}</tr></thead>
+          <tbody>{subjects.map((s) => <tr key={s} className="border-t"><td className="p-3">{s.replace("|", " ")}</td>{keys.map((k) => <td key={k} className="p-3">{count(s, k).toLocaleString()}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 export function BatchGeneration() {
   const client = useQueryClient();
   const [form, setForm] = useState<BatchRequest>({
@@ -330,6 +384,8 @@ export function BatchGeneration() {
             <p>
               About {(p.estimate.input_tokens + p.estimate.output_tokens).toLocaleString()} tokens, ${p.estimate.cost_usd.toFixed(2)}, at $
               {p.estimate.prices.input} in and ${p.estimate.prices.output} out per million tokens.
+              {p.estimate.prices.confirmed === false && " These prices are not confirmed with the provider."}
+              {p.estimate.budget_needed_usd !== undefined && ` The budget must be at least $${p.estimate.budget_needed_usd.toFixed(2)}, because the highest possible cost of each request is held before it is sent.`}
             </p>
             {p.within_budget === false && <p className="text-red-700">This is above the budget.</p>}
             {p.skipped.map((s) => (

@@ -1147,6 +1147,7 @@ model Assignment {
   deliveryConfig             AssignmentDeliveryConfig?
   studentVariants            StudentAssignmentVariant[]
   outcomeLinks               CurriculumFeatureLink[]
+  setting                    AssignmentSetting?
 
   @@index([schoolId])
   @@index([createdById])
@@ -4157,14 +4158,17 @@ model CurriculumResourceTypeProfile {
 }
 
 model TeacherTraineeProfile {
-  user_id         Int       @id
-  phone           String
-  institution     String?
-  year_of_study   Int?
-  transitioned_at DateTime?
-  created_at      DateTime  @default(now())
-  updated_at      DateTime  @updatedAt
-  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user_id           Int       @id
+  phone             String
+  institution       String?
+  year_of_study     Int?
+  transitioned_at   DateTime?
+  learning_areas    String[]  @default([])
+  practice_levels   String[]  @default([])
+  practice_subjects String[]  @default([])
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("teacher_trainee_profile")
 }
@@ -4192,6 +4196,7 @@ model PersonalResource {
   type              CurriculumResourceType        @relation(fields: [type_code], references: [code])
   publications      PersonalResourcePublication[]
   progress          PersonalResourceProgress[]
+  assignments       AssignmentSetting[]
 
   @@index([owner_id, updated_at])
   @@index([review_status, level, subject])
@@ -4238,6 +4243,7 @@ model AcademicPeriod {
   created_by   Int
   created_at   DateTime                      @default(now())
   publications PersonalResourcePublication[]
+  assignments  AssignmentSetting[]
 
   @@index([starts_on])
   @@map("academic_period")
@@ -4316,4 +4322,47 @@ model SeniorMathematicsEvent {
 
   @@index([student_id, id])
   @@map("senior_mathematics_event")
+}
+
+/// What an assignment is for, and the published activity it came from.
+model AssignmentSetting {
+  assignment_id Int               @id
+  purpose       String
+  period_id     Int?
+  resource_id   String?
+  assignment    Assignment        @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  period        AcademicPeriod?   @relation(fields: [period_id], references: [id], onDelete: SetNull)
+  resource      PersonalResource? @relation(fields: [resource_id], references: [id], onDelete: SetNull)
+
+  @@map("assignment_setting")
+}
+
+/// One AI request: what it was for and what it cost. Budgets are kept from these rows.
+model AiGenerationCost {
+  id            Int       @id @default(autoincrement())
+  purpose       String
+  budget_key    String?
+  item_key      String?
+  attempt       Int       @default(1)
+  destination   Json?
+  school_id     Int?
+  user_id       Int?
+  provider      String
+  model         String?
+  status        String
+  input_tokens  Int?
+  output_tokens Int?
+  estimated_usd Float
+  /// NULL while the real cost is not known. The estimate then stays held.
+  actual_usd    Float?
+  prices        Json
+  resources     Int       @default(0)
+  error         String?
+  created_at    DateTime  @default(now())
+  settled_at    DateTime?
+
+  @@index([budget_key])
+  @@index([item_key])
+  @@index([created_at])
+  @@map("ai_generation_cost")
 }

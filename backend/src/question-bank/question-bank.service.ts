@@ -29,6 +29,8 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { Role } from "../common/enums/role.enum";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
 import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
+import { AiCostContext } from "../ai/ai-cost.service";
+import { MAX_OUTPUT_TOKENS } from "../curriculum-registry/document-writer.service";
 import { Destination } from "../curriculum-registry/destinations";
 import { CurriculumGroundingService, Grounding, OUTDATED, outcomeAt, outcomeRequest } from "../curriculum-registry/grounding.service";
 import { AI_GENERATABLE_QUESTION_TYPES } from "../ai-content/interfaces/ai-content.types";
@@ -105,7 +107,7 @@ export class QuestionBankService {
     /** Approved registry context of a batch request. It replaces a source document. */
     fromCurriculum?: Grounding,
     onResult?: (r: AiGenerationResult) => Promise<void>,
-    intended?: Destination,
+    run?: { destination: Destination; cost: AiCostContext },
   ) {
     this.assertPlatformAdmin(actor);
     if (generationId) {
@@ -269,9 +271,11 @@ export class QuestionBankService {
         JSON.stringify(
           previous.slice(0, 150).map((q) => q.questionText.slice(0, 200)),
         );
-    const result = await this.providerRouter.generateAssignment(prompt, {
-      userId: actor.id,
-    });
+    const context = { userId: actor.id, cost: run?.cost ?? { purpose: "QUESTION_BANK" } };
+    // A budgeted request is never repeated silently: each attempt is counted.
+    const result = await (run
+      ? this.providerRouter.generateAssignment(prompt, context, { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: 60_000, maxRetries: 0 })
+      : this.providerRouter.generateAssignment(prompt, context));
     await onResult?.(result);
     let questions = this.normalizeQuestions(
       result.content,
@@ -348,7 +352,7 @@ export class QuestionBankService {
       orderBy: { id: "asc" },
     });
     await this.curriculum?.record("question", saved.map((q) => q.id), registry, actor.id, undefined, {
-      result, destination: intended,
+      result, destination: run?.destination,
       outcome: (i) => registry && questions[i]?.questionText === saved[i].questionText ? outcomeAt(registry, questions[i].outcome) : undefined,
     });
     return saved;

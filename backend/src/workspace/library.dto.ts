@@ -73,4 +73,6 @@ export class GenerateOwnDto {
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(120) subject!: string;
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(200) topic!: string;
   @IsOptional() @IsIn(DIFFICULTIES) difficulty?: Difficulty;
+  /** A trainee writing for a class: the diploma learning area whose methods they are practising. */
+  @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(300) method_area?: string;
 }

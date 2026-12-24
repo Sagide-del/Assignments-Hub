@@ -191,6 +191,7 @@ export class AiTopicAssignmentService {
       const result = await this.providerRouter.generateAssignment(prompt, {
         schoolId: job.schoolId,
         userId: job.requestedById,
+        cost: { purpose: "TOPIC_ASSIGNMENT", item: `topic:${job.id}`, resources: parameters.questionCount },
       });
       const questions = this.normalizeQuestions(
         result.content,

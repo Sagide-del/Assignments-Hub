@@ -152,14 +152,15 @@ export function PersonalDocuments() {
 function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void }) {
   const me = useAuthStore((s) => s.user);
   const trainee = me?.role === "TEACHER_TRAINEE";
-  const [form, setForm] = useState({ type_code: "", grade: trainee ? "DTE" : "Grade 10", subject: "", topic: "", difficulty: "MIXED" });
+  const [form, setForm] = useState({ type_code: "", grade: trainee ? "DTE" : "Grade 10", subject: "", topic: "", difficulty: "MIXED", method_area: "" });
+  const choices = useQuery({ queryKey: ["trainee-choices", me?.id], queryFn: workspaceApi.choices, enabled: trainee });
   const options = useQuery({ queryKey: ["workspace-writing", me?.id], queryFn: workspaceApi.writing });
   const write = useMutation({
-    mutationFn: () => workspaceApi.write(form),
+    mutationFn: () => workspaceApi.write({ ...form, method_area: (trainee && form.grade !== "DTE" && form.method_area) || undefined }),
     onSuccess: ({ id, type_code, title, body }) => onWritten({ id, type_code, title, body }),
   });
   if (!options.data?.types?.length) return null;
-  const grades = Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`);
+  const grades = trainee ? ["PP1", "PP2", ...Array.from({ length: 6 }, (_, i) => `Grade ${i + 1}`)] : Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`);
   return (
     <form
       aria-label="Write from the curriculum"
@@ -192,6 +193,15 @@ function GuidedWriting({ onWritten }: { onWritten: (draft: Draft) => void }) {
         Sub-strand or topic
         <input className={input} required maxLength={200} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} />
       </label>
+      {trainee && form.grade !== "DTE" && !!choices.data?.chosen.learning_areas.length && (
+        <label className="block text-sm sm:col-span-2">
+          Teaching methods from (optional)
+          <select className={input} value={form.method_area} onChange={(e) => setForm({ ...form, method_area: e.target.value })}>
+            <option value="">None</option>
+            {choices.data.chosen.learning_areas.map((a) => <option key={a}>{a}</option>)}
+          </select>
+        </label>
+      )}
       <button className={button} disabled={write.isPending}>{write.isPending ? "Writing…" : "Write a draft"}</button>
       {write.error && (
         <p role="alert" className="text-sm text-red-700 sm:col-span-2">{apiErrorMessage(write.error, "The draft could not be written.")}</p>

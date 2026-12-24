@@ -1,4 +1,6 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { CreateAssignmentDto } from './create-assignment.dto';
 
-export class UpdateAssignmentDto extends PartialType(CreateAssignmentDto) {}
+export class UpdateAssignmentDto extends PartialType(
+  OmitType(CreateAssignmentDto, ['purpose', 'periodId', 'libraryResourceId'] as const),
+) {}

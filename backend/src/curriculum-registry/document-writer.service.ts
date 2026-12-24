@@ -5,6 +5,7 @@ import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { Grounding } from "./grounding.service";
 
 /** What each written document must contain. Its headings are checked before anything is saved. */
+export const MAX_OUTPUT_TOKENS = 8000;
 export const DOCUMENTS: Record<string, { purpose: string; headings: string[] }> = {
   LEARNER_NOTES: { purpose: "study notes a learner can read alone", headings: ["What you will learn", "Notes", "Worked examples", "Check yourself"] },
   REVISION_LOOPS: { purpose: "a revision exercise with answers and explanations", headings: ["Recall", "Practise", "Answers and explanations"] },
@@ -58,7 +59,8 @@ export class DocumentWriterService {
     const result = await this.ai.generateAssignment(
       `Write ${spec.purpose} for Kenyan ${level} ${subject}. Audience: ${AUDIENCE[options.profile]}. Difficulty: ${options.difficulty}.${options.variant && options.variant > 1 ? ` This is version ${options.variant}: use different examples and tasks from earlier versions.` : ""}
 Return only JSON {"title":"...","body":"..."}. The body is Markdown with exactly these second-level headings in this order: ${spec.headings.join("; ")}. Use clear, age-appropriate language, Kenyan examples where natural, and no external links or personal data. Omit any claim you are unsure of.${grounding.text}`,
-      context, { maxOutputTokens: 8000, timeoutMs: 90_000, maxRetries: 1 },
+      // A budgeted request is never repeated silently: each attempt is counted.
+      context, { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: 90_000, maxRetries: context.cost?.budget ? 0 : 1 },
     );
     await onResult?.(result);
     const { title, body } = checkDocument(result.content, type);

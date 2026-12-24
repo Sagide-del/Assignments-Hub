@@ -10,7 +10,8 @@ import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { Destination } from "./destinations";
 import { bySubStrand, curriculumBlock, selectOutcomes } from "./grounding.policy";
 
-export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document" | "form_question" | "assignment_question";
+export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document" | "form_question" | "assignment_question"
+  | "recall_card" | "skill_course" | "csl_log" | "report_remark";
 export interface GroundingRequest {
   /** A number, "Grade 10", "G10", "PP1" or "DTE". */
   grade: string | number;
@@ -76,6 +77,21 @@ export class CurriculumGroundingService {
     };
   }
 
+  approvedSubjects() { return this.alignment.subjects(); }
+  courses(levels: string[]) { return this.alignment.courses(levels); }
+
+  /** Confirmed outcomes of one subject, in order, for a teacher or trainee to read. Nothing confirmed gives an empty list. */
+  async browse(level: string, subject: string) {
+    try {
+      const c = await this.alignment.context({ audience: level === TEACHER_EDUCATION_LEVEL ? "TEACHER_EDUCATION" : "SCHOOL", level, subject });
+      const [source] = c.outcomes.map((o) => o.source);
+      return { level, subject: c.subject, version: c.version, source: source.title, sub_strands: bySubStrand(c.outcomes).map((g) => ({ strand: g.strand, sub_strand: g.subStrand, outcomes: g.outcomes, lessons: g.guidance.lessonAllocation ?? null, inquiry: g.guidance.inquiryQuestions ?? null, experiences: g.guidance.learningExperiences ?? null })) };
+    } catch (e) {
+      if (e instanceof CurriculumCoverageError) return { level, subject, version: null, source: null, sub_strands: [] };
+      throw e;
+    }
+  }
+
   /** The approved sub-strands a batch request covers, each with what still prevents generation. */
   async plan(q: GroundingRequest) {
     const { base, picked, context } = await this.select(q), instead = unsuitable(q.resourceType, base.level);
@@ -139,12 +155,20 @@ export class CurriculumGroundingService {
     return new Map(rows.flatMap((r) => { const d = (r.provenance as unknown as CurriculumProvenance).destination; return d ? [[r.resource_id, d] as const] : []; }));
   }
 
+  /** The outcomes behind each resource that has a trace, with their approved text while they stay approved. */
+  async traces(kind: GeneratedKind, ids: string[]) {
+    const rows = ids.length ? await this.db.curriculumResourceProvenance.findMany({ where: { kind, resource_id: { in: ids } }, select: { resource_id: true, provenance: true } }) : [];
+    const traces = rows.map((r) => [r.resource_id, r.provenance as unknown as CurriculumProvenance] as const);
+    const wanted = traces.flatMap(([, p]) => p.outcomes);
+    const text = await this.alignment.outcomeTexts(wanted);
+    return new Map(traces.map(([id, p]) => [id, { level: p.level, subject: p.subject, outcomes: p.outcomes.map((o) => ({ id: o.id, strand: o.strand, sub_strand: o.sub_strand, text: text.get(`${o.fingerprint}:${o.id}:${o.version}`) ?? null })) }]));
+  }
+
   /** The curriculum behind a resource, in words a reader can use. Outcome texts come from the approved records only. */
   async describe(kind: GeneratedKind, id: string | number) {
     const p = await this.provenanceOf(kind, id);
     if (!p) return null;
-    const all = await this.alignment.context({ audience: p.audience, level: p.level, subject: p.subject, version: p.curriculum_version }).then((c) => c.outcomes, () => []);
-    const text = new Map(all.map((o) => [`${o.fingerprint}:${o.id}:${o.version}`, o.outcome]));
+    const text = await this.alignment.outcomeTexts(p.outcomes);
     return {
       level: p.level, subject: p.subject, version: p.curriculum_version,
       sub_strands: [...new Map(p.outcomes.map((o) => [`${o.strand}|${o.sub_strand}`, { strand: o.strand, sub_strand: o.sub_strand }])).values()],
@@ -183,10 +207,12 @@ export class CurriculumGroundingService {
   }
 
   /** Copies the curriculum record of draft or bank questions to the assignment questions made from them. Unknown references are ignored. */
-  async carry(from: { kind: "form_question" | "question"; id: string; to: number }[], actorId: number, tx: Prisma.TransactionClient = this.db) {
+  async carry(from: { kind: "form_question" | "question" | "document" | "assignment_question"; id: string; to: number }[], actorId: number, tx: Prisma.TransactionClient = this.db) {
     if (!from.length) return;
     const rows = await tx.curriculumResourceProvenance.findMany({ where: { OR: [
       { kind: "question", resource_id: { in: from.filter((f) => f.kind === "question").map((f) => f.id) } },
+      { kind: "assignment_question", resource_id: { in: from.filter((f) => f.kind === "assignment_question").map((f) => f.id) } },
+      { kind: "document", resource_id: { in: from.filter((f) => f.kind === "document").map((f) => f.id) } },
       { kind: "form_question", created_by: actorId, resource_id: { in: from.filter((f) => f.kind === "form_question").map((f) => f.id) } },
     ] } });
     const found = new Map(rows.map((r) => [`${r.kind}:${r.resource_id}`, r]));

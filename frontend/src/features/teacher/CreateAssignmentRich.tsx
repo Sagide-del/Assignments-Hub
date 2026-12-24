@@ -1,13 +1,15 @@
 import { teacherApi } from "../../api/teacher.api";
 import { useAuthStore } from "../../store/auth.store";
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { aiApi } from '../../api/ai.api';
+import { workspaceApi, type PublishedDetail } from '../../api/workspace.api';
 import { assignmentsApi, type CreateQuestionInput } from '../../api/assignments.api';
 import { apiErrorMessage } from '../../api/axios';
 import { EmptyState, PageHeader } from '../../components/ui/Saas';
 import { RichContent, sanitizeRichHtml } from '../../components/ui/RichContent';
-import type { Assignment, Question, QuestionType } from '../../types';
+import type { AiQuestionType, Assignment, GeneratedAssignmentJson, Question, QuestionType } from '../../types';
 import { AssignmentLearningBriefBuilder } from './AssignmentLearningBriefBuilder';
 import { DiagramLabeler } from './rich-editor/DiagramLabeler';
 import { RichTextEditor } from './rich-editor/RichTextEditor';
@@ -45,6 +47,7 @@ interface DraftQuestion {
   numericSignificantFigures: string;
   shortAnswerKeywords: string;
   shortAnswerPassThreshold: string;
+  curriculumReference?: string;
 }
 
 interface CsvImportResult {
@@ -282,6 +285,31 @@ function importQuestionsFromCsv(text: string): CsvImportResult {
   return { questions, warnings };
 }
 
+/** A published activity becomes one question: its instructions, then the learner's evidence. */
+function activityQuestion(doc: PublishedDetail): DraftQuestion {
+  let hidden = false;
+  const bodyHtml = doc.body.split('\n').map((line) => {
+    const heading = /^#{1,4}\s+(.*)$/.exec(line)?.[1];
+    // An answer key is for the teacher only.
+    if (heading) hidden = /answer|marking/i.test(heading);
+    return hidden || !line.trim() ? '' : heading ? `<h3>${escapeHtml(heading)}</h3>` : `<p>${escapeHtml(line)}</p>`;
+  }).join('');
+  return { ...newQuestion('ESSAY'), points: 10, bodyHtml: `${bodyHtml}<p><strong>Write what you did, what you recorded and what you found.</strong></p>` };
+}
+
+function draftsFromAi(json: GeneratedAssignmentJson): DraftQuestion[] {
+  return json.sections.flatMap((s) => s.questions).map((q) => ({
+    ...newQuestion(q.questionType),
+    bodyHtml: `<p>${escapeHtml(q.questionText)}</p>`,
+    points: Math.max(1, Math.round(q.points || 1)),
+    options: q.questionType === 'MULTIPLE_CHOICE' ? (q.options?.length ? q.options.map(String) : ['', '']) : [],
+    correctAnswer: q.correctAnswer ?? '',
+    curriculumReference: q.curriculumReference,
+  }));
+}
+
+const PURPOSES = [['HOMEWORK', 'Homework'], ['TOPICAL', 'Topic work'], ['PRACTICAL', 'Practical'], ['HOLIDAY', 'Holiday work'], ['REVISION', 'Revision'], ['REMEDIAL', 'Extra support']] as const;
+
 export function EditAssignmentRich({
   target = 'school',
   returnTo = '/teacher',
@@ -359,6 +387,24 @@ export function CreateAssignmentRich({
   const [questionMode, setQuestionMode] = useState<'manual' | 'csv'>('manual');
   const [status, setStatus] = useState<string | null>(null);
   const isEditing = Boolean(initialAssignment);
+  const [purpose, setPurpose] = useState('');
+  const [periodId, setPeriodId] = useState('');
+  const [params] = useSearchParams();
+  const from = !isEditing && target === 'school' ? params.get('from') : null;
+  const activity = useQuery({ queryKey: ['workspace-document', teacherUser?.id, from], queryFn: () => workspaceApi.published(from!), enabled: Boolean(from), retry: false, staleTime: Infinity });
+  const writing = useQuery({ queryKey: ['workspace-writing', teacherUser?.id], queryFn: workspaceApi.writing, enabled: teacher && !isEditing, retry: false });
+  const periods = useQuery({ queryKey: ['academic-calendar'], queryFn: workspaceApi.calendar, enabled: purpose === 'HOLIDAY', retry: false });
+  useEffect(() => {
+    const doc = activity.data;
+    if (!doc) return;
+    const question = activityQuestion(doc);
+    setTitle(doc.title);
+    setSubject(doc.subject);
+    setGrade(doc.level.replace(/^G/, ''));
+    setPurpose(doc.type_code === 'WORKSHEETS' ? 'HOMEWORK' : 'PRACTICAL');
+    setQuestions([question]);
+    setSelectedQuestionId(question.tempId);
+  }, [activity.data]);
   const hasStudentWork = Boolean(initialAssignment?._count?.submissions);
   const hasStructuredQuestions = Boolean(
     initialAssignment?.questions?.some(
@@ -544,6 +590,7 @@ export function CreateAssignmentRich({
           points: question.points,
           order: index,
           hint: question.hint.trim() || undefined,
+          ...(question.curriculumReference ? { curriculumReference: question.curriculumReference } : {}),
         };
       });
 
@@ -583,7 +630,12 @@ export function CreateAssignmentRich({
       const createAssignment = target === 'independent'
         ? assignmentsApi.createIndependent
         : assignmentsApi.create;
-      return createAssignment(payload);
+      return createAssignment({
+        ...payload,
+        ...(purpose ? { purpose } : {}),
+        ...(purpose === 'HOLIDAY' && periodId ? { periodId: Number(periodId) } : {}),
+        ...(activity.data ? { libraryResourceId: activity.data.id } : {}),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
@@ -639,6 +691,36 @@ export function CreateAssignmentRich({
         }}
       />
 
+      {from && activity.error ? <p role="alert" className="text-sm text-red-700">{apiErrorMessage(activity.error, 'This activity could not be opened.')}</p> : null}
+      {step === 0 && !isEditing && target === 'school' ? (
+        <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            Purpose (optional)
+            <select className="mt-2 w-full rounded-lg border border-slate-300 p-2.5 text-sm" value={purpose} onChange={(e) => { setPurpose(e.target.value); setPeriodId(''); }}>
+              <option value="">Not set</option>
+              {PURPOSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {purpose === 'HOLIDAY' ? (
+            <label className="block text-sm font-medium">
+              Holiday (optional)
+              <select className="mt-2 w-full rounded-lg border border-slate-300 p-2.5 text-sm" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
+                <option value="">Not set</option>
+                {periods.data?.filter((p) => p.kind === 'HOLIDAY').map((p) => <option key={p.id} value={p.id}>{p.name}, to {p.ends_on}</option>)}
+              </select>
+              <span className="mt-1 block text-xs font-normal text-slate-500">Without a due date, the work is due on the last day of the holiday.</span>
+            </label>
+          ) : null}
+        </section>
+      ) : null}
+      {step === 1 && writing.data?.assignments ? (
+        <DraftWithAi grade={grade} subject={subject} onDraft={(drafts) => {
+          const kept = questions.filter(questionHasContent);
+          setQuestions([...kept, ...drafts]);
+          setSelectedQuestionId(drafts[0].tempId);
+          setQuestionMode('manual');
+        }} />
+      ) : null}
       {step === 0 ? (
         <SetupStep
           title={title}
@@ -822,6 +904,30 @@ function StepIndicator({
         );
       })}
     </nav>
+  );
+}
+
+/** Shown only when the platform has switched curriculum-guided writing on. The teacher checks every question before it is saved. */
+function DraftWithAi({ grade, subject, onDraft }: { grade: string; subject: string; onDraft: (drafts: DraftQuestion[]) => void }) {
+  const [topic, setTopic] = useState('');
+  const [count, setCount] = useState(5);
+  const [type, setType] = useState<AiQuestionType>('MULTIPLE_CHOICE');
+  const draft = useMutation({
+    mutationFn: () => aiApi.generateAssignment({ grade: `Grade ${grade}`, subject, topic: topic.trim(), numberOfQuestions: count, questionTypes: [type] }),
+    onSuccess: (json) => { const drafts = draftsFromAi(json); if (drafts.length) onDraft(drafts); },
+  });
+  const field = 'mt-2 w-full rounded-lg border border-slate-300 p-2.5 text-sm';
+  return (
+    <section aria-label="Draft questions" className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+      <label className="block text-sm font-medium sm:col-span-2">Topic<input className={field} maxLength={200} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
+      <label className="block text-sm font-medium">Question type<select className={field} value={type} onChange={(e) => setType(e.target.value as AiQuestionType)}><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="TRUE_FALSE">True or false</option><option value="FILL_BLANK">Fill in the blank</option><option value="ESSAY">Long response</option></select></label>
+      <label className="block text-sm font-medium">Questions<input className={field} type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>
+      <div className="sm:col-span-4">
+        <button type="button" className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50" disabled={!topic.trim() || draft.isPending} onClick={() => draft.mutate()}>{draft.isPending ? 'Drafting…' : 'Draft questions'}</button>
+        <span className="ml-3 text-xs text-slate-500">Check every question and answer before you publish.</span>
+        {draft.error ? <p role="alert" className="mt-2 text-sm text-red-700">{apiErrorMessage(draft.error, 'The questions could not be drafted.')}</p> : null}
+      </div>
+    </section>
   );
 }
 

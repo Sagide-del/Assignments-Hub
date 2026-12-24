@@ -1,3 +1,4 @@
+import { LearningOutcomes } from "../trainee/LearningOutcomes";
 import { PublishedDocuments } from "../trainee/PublishedDocuments";
 import { LearningRecovery } from "./LearningRecovery";
 import { PageHeader } from "../../components/ui/Saas";
@@ -1219,6 +1220,7 @@ export function LearningCoachPage() {
           )}
         </p>
       ) : null}
+      <LearningOutcomes />
       <PublishedDocuments component="learner.coach" />
     </div>
   );

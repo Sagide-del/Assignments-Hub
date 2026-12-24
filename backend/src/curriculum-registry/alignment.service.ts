@@ -72,6 +72,10 @@ export class CurriculumAlignmentService {
     };
   }
 
+  subjects() { return this.eligibility.subjects(); }
+  courses(levels: string[]) { return this.eligibility.courses(levels); }
+  outcomeTexts(refs: { fingerprint: string; id: string; version: number }[]) { return this.eligibility.texts(refs); }
+
   /** The same context for one learner, who must be enrolled in the subject. */
   async forLearner(scope: StudentScope, subject: string, version?: string) {
     if (!allowedAssignmentSubject(scope, subject)) throw new ForbiddenException("This subject is outside your curriculum.");

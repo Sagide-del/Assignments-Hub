@@ -62,6 +62,7 @@ export interface MockSummary {
     topicCount: number;
     visualCount: number;
     grades: string[];
+    difficulty?: Record<string, number>;
   };
   id: string;
   status: "DRAFT" | "SUBMITTED";
@@ -73,6 +74,8 @@ export interface MockSummary {
   questionCount: number;
 }
 export interface MockAttempt extends Omit<MockSummary, "questionCount"> {
+  /** Marks by sub-strand, for questions that name a learning outcome. */
+  outcomes?: { strand: string; sub_strand: string; marks: number; of: number; outcomes: string[] }[];
   totalMarks?: number;
   performance?: {
     code: string;

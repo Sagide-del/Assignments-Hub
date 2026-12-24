@@ -1,3 +1,4 @@
+import { LearningOutcomes } from "../trainee/LearningOutcomes";
 import { useEffect, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1764,6 +1765,7 @@ export function SchoolReportCards() {
       {preview ? (
         <CardPreview card={preview} onClose={() => setPreview(null)} />
       ) : null}
+      <LearningOutcomes title="Practice by learning outcome" />
     </section>
   );
 }

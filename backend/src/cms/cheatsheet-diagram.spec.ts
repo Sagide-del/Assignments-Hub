@@ -108,7 +108,7 @@ describe("Automatic explanatory diagrams", () => {
     expect(original).not.toHaveProperty("visual_diagram");
     expect(ai.generateAssignment).toHaveBeenCalledWith(
       expect.stringContaining('"topic":"Balanced forces"'),
-      { userId: 7, schoolId: 1 },
+      { userId: 7, schoolId: 1, cost: { purpose: "TEACHING_DIAGRAM", destination: { component: "learner.study-hub" } } },
     );
     expect(result.tokens).toBe(30);
   });

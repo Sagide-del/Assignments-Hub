@@ -147,6 +147,11 @@ function AssignmentCard({
                 ? "In Progress"
                 : "Completed"}
           </span>
+          {assignment.purpose ? (
+            <span className="ml-2 inline-flex rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">
+              {assignment.periodName ?? { HOMEWORK: "Homework", TOPICAL: "Topic work", PRACTICAL: "Practical", HOLIDAY: "Holiday work", REVISION: "Revision", REMEDIAL: "Extra support" }[assignment.purpose]}
+            </span>
+          ) : null}
           {assignment.rawJson?.priority_focus ? (
             <span className="ml-2 inline-flex rounded-md bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700">
               Priority focus

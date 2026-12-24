@@ -88,6 +88,7 @@ ${grounding ? grounding.text + outcomeRequest(grounding) : ''}`;
     const result = await this.aiProviderRouter.generateAssignment(prompt, {
       schoolId: user.schoolId,
       userId: user.id,
+      cost: { purpose: "ASSIGNMENT_FORM", resources: dto.numberOfQuestions },
     });
 
     // Unwrap so the HTTP response shape is byte-for-byte identical to

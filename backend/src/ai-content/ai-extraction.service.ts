@@ -204,6 +204,7 @@ export class AiExtractionService {
       const result = await this.providerRouter.generateAssignment(prompt, {
         schoolId: extraction.schoolId,
         userId: extraction.uploadedById,
+        cost: { purpose: "DOCUMENT_EXTRACTION" },
       });
       const content = this.normalizeExtractedContent(
         result.content,

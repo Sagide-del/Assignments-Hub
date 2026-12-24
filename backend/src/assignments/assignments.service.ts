@@ -1,3 +1,4 @@
+import { periodWindow } from "../workspace/publication-schedule";
 import { assignmentStream, submissionScope } from "../teacher-scope/scope";
 import { BadRequestException, ForbiddenException, Injectable, Optional, Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -70,6 +71,8 @@ export class AssignmentsService {
     const rubricTotal = dto.rubric?.reduce((sum, c) => sum + (c.points || 0), 0) ?? 0;
     const traced = (dto.questions ?? []).flatMap((q) => q.curriculumReference ?? []);
     if (traced.length) await this.curriculum?.assertNoneOutdated("form_question", traced);
+    const setting = await this.setting(dto, actor);
+    if (setting?.due && !dto.dueDate) dto = { ...dto, dueDate: setting.due };
     // Normalize free-text grade input ("12", "grade12") to the canonical
     // "Grade 12" format that AssignmentsService.findAll's exact-match
     // `grade: actor.grade` filter (and User.grade) use — otherwise a
@@ -130,12 +133,38 @@ export class AssignmentsService {
         actor.id,
         tx,
       );
+    if (dto.libraryResourceId)
+      await this.curriculum?.carry(assignment.questions.flatMap((q) => (dto.questions!.some((d, i) => d.curriculumReference && (d.order ?? i) === q.order) ? [] : [{ kind: "document" as const, id: dto.libraryResourceId!, to: q.id }])), actor.id, tx);
+    if (setting) await tx.assignmentSetting.create({ data: { assignment_id: assignment.id, purpose: setting.purpose, period_id: dto.periodId, resource_id: dto.libraryResourceId } });
 
     if (dto.notifyParents && assignment.isPublished) {
       this.notifyParentsOfNewAssignment(assignment, actor.id);
     }
 
     return assignment;
+  }
+
+  /** Checks what the work is for, and that a published activity is one this account could have opened. */
+  private async setting(dto: CreateAssignmentDto, actor: AuthenticatedUser) {
+    if (dto.libraryResourceId) {
+      const now = new Date();
+      const found = await this.prisma.personalResource.findFirst({
+        where: {
+          id: dto.libraryResourceId, review_status: 'APPROVED',
+          publications: { some: { publish_at: { lte: now }, OR: [{ expires_at: null }, { expires_at: { gt: now } }], AND: [{ OR: [{ school_id: null }, { school_id: actor.schoolId }] }] } },
+        },
+        select: { id: true },
+      });
+      if (!found || !this.curriculum?.flag('CURRICULUM_PUBLISHING_ENABLED')) throw new BadRequestException('This activity is no longer published.');
+      await this.curriculum?.assertNoneOutdated('document', [found.id]);
+    }
+    if (dto.periodId && dto.purpose !== 'HOLIDAY') throw new BadRequestException('Only holiday work belongs to a holiday.');
+    const purpose = dto.purpose ?? (dto.libraryResourceId ? 'PRACTICAL' : undefined);
+    if (!purpose) return null;
+    const period = dto.periodId ? await this.prisma.academicPeriod.findUnique({ where: { id: dto.periodId } }) : null;
+    if (dto.periodId && period?.kind !== 'HOLIDAY') throw new BadRequestException('Choose a holiday from the academic calendar.');
+    // The end of the last day in Kenya.
+    return { purpose, due: period ? new Date(periodWindow(period).end.getTime() - 1000).toISOString() : undefined };
   }
 
   private getIndependentSchool() {
@@ -311,8 +340,11 @@ export class AssignmentsService {
         })
       : assignments;
     const visibleAssignments = actor.isIndependentTrial ? scopedAssignments.slice(0, 1) : scopedAssignments;
+    const settings = new Map((visibleAssignments.length ? await this.prisma.assignmentSetting.findMany({ where: { assignment_id: { in: visibleAssignments.map((a) => a.id) } }, include: { period: { select: { name: true } } } }) : [])
+      .map((s) => [s.assignment_id, { purpose: s.purpose, ...(s.period ? { periodName: s.period.name } : {}) }]));
     return visibleAssignments.map((assignment) => ({
       ...assignment,
+      ...settings.get(assignment.id),
       _count: {
         ...assignment._count,
         questions:
@@ -724,7 +756,7 @@ export class AssignmentsService {
     this.validateQuestionConfigs(dto.questions);
 
     if (dto.questions !== undefined) {
-      return this.replaceAssignmentQuestions(id, dto);
+      return this.replaceAssignmentQuestions(id, dto, actor);
     }
 
     // Metadata-only updates preserve the existing question records.
@@ -754,7 +786,7 @@ export class AssignmentsService {
     });
   }
 
-  private async replaceAssignmentQuestions(id: number, dto: UpdateAssignmentDto) {
+  private async replaceAssignmentQuestions(id: number, dto: UpdateAssignmentDto, actor: AuthenticatedUser) {
     const questions = dto.questions;
     if (!questions?.length) {
       throw new BadRequestException('An assignment must contain at least one question');
@@ -771,10 +803,11 @@ export class AssignmentsService {
           );
         }
 
+        const before = await tx.question.findMany({ where: { assignmentId: id }, select: { id: true, questionText: true } });
         await tx.question.deleteMany({ where: { assignmentId: id } });
         await tx.section.deleteMany({ where: { assignmentId: id } });
 
-        return tx.assignment.update({
+        const saved = await tx.assignment.update({
           where: { id },
           data: {
             title: dto.title,
@@ -823,6 +856,16 @@ export class AssignmentsService {
             _count: { select: { questions: true, submissions: true } },
           },
         });
+        // An unchanged question keeps its learning outcome, and a new drafted one brings its own.
+        await this.curriculum?.carry(
+          saved.questions.flatMap((q): { kind: 'form_question' | 'assignment_question'; id: string; to: number }[] => {
+            const drafted = questions.find((d, i) => (d.order ?? i) === q.order)?.curriculumReference, old = before.find((b) => b.questionText === q.questionText);
+            return drafted ? [{ kind: 'form_question', id: drafted, to: q.id }] : old ? [{ kind: 'assignment_question', id: String(old.id), to: q.id }] : [];
+          }),
+          actor.id,
+          tx,
+        );
+        return saved;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );

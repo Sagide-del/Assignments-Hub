@@ -3,12 +3,18 @@ import { randomUUID } from "crypto";
 import { CmsService } from "../cms/cms.service";
 import { LessonService } from "../learning-coach/lesson.service";
 import { AssignmentsService } from "../assignments/assignments.service";
+import { AiCostService } from "../ai/ai-cost.service";
+import { AiProviderRouterService } from "../ai/ai-provider-router.service";
 import { AiService } from "../ai/ai.service";
 import { CurriculumBatchService } from "../question-bank/curriculum-batch.service";
 import { QuestionBankService } from "../question-bank/question-bank.service";
 import { StudentScopeService } from "../student/student-scope.service";
 import { TeacherEditableService } from "../teacher/editable.service";
 import { SchemeOfWorkService, WEEK_FIELDS } from "../teacher/sow.service";
+import { KjseaService } from "../kjsea/kjsea.service";
+import { CurriculumExplorerService } from "../workspace/explorer.service";
+import { ProvisionalTestingService } from "./provisional.service";
+import { LearningProgressService } from "../workspace/learning.service";
 import { AcademicCalendarService } from "../workspace/calendar.service";
 import { isLive, LibraryDocumentService } from "../workspace/library.service";
 import { WorkspaceService } from "../workspace/workspace.service";
@@ -37,6 +43,8 @@ suite("From curriculum design to published resource", () => {
   let admin: any, learner: any, otherGrade: any, teacher: any, schoolId: number, otherSchool: number, edition: string;
   let reply: (prompt: string) => unknown;
   const ai = { generateAssignment: jest.fn(async (prompt: string) => { prompts.push(prompt); return { content: reply(prompt), model: "fixture-model", usage: { promptTokens: 1000, completionTokens: 500, totalTokens: 1500 } }; }) } as any;
+  // The real router and cost ledger; only the provider is a fake.
+  let router: AiProviderRouterService;
   const audit = { record: jest.fn() } as any;
   const questions = () => ({ questions: Array.from({ length: 15 }, () => ({ questionText: `Fixture question ${tag} ${++n}?`, questionType: "MULTIPLE_CHOICE", options: ["A1", "B2", "C3", "D4"], correctAnswer: "A1", explanation: "A1 is the fixture answer.", points: 1, bloomLevel: "APPLY" })) });
   const written = (type: string) => ({ title: `Fixture ${type} ${++n}`, body: DOCUMENTS[type].headings.map((h) => `## ${h}\n\nFixture ${tag} ${n} ${"text ".repeat(20)}`).join("\n\n") });
@@ -50,10 +58,11 @@ suite("From curriculum design to published resource", () => {
     const url = new URL(DATABASE!);
     if (url.hostname !== "127.0.0.1" || !/^\/curriculum_\w*test$/.test(url.pathname)) throw Error("Use a disposable local curriculum_*test database");
     db = new PrismaClient({ datasources: { db: { url: DATABASE! } } });
+    router = new AiProviderRouterService({ ...ai, providerName: "OPENAI" } as any, { record: jest.fn(), assertWithinMonthlyLimit: jest.fn() } as any, new AiCostService(db as any));
     designs = new DesignImportService(db as any); reviews = new CurriculumReviewService(db as any);
     grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)), config);
-    bank = new QuestionBankService(db as any, ai, {} as any, audit, {} as any, {} as any, grounding);
-    const writer = new DocumentWriterService(ai);
+    bank = new QuestionBankService(db as any, router, {} as any, audit, {} as any, {} as any, grounding);
+    const writer = new DocumentWriterService(router);
     students = new StudentScopeService(db as any);
     batches = new CurriculumBatchService(db as any, grounding, bank, writer);
     library = new LibraryDocumentService(db as any, grounding, new WorkspaceService(db as any, {} as any), students,
@@ -113,7 +122,7 @@ suite("From curriculum design to published resource", () => {
     reply = () => ({ questions: [] });
     const dto = { grade: "10", subject, topic: "Fixture Rhythm", numberOfQuestions: 1, questionTypes: ["MULTIPLE_CHOICE"] } as any;
     const ask = async (service: AiService, d = dto) => { await service.generateAssignment(d, admin); return prompts[prompts.length - 1]; };
-    const plain = await ask(new AiService(ai)), wired = new AiService(ai, grounding);
+    const plain = await ask(new AiService(router)), wired = new AiService(router, grounding);
     expect(await ask(wired)).toBe(plain);
     flags.CURRICULUM_CONTEXT_ENABLED = "true";
     const guided = await ask(wired);
@@ -134,20 +143,20 @@ suite("From curriculum design to published resource", () => {
     expect(await grounding.provenanceOf("assignment_question", other.questions[0].id)).toBeNull();
     reply = () => ({ questions: [] });
     // A topic or subject the registry does not cover works exactly as before.
-    for (const d of [{ ...dto, topic: "Trigonometry" }, { ...dto, subject: "Basket Weaving" }]) expect(await ask(wired, d)).toBe(await ask(new AiService(ai), d));
+    for (const d of [{ ...dto, topic: "Trigonometry" }, { ...dto, subject: "Basket Weaving" }]) expect(await ask(wired, d)).toBe(await ask(new AiService(router), d));
   });
 
   it("gives a scheme of work the subject outline and records where it came from", async () => {
     await db.curriculumTaxonomy.deleteMany({ where: { subject, grade: 10, source: "TEST FIXTURE" } });
     await db.curriculumTaxonomy.create({ data: { id: `fixture-${tag}`, subject, grade: 10, level: "Senior", pathway: "Fixture pathway", track: "Fixture track", source: "TEST FIXTURE", topics: ["Fixture Rhythm"] } as any });
     const access = { teacher: async () => ({ ...teacher }), classes: async () => [{ id: 1, subject, stream: { grade: "Grade 10" } }] } as any;
-    const sow = new SchemeOfWorkService(db as any, ai, access, grounding);
+    const sow = new SchemeOfWorkService(db as any, router, access, grounding);
     reply = () => ({ weeks: Array.from({ length: 13 }, (_, w) => ({ week: w + 1, ...Object.fromEntries(WEEK_FIELDS.map((k) => [k, k === "sub_strand" ? "Fixture Rhythm" : "Fixture text"])) })) });
     const scheme = await sow.generate(teacher.id, { subject, grade_level: 10, term: "Term 1", year: 2027 } as any);
     expect(prompts[prompts.length - 1]).toMatch(/fixture dance phrase[\s\S]*<\/curriculum>$/i);
     expect(await grounding.provenanceOf("scheme", scheme.id)).toMatchObject({ resource_type: "SCHEMES_OF_WORK", intended_profile: "TS" });
     reply = () => ({ topic: "Fixture", outcomes: "Fixture", activities: "Fixture", assessment: "Fixture" });
-    const plan = await new TeacherEditableService(db as any, access, sow, ai, grounding).generatePlan(teacher.id, { scheme_id: scheme.id, week: 1 });
+    const plan = await new TeacherEditableService(db as any, access, sow, router, grounding).generatePlan(teacher.id, { scheme_id: scheme.id, week: 1 });
     expect(prompts[prompts.length - 1]).toMatch(/clap a four-beat/i);
     // The scheme and the lesson plan written from it name the same outcomes.
     const from = async (kind: any, id: string) => (await grounding.provenanceOf(kind, id))!.outcomes.map((o) => o.id);
@@ -156,8 +165,8 @@ suite("From curriculum design to published resource", () => {
     reply = () => ({});
     const ask = async (run: () => Promise<unknown>) => { await run().catch(() => undefined); return prompts[prompts.length - 1]; };
     const topic = { grade: 10, subject, topic: "Fixture Rhythm" };
-    expect(await ask(() => new CmsService(db as any, ai, undefined, undefined, grounding).generateAiContent({ ...topic, batch_number: 1 } as any, admin))).toMatch(/clap a four-beat/i);
-    expect(await ask(() => (new LessonService(db as any, ai, audit, {} as any, {} as any, grounding) as any).generate(subject, topic.topic, 10, learner))).toMatch(/clap a four-beat/i);
+    expect(await ask(() => new CmsService(db as any, router, undefined, undefined, grounding).generateAiContent({ ...topic, batch_number: 1 } as any, admin))).toMatch(/clap a four-beat/i);
+    expect(await ask(() => (new LessonService(db as any, router, audit, {} as any, {} as any, grounding) as any).generate(subject, topic.topic, 10, learner))).toMatch(/clap a four-beat/i);
   });
 
   it("records where a resource came from once, replacing an earlier version", async () => {
@@ -193,7 +202,7 @@ suite("From curriculum design to published resource", () => {
     expect(await batches.start(q, admin)).toMatchObject({ queued: [], reused: 1 });
     let calls = 0;
     reply = () => { if (++calls === 2) throw Error("Provider stopped"); return written("LESSON_PLANS"); };
-    await expect(run(queued[0])).rejects.toThrow(/Provider stopped/);
+    await expect(run(queued[0])).rejects.toThrow(/AI generation failed/);
     reply = () => written("LESSON_PLANS");
     const done: any = await run(queued[0]);
     expect(done).toMatchObject({ count: 2, duplicates: 0 });
@@ -206,9 +215,18 @@ suite("From curriculum design to published resource", () => {
     expect(await grounding.provenanceOf("document", documentId)).toMatchObject({ generation: { model: "fixture-model", input_tokens: 1000, output_tokens: 500, resources: 1 } });
     // A job stops before its next request once the budget is spent, and keeps what it wrote.
     const small = await batches.start({ ...q, again: true, quantity: 3 }, admin), job = await db.contentLibraryJob.findUniqueOrThrow({ where: { id: small.queued[0] } });
-    await db.contentLibraryJob.update({ where: { id: job.id }, data: { input: { ...(job.input as object), budget_usd: 0.003 } } });
+    // Room for one longest answer (about $0.034) and a little more: the second request no longer fits.
+    await db.contentLibraryJob.update({ where: { id: job.id }, data: { input: { ...(job.input as object), budget_usd: 0.036 } } });
     await expect(run(job.id)).rejects.toThrow(/used its budget/);
     expect(await db.personalResource.count({ where: { generation_job_id: job.id } })).toBe(1);
+    // The interrupted request kept its hold, and the repeat was counted as a retry.
+    const ledger = await db.aiGenerationCost.findMany({ where: { item_key: { startsWith: queued[0] } }, orderBy: { id: "asc" } });
+    expect(ledger.map((r) => [r.status, r.attempt, r.actual_usd])).toEqual([["SUCCESS", 1, 0.0033], ["FAILED", 1, null], ["SUCCESS", 2, 0.0033]]);
+    expect(ledger[0]).toMatchObject({ purpose: "CURRICULUM_BATCH", model: "fixture-model", input_tokens: 1000, output_tokens: 500, resources: 1, destination: { component: "teacher.planner", profile: "TS", resource_type: "LESSON_PLANS" }, prices: { confirmed: false } });
+    // Two requests at once cannot both take the last of a budget.
+    const costs = new AiCostService(db as any), budget = { key: `race-${tag}`, limit_usd: 0.05 };
+    const race = await Promise.allSettled(Array.from({ length: 5 }, () => costs.reserve("p", 8000, {}, { purpose: "TEST", budget })));
+    expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const row = await library.adminGet(documentId);
     expect(row).toMatchObject({ review_status: "DRAFT", level: "G10", type_code: "LESSON_PLANS", publications: [], provenance: { academic_review_status: "DRAFT", outcomes: [expect.anything(), expect.anything()] } });
     // The same text again is not stored twice.
@@ -339,6 +357,65 @@ suite("From curriculum design to published resource", () => {
     await calendar.remove(period.id);
   });
 
+  it("assigns a published activity and holiday work, and shows progress only where it belongs", async () => {
+    const assignments = new AssignmentsService(db as any, {} as any, {} as any, grounding);
+    const progress = new LearningProgressService(db as any, grounding, library, { load: async () => ({ queue: [{ subject, priority: 3 }] }) } as any, students);
+    const id = (await db.personalResource.findFirstOrThrow({ where: { type_code: "LABORATORY_ACTIVITY", review_status: "APPROVED", subject, body: { contains: tag } } })).id;
+    const question = { questionText: "Record your beat.", questionType: "SHORT_ANSWER" as any, points: 4, config: { shortAnswer: { keywords: ["beat"] } } };
+    const dto = { title: "Beat practical", subject, grade: "10", questions: [question], libraryResourceId: id } as any;
+    await expect(assignments.create(dto, admin)).rejects.toThrow(/no longer published/);
+    await library.publish(id, { profile: "LS", component: "learner.assignments" }, admin).catch((e) => expect(e.message).toMatch(/not shown/));
+    await library.publish(id, { profile: "TS", lab: "music" }, admin);
+    const made: any = await assignments.create(dto, admin);
+    expect(await db.assignmentSetting.findUniqueOrThrow({ where: { assignment_id: made.id } })).toMatchObject({ purpose: "PRACTICAL", resource_id: id });
+    expect((await grounding.provenanceOf("assignment_question", made.questions[0].id))!.outcomes[0].sub_strand).toBe("1.1 Fixture Rhythm");
+    // Editing the questions keeps the outcome of the one that did not change.
+    const edited: any = await assignments.update(made.id, { questions: [question, { ...question, questionText: "New one." }] } as any, admin);
+    expect(await grounding.provenanceOf("assignment_question", edited.questions[0].id)).not.toBeNull();
+    expect(await grounding.provenanceOf("assignment_question", edited.questions[1].id)).toBeNull();
+
+    const term = await db.academicPeriod.create({ data: { name: `Fixture term ${tag}`, kind: "TERM", starts_on: new Date("2093-01-04"), ends_on: new Date("2093-04-02"), created_by: admin.id } });
+    const rest = await db.academicPeriod.create({ data: { name: `Fixture break ${tag}`, kind: "HOLIDAY", starts_on: new Date("2093-04-03"), ends_on: new Date("2093-04-25"), created_by: admin.id } });
+    const holiday = { ...dto, title: "Holiday work", libraryResourceId: undefined, purpose: "HOLIDAY" };
+    await expect(assignments.create({ ...holiday, periodId: term.id }, admin)).rejects.toThrow(/Choose a holiday/);
+    await expect(assignments.create({ ...holiday, purpose: "HOMEWORK", periodId: rest.id }, admin)).rejects.toThrow(/Only holiday work/);
+    expect(((await assignments.create({ ...holiday, periodId: rest.id }, admin)) as any).dueDate).toEqual(new Date("2093-04-25T20:59:59Z"));
+    const seen: any[] = await assignments.findAll({ ...learner });
+    expect(seen.find((a) => a.title === "Holiday work")).toMatchObject({ purpose: "HOLIDAY", periodName: rest.name });
+    await db.academicPeriod.deleteMany({ where: { id: { in: [term.id, rest.id] } } });
+
+    // Nothing is claimed before release, and three answers are needed for a judgement.
+    const outcome = (await grounding.provenanceOf("assignment_question", edited.questions[0].id))!;
+    await grounding.carry([{ kind: "assignment_question", id: String(edited.questions[0].id), to: edited.questions[1].id }], admin.id);
+    const third: any = await assignments.create({ ...dto, title: "Third" }, admin);
+    const mark = (assignmentId: number, answers: { questionId: number; pointsAwarded: number }[], released = true) => db.submission.create({ data: { assignmentId, studentId: learner.id, resultsReleasedAt: released ? new Date() : null, answers: { create: answers.map((a) => ({ ...a, studentAnswer: "x" })) } } });
+    await mark(made.id, edited.questions.map((q: any) => ({ questionId: q.id, pointsAwarded: 1 })));
+    const hidden = await mark(third.id, [{ questionId: third.questions[0].id, pointsAwarded: 0 }], false);
+    expect(await progress.mine(learner)).toMatchObject([{ sub_strand: outcome.outcomes[0].sub_strand, answers: 2, percent: 25, state: "TOO_FEW" }]);
+    await db.submission.update({ where: { id: hidden.id }, data: { resultsReleasedAt: new Date() } });
+    expect(await progress.mine(learner)).toMatchObject([{ answers: 3, percent: 17, state: "NEEDS_WORK" }]);
+    expect(await progress.mine(otherGrade)).toEqual([]);
+    // Without an assigned class a teacher sees no learner, whatever they ask for.
+    await expect(progress.taught(teacher, {})).rejects.toThrow(/no assigned classes/);
+    const stream = await db.stream.create({ data: { school_id: schoolId, grade: "Grade 10", name: `S${tag}` } as any });
+    await db.teacherAssignment.create({ data: { teacher_id: teacher.id, school_id: schoolId, stream_id: stream.id, subject } as any });
+    expect(await progress.taught(teacher, {})).toEqual([]);
+    await db.studentProfile.upsert({ where: { userId: learner.id }, create: { userId: learner.id, grade: "Grade 10", stream: `S${tag}` }, update: { stream: `S${tag}` } });
+    expect(await progress.taught(teacher, { grade: "Grade 10", subject })).toMatchObject([{ learners: 1, state: "NEEDS_WORK" }]);
+    expect(await progress.taught(teacher, { subject: "Biology" })).toEqual([]);
+    // The learner is pointed to a published resource on what they missed.
+    const advice = await progress.recommendations(learner);
+    expect(advice.items[0]).toMatchObject({ reason: "You lost marks on 1.1 Fixture Rhythm.", href: "/student/study-hub/library" });
+    expect(await progress.recommendations(otherGrade)).toMatchObject({ items: [] });
+
+    // A submitted mock shows marks by outcome when its questions name one.
+    const mock = await db.kjseaMockAttempt.create({ data: { schoolId, studentId: learner.id, seed: 1, subject, source: "BANK", status: "SUBMITTED", score: 0, answers: { q1: 1 }, questions: [{ id: "q1", sourceQuestionId: questionId, topic: "T", area: "A", question: "Q", options: ["a", "b"], correctIndex: 0, explanation: "e" }] as any } });
+    const kjsea = new KjseaService(db as any, grounding);
+    expect(await kjsea.get(mock.id, learner)).toMatchObject({ outcomes: [{ sub_strand: "1.2 Fixture Movement", marks: 0, of: 1 }] });
+    await db.kjseaMockAttempt.update({ where: { id: mock.id }, data: { status: "DRAFT" } });
+    expect(await kjsea.get(mock.id, learner)).not.toHaveProperty("outcomes");
+  });
+
   it("lets a teacher write a private document only for what they teach", async () => {
     reply = () => written("LESSON_PLANS");
     const dto = { type_code: "LESSON_PLANS", grade: "Grade 10", subject, topic: "Fixture Rhythm" };
@@ -350,6 +427,59 @@ suite("From curriculum design to published resource", () => {
     flags.CURRICULUM_GENERATION_ENABLED = "false";
     await expect(library.generateOwn(dto, teacher)).rejects.toThrow(/switched off/);
     flags.CURRICULUM_GENERATION_ENABLED = "true";
+  });
+
+  it("shows teachers and trainees confirmed curriculum only, their own subjects first", async () => {
+    const explorer = new CurriculumExplorerService(db as any, grounding, { classes: async () => [{ subject, stream: { grade: "Grade 10" } }, { subject: "Unapproved", stream: { grade: "Grade 10" } }] } as any);
+    const seen = await explorer.subjects(teacher);
+    expect(seen.mine).toEqual([{ level: "G10", subject, ready: true }, { level: "G10", subject: "Unapproved", ready: false }]);
+    expect(seen.others.some((o) => o.subject === subject && o.level === "G10")).toBe(false);
+    const page = await explorer.browse({ level: "G10", subject });
+    expect(page.version).toBe(upload.version);
+    expect(page.sub_strands.map((s) => s.sub_strand)).toEqual(["1.1 Fixture Rhythm", "1.2 Fixture Movement"]);
+    expect(page.sub_strands.flatMap((s) => s.outcomes).length).toBeGreaterThan(1);
+    expect((await explorer.browse({ level: "G10", subject: "Unapproved" })).sub_strands).toEqual([]);
+
+    const trainee: any = await db.user.create({ data: { name: "Trainee", role: "TEACHER_TRAINEE", schoolId, traineeProfile: { create: { phone: "0700000000" } } } });
+    const offered = await explorer.choices(trainee);
+    expect(offered.practice_levels).toHaveLength(8);
+    await expect(explorer.choose({ learning_areas: ["Invented area"], practice_levels: [], practice_subjects: [] }, trainee)).rejects.toThrow(/listed learning areas/);
+    const area = "Fixture Methods", choose = new CurriculumExplorerService(db as any, Object.assign(Object.create(grounding), {
+      courses: async (levels: string[]) => [{ level: "DTE", subject: area }, { level: "G4", subject: "Mathematics" }].filter((c) => levels.includes(c.level)),
+    }), {} as any);
+    await choose.choose({ learning_areas: [area, area], practice_levels: ["G4"], practice_subjects: ["Mathematics"] }, trainee);
+    expect((await choose.subjects(trainee)).mine).toEqual([{ level: "DTE", subject: area, use: "COURSE", ready: false }, { level: "G4", subject: "Mathematics", use: "PRACTICE", ready: false }]);
+
+    // A trainee writes for a class with the class curriculum, and takes only methods from the diploma course.
+    const both = Object.assign(Object.create(grounding), {
+      require: async (q: any) => (q.grade === "DTE" ? { text: "\nDIPLOMA METHOD", provenance: {}, subStrands: [] } : grounding.require({ ...q, grade: 10, subject })),
+    });
+    const mine = new LibraryDocumentService(db as any, both, { profile: async () => "DT", resourceTypes: async () => [{ code: "SAMPLE_LESSON_PLANS" }], createPersonal: async (d: any, a: any) => db.personalResource.create({ data: { ...d, owner_id: a.id } }) } as any, students, {} as any, {} as any, new DocumentWriterService(router), audit);
+    reply = () => written("SAMPLE_LESSON_PLANS");
+    const dto = { type_code: "SAMPLE_LESSON_PLANS", grade: "Grade 4", subject: "Mathematics", topic: "Fixture Rhythm", method_area: area };
+    const row = await mine.generateOwn(dto, trainee);
+    expect(prompts.at(-1)).toMatch(/Fixture Rhythm[\s\S]*only for teaching methods[\s\S]*DIPLOMA METHOD/);
+    expect(await grounding.provenanceOf("document", row.id)).toMatchObject({ level: "G10", intended_profile: "DT" });
+    await expect(mine.generateOwn({ ...dto, grade: "Grade 8" }, trainee)).rejects.toThrow(/pre-primary or primary/);
+    await expect(mine.generateOwn({ ...dto, grade: "DTE" }, trainee)).rejects.toThrow(/writes for a class/);
+  });
+
+  it("tests unconfirmed curriculum only outside production, and stores nothing", async () => {
+    const testing = new ProvisionalTestingService(db as any, grounding, new DocumentWriterService(router)), q = { level: "G10", subject, resourceType: "LESSON_PLANS" };
+    await expect(testing.preview(q)).rejects.toThrow(/never runs in production/);
+    const env = process.env.NODE_ENV;
+    process.env.CURRICULUM_PROVISIONAL_TESTING_ENABLED = "true";
+    try {
+      process.env.NODE_ENV = "production";
+      await expect(testing.generate(q, admin)).rejects.toThrow(/never runs in production/);
+      process.env.NODE_ENV = "test";
+      expect(await testing.preview(q)).toMatchObject({ text: expect.stringContaining("UNCONFIRMED COPY"), outcomes: expect.arrayContaining([expect.any(String)]) });
+      reply = () => written("LESSON_PLANS");
+      const before = await Promise.all([db.personalResource.count(), db.curriculumResourceProvenance.count()]);
+      expect(await testing.generate(q, admin)).toMatchObject({ stored: false, notice: expect.stringMatching(/Do not share/) });
+      expect(await Promise.all([db.personalResource.count(), db.curriculumResourceProvenance.count()])).toEqual(before);
+      expect((await testing.status()).filter((r) => r.subject === subject).map((r) => r.status)).toContain("CONFIRMED");
+    } finally { process.env.NODE_ENV = env; delete process.env.CURRICULUM_PROVISIONAL_TESTING_ENABLED; }
   });
 
   it("stops using outcomes whose approval is withdrawn", async () => {

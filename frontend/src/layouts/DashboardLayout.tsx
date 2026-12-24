@@ -222,7 +222,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         if (item.to === '/student/my-pathway') return isPathwayGuidanceGrade(studentGrade) || gradeTier(studentGrade) === 'senior';
         return true;
       }).map(item => item.to === "/student/stem-labs" && labConfig ? {...item, to: labConfig.route, label: labConfig.label} : item)
-    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/subscribe","/teacher/documents"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
+    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/curriculum","/teacher/subscribe","/teacher/documents"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
   const visibleNav =
     isStudent && user?.isIndependentTrial
       ? [

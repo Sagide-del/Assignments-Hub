@@ -12,9 +12,16 @@ export interface CreateQuestionInput {
   points?: number;
   order?: number;
   hint?: string;
+  /** Set on a drafted question: ties it to its learning outcome. */
+  curriculumReference?: string;
 }
 
 export interface CreateAssignmentInput {
+  purpose?: string;
+  /** The holiday in the academic calendar that holiday work belongs to. */
+  periodId?: number;
+  /** The published activity the questions were taken from. */
+  libraryResourceId?: string;
   title: string;
   description?: string;
   subject: string;

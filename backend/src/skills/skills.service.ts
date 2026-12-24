@@ -1,10 +1,11 @@
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import {
   FocusedLearningService,
   assertSkillCapacity,
   skillProgram,
 } from "./focused-learning.service";
 import { SkillEvidenceDto } from "./dto/skill-evidence.dto";
-import {
+import { Optional,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -49,6 +50,7 @@ export class SkillsService {
     private readonly prisma: PrismaService,
     private readonly smsService: SmsService,
     private readonly ai: AiProviderRouterService,
+    @Optional() private readonly curriculum?: CurriculumGroundingService,
   ) {}
 
   findCategories(actor: AuthenticatedUser) {
@@ -65,9 +67,12 @@ export class SkillsService {
   async generateDraft(dto: GenerateSkillDraftDto, actor: AuthenticatedUser) {
     const topic = dto.topic.trim();
     const context = `${dto.gradeBand}${dto.pathway ? `; ${dto.pathway.replace(/_/g, " ")} pathway` : ""}`;
+    const grounding = dto.grade && dto.subject
+      ? await this.curriculum?.find({ grade: dto.grade, subject: dto.subject, topic, resourceType: "PRACTICAL_ACTIVITY", profile: "LI" })
+      : null;
     const response = await this.ai.generateAssignment(
-      `You are an expert Kenyan youth skills curriculum designer. Draft a safe, project-based course about "${topic}" for ${context}. It must be practical, age-appropriate, inclusive, low-bandwidth aware and must not promise a certificate or job. Return strict JSON only with: {"title":"","shortDescription":"","fullDescription":"","durationWeeks":number,"level":"BEGINNER|INTERMEDIATE|ADVANCED","learningOutcomes":[""],"courseStructure":["" ]}. Include a real project, evidence/reflection and responsible use where relevant. For Machine Learning, teach data awareness, pattern recognition, bias, privacy and a no-code activity before tools.`,
-      { userId: actor.id },
+      `You are an expert Kenyan youth skills curriculum designer. Draft a safe, project-based course about "${topic}" for ${context}. It must be practical, age-appropriate, inclusive, low-bandwidth aware and must not promise a certificate or job. Return strict JSON only with: {"title":"","shortDescription":"","fullDescription":"","durationWeeks":number,"level":"BEGINNER|INTERMEDIATE|ADVANCED","learningOutcomes":[""],"courseStructure":["" ]}. Include a real project, evidence/reflection and responsible use where relevant. For Machine Learning, teach data awareness, pattern recognition, bias, privacy and a no-code activity before tools.${grounding?.text ?? ""}`,
+      { userId: actor.id, cost: { purpose: "SKILL_COURSE", destination: { component: "learner.skills" } } },
     );
     let data: any;
     try {
@@ -116,7 +121,7 @@ export class SkillsService {
         },
       }),
     ]);
-    return this.prisma.skillCourse.create({
+    const course = await this.prisma.skillCourse.create({
       data: {
         categoryId: category.id,
         providerId: provider.id,
@@ -142,6 +147,8 @@ export class SkillsService {
       },
       include: COURSE_INCLUDE,
     });
+    await this.curriculum?.record("skill_course", [course.id], grounding, actor.id, undefined, { result: response });
+    return course;
   }
 
   findProviders(actor: AuthenticatedUser) {
@@ -353,6 +360,7 @@ export class SkillsService {
       dto.categoryId ?? current.categoryId,
       dto.providerId ?? current.providerId,
     );
+    if (dto.status === SkillContentStatus.PUBLISHED) await this.curriculum?.assertNoneOutdated("skill_course", [id]);
     return this.prisma.skillCourse.update({
       where: { id },
       data: this.courseData(dto),

@@ -124,6 +124,7 @@ const TimetableRecall = lazy(() => import("../../pages/study-hub/recall"));
 const PreviousStudyPlans = lazy(() => import("../../features/student/StudentStudyPlan").then(m=>({default:m.StudentStudyPlan})));
 
 const StudentCsl = lazy(() => import("../../pages/student/csl"));
+const CurriculumExplorer = lazy(() => import('../../features/trainee/CurriculumExplorer').then((m) => ({ default: m.CurriculumExplorer })));
 const TeacherCsl = lazy(() => import("../../pages/teacher/csl"));
 
 const studentNav = [
@@ -165,12 +166,14 @@ const studentNav = [
 
 
 const traineeNav = [
-  { to: "/trainee", label: "My documents" },
+  { to: "/trainee", label: "My workspace" },
+  { to: "/trainee/curriculum", label: "Curriculum" },
   { to: "/trainee/transition", label: "Become a teacher" },
 ];
 
 const teacherNav = [
   {to:"/teacher/productivity",label:"Teaching workspace"},
+  { to: "/teacher/curriculum", label: "Curriculum" },
   { to: "/teacher/documents", label: "My documents" },
   { to: "/teacher/report-book", label: "Report Book" },
   {to:"/teacher/music",label:"Music submissions"},
@@ -444,6 +447,7 @@ export const router = createBrowserRouter([
         element: <DashboardLayout nav={traineeNav} />,
         children: [
           { path: '/trainee', element: <TraineeWorkspace /> },
+          { path: '/trainee/curriculum', element: <CurriculumExplorer /> },
           { path: '/trainee/transition', element: <TraineeTransition /> },
         ],
       },
@@ -459,6 +463,7 @@ export const router = createBrowserRouter([
         children: [
           {path:'/teacher/productivity',element:<TeacherProductivity/>},
           { path: '/teacher/documents', element: <PersonalDocumentsPage /> },
+          { path: '/teacher/curriculum', element: <CurriculumExplorer /> },
           {path:'/teacher/subscribe',element:<TeacherSubscribe/>},
           {path:'/teacher/report-book',element:<ReportBook/>},
           {path:'/teacher/music',element:<MusicAssessment/>},
