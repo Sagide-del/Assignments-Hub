@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { guidanceGaps, unsuitable } from "./alignment.policy";
 import { DESIGN_SNAPSHOT, DesignImportService } from "./design-import.service";
+import { CurriculumEligibilityService } from "./eligibility.service";
 import { CurriculumReviewService, rightsHolder } from "./review.service";
 import { compareOutcomes, findSubStrand, sameSubStrand, settledProblems, SUPPLEMENT_COLUMNS, supplementEntries } from "./supplement.policy";
 import { SupplementService } from "./supplement.service";
@@ -42,6 +43,18 @@ describe("Supplementary curriculum information", () => {
     expect([unsuitable("ASSESSMENT_RUBRICS", "PP1"), unsuitable("PRACTICAL_ACTIVITY", "PP2"), unsuitable("EXAMINATIONS", "G1"), unsuitable("MOCK_EXAMINATIONS", "DTE")]).toEqual([null, null, null, null]);
     expect([guidanceGaps("EXAMINATIONS", {}).required, guidanceGaps("EXAMINATIONS", { assessmentRubric: "x" }).required]).toEqual([["assessmentGuidance"], []]);
   });
+  it("keeps what an assessment text covers without calling it missing", () => {
+    const { entries, faults } = supplementEntries(csv([{ ...line, field: "assessment_rubric", text: "Cuts: always | often" }, { ...line, field: "assessment_scope", text: "Printed once for the whole strand." }]));
+    expect([entries[0].fields.assessmentScope.text, faults]).toEqual(["Printed once for the whole strand.", []]);
+    expect(Object.values(guidanceGaps("EXAMINATIONS", {})).flat()).not.toContain("assessmentScope");
+  });
+  it("uses KICD's own copy of an approved outcome instead of repeating it from a transcription", async () => {
+    const row = (source_state: string, subStrand: string, outcome: string, version = "2025") => ({ fingerprint: "f", course: "c", source_subject: "Fixture", source_state, subStrand, outcome, edition_details: { version } });
+    const rows = [row("TRANSCRIPTION", "1.1 Cutting", "Cut a square."), row("KICD_PREVIEW", "1.1 Cutting: paper", "cut a square"), row("TRANSCRIPTION", "1.1 Cutting", "name the edges"), row("TRANSCRIPTION", "1.1 Cutting", "cut a square", "2024"), row("TRANSCRIPTION", "1.2 Folding", "cut a square")];
+    const found = await new CurriculumEligibilityService({ $queryRaw: async () => rows } as any).approved({ audience: "SCHOOL", level: "G10", subject: "Fixture" } as any);
+    expect(found.map((o) => [o.subStrand, o.outcome, (o.edition_details as any).version])).toEqual([["1.1 Cutting: paper", "cut a square", "2025"], ["1.1 Cutting", "name the edges", "2025"], ["1.1 Cutting", "cut a square", "2024"], ["1.2 Folding", "cut a square", "2025"]]);
+    expect(found[0]).not.toHaveProperty("source_state");
+  });
   it("asks the right holder for permission", () =>
     expect(["KICD_PREVIEW", "KICD_DOWNLOAD", "TRANSCRIPTION", "SUPPLIED"].map(rightsHolder)).toEqual(["KICD", "KICD", "TRANSCRIBER", "OWNER"]));
 });
@@ -49,11 +62,13 @@ describe("Supplementary curriculum information", () => {
 const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
 (DATABASE ? describe : describe.skip)("Supplements, rights and shared review", () => {
   let db: PrismaClient;
-  afterAll(() => db?.$disconnect());
-  it("adds information once, keeps people's decisions, and approves only what is checked and permitted", async () => {
+  beforeAll(() => {
     const url = new URL(DATABASE!);
     if (url.hostname !== "127.0.0.1" || !/^\/curriculum_\w*test$/.test(url.pathname)) throw Error("Use a disposable local curriculum_*test database");
     db = new PrismaClient({ datasources: { db: { url: DATABASE! } } });
+  });
+  afterAll(() => db?.$disconnect());
+  it("adds information once, keeps people's decisions, and approves only what is checked and permitted", async () => {
     const designs = new DesignImportService(db as any), reviews = new CurriculumReviewService(db as any), supplements = new SupplementService(db as any), f = { fingerprint: DESIGN_SNAPSHOT };
     const tag = randomUUID().slice(0, 8), subject = `Extra ${tag}`, course = `G10-extra-${tag}`;
     const table = (sub: string, outcomes: string) => `| Strand | Sub Strand | Specific Learning Outcomes | Suggested Learning Experiences | Suggested Key Inquiry Questions |\n| 1.0 Fixtures | ${sub} | By the end of the sub strand, the learner should be able to: ${outcomes}. | The learner tries fixture task ${tag}. | Why a fixture? |`;
@@ -109,5 +124,34 @@ const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
     const held = await db.curriculumReview.findFirstOrThrow({ where: { ...f, edition_id: edition } });
     await reviews.decide({ ...f, type: "EDITION", id: edition, action: "WITHDRAW_RIGHTS", reason: "Permission ended", expectedVersion: held.version } as any, admin);
     expect(await db.curriculumReview.findFirstOrThrow({ where: { ...f, edition_id: edition } })).toMatchObject({ status: "WITHDRAWN", rights_confirmed: false });
+  }, 60_000);
+  it("completes KICD's own copy beside a transcription and never teaches an outcome twice", async () => {
+    const tag = randomUUID().slice(0, 8), subject = `Copies ${tag}`, course = `G10-copies-${tag}`, f = { fingerprint: DESIGN_SNAPSHOT }, url = `https://example.test/${tag}`;
+    const school = await db.school.create({ data: { name: "Copies", code: `CX${tag}` } }), admin = (await db.user.create({ data: { name: "Admin", role: "PLATFORM_ADMIN", schoolId: school.id } })) as any;
+    const supplements = new SupplementService(db as any), reviews = new CurriculumReviewService(db as any);
+    const { edition: supplied } = await new DesignImportService(db as any).importSupplied(
+      { buffer: Buffer.from(`| Strand | Sub Strand | Specific Learning Outcomes |\n| 1.0 Fixtures | 1.1 Cutting | By the end of the sub strand, the learner should be able to: a) cut a fixture square, b) name the fixture edges. |\n\n${tag}`), originalname: "t.md" },
+      { level: "G10", subject, version: "2025", publication: "UNCONFIRMED", usageNote: "Invented fixture for a test database." } as any);
+    // The two copies a real subject has: somebody's transcription, and KICD's own document. Imported rows are never edited, so both are created here.
+    const old = await db.curriculumImportEdition.findFirstOrThrow({ where: { ...f, id: supplied } });
+    const document = await db.curriculumImportDocument.findFirstOrThrow({ where: { ...f, id: old.document } });
+    const range = await db.curriculumImportSourceRange.findFirstOrThrow({ where: { ...f, course } });
+    const kicd = `${supplied}-kicd`;
+    await db.curriculumImportDocument.create({ data: { ...document, id: `${tag}-kicd`, preview_url: url } as any });
+    await db.curriculumImportEdition.create({ data: { ...old, id: kicd, document: `${tag}-kicd`, source_state: "KICD_PREVIEW" } as any });
+    await db.curriculumImportSourceRange.create({ data: { ...range, edition: kicd } as any });
+
+    const row = { level: "G10", subject, source: "KICD fixture", url, origin: "KICD", number: "1.1", sub_strand: "Cutting", pages: "4" };
+    const file = csv([{ ...row, field: "strand", text: "1.0 Fixtures" }, { ...row, field: "sub_strand_title", text: "1.1 Cutting" }, { ...row, field: "outcomes", text: "cut a fixture square\nname the fixture edges" }, { ...row, field: "values", text: "Care" }]);
+    expect((await supplements.import(file, admin, true)).results).toMatchObject([{ state: "ADDED", added: 2 }]);
+    expect((await supplements.import(file, admin, true)).results).toMatchObject([{ state: "ALREADY_IMPORTED" }]);
+    // The same printed number again: other outcomes make it another sub-strand, the same outcomes under another title stay a question.
+    const again = (title: string, outcomes: string) => csv([{ ...row, sub_strand: title, pages: "9", field: "strand", text: "1.0 Fixtures" }, { ...row, sub_strand: title, pages: "9", field: "sub_strand_title", text: `1.1 ${title}` }, { ...row, sub_strand: title, pages: "9", field: "outcomes", text: outcomes }]);
+    expect((await supplements.import(again("Painting", "paint a fixture wall\nclean the fixture brushes"), admin, false)).results).toMatchObject([{ state: "ADDED", added: 2 }]);
+    expect((await supplements.import(again("Painting", "cut a fixture square\nname the fixture edges"), admin, false)).results).toMatchObject([{ state: "TITLE_DIFFERS" }]);
+    expect((await supplements.import(again("Cutting", "cut a fixture circle\nname the fixture curves"), admin, false)).results).toMatchObject([{ state: "ADDED", removed: 0 }]);
+    const rows = await db.curriculumImportCandidate.findMany({ where: { ...f, course } });
+    expect(rows.map((r) => r.edition).sort()).toEqual([supplied, supplied, kicd, kicd].sort());
+    expect(await db.curriculumReview.count({ where: { ...f, candidate_id: { in: rows.map((r) => r.id) } } })).toBe(0);
   }, 60_000);
 });

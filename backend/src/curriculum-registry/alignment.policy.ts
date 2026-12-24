@@ -8,8 +8,10 @@ export const GUIDANCE_FIELDS = [
 ] as const;
 /** Printed for nearly every sub-strand. A subject counts as complete when all its approved outcomes have these. */
 export const CORE_GUIDANCE = ["learningExperiences", "inquiryQuestions", "coreCompetencies", "values", "pertinentIssues"] as const;
+/** What the assessment text covers when the design prints it once for a whole strand or subject. Says more about the text; never missing on its own. */
+export const SCOPE_FIELD = "assessmentScope";
 export type GuidanceField = (typeof GUIDANCE_FIELDS)[number];
-export type Guidance = Partial<Record<GuidanceField, string>>;
+export type Guidance = Partial<Record<GuidanceField | typeof SCOPE_FIELD, string>>;
 
 export const ALIGNMENTS = ["VERIFIED_ALIGNED", "PARTIALLY_ALIGNED", "ENRICHMENT", "REQUIRES_REVIEW"] as const;
 export type LinkAlignment = (typeof ALIGNMENTS)[number];

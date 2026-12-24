@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { PrismaService } from "../prisma/prisma.service";
 import { subjectKey } from "../student/student-scope.policy";
-import { GUIDANCE_FIELDS } from "./alignment.policy";
+import { GUIDANCE_FIELDS, SCOPE_FIELD } from "./alignment.policy";
 import { effectiveDetails, openProblems } from "./eligibility.service";
 import { ReviewAction, ReviewDecisionDto, ReviewEntity, ReviewStatus, ReviewTargetDto, RightsHolder, RightsRecordDto, SubjectDecisionDto, SubjectScopeDto } from "./registry.dto";
 
@@ -13,7 +13,7 @@ export const CORRECTABLE: Record<ReviewEntity, readonly string[]> = {
   COURSE: ["label", "pathway", "track", "notes"],
   EDITION: ["title", "year", "version", "publication", "notes"],
   // Guidance is copied from the official design by a reviewer and approved together with its outcome.
-  CANDIDATE: ["strand", "subStrand", "outcome", ...GUIDANCE_FIELDS, "guidancePages", "notes"],
+  CANDIDATE: ["strand", "subStrand", "outcome", ...GUIDANCE_FIELDS, SCOPE_FIELD, "guidancePages", "notes"],
 };
 const FROM: Record<ReviewAction, readonly ReviewStatus[]> = {
   APPROVE: ["PENDING"],

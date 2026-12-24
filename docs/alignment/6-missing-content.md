@@ -1,5 +1,7 @@
 # 6. Missing academic content
 
+> **After Phase 2E:** with the combined supplement imported, assessment information is complete for 249 of 280 subjects from KICD's own copies, partial for 30, and missing for Grade 9 Arabic, whose preview is blocked. Nothing is approved. The figures below describe the registry before that import.
+
 ## Academic exceptions still open
 
 A person must settle these. None can be approved in bulk.

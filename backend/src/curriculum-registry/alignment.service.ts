@@ -3,7 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { allowedAssignmentSubject } from "../student/assignment-subjects";
 import { StudentScope, subjectKey } from "../student/student-scope.policy";
 import {
-  CoverageCode, CurriculumProvenance, effectiveAlignment, GENERATION_CONTRACT, Guidance, guidanceGaps, GUIDANCE_FIELDS, unsuitable,
+  CoverageCode, CurriculumProvenance, effectiveAlignment, GENERATION_CONTRACT, Guidance, guidanceGaps, GUIDANCE_FIELDS, SCOPE_FIELD, unsuitable,
   isAmbiguousMathematics, isOfficiallyVerified, LinkAlignment, OutcomeReference, overallAlignment, resolveVersion,
 } from "./alignment.policy";
 import { CAPABILITIES } from "./capabilities";
@@ -62,7 +62,7 @@ export class CurriculumAlignmentService {
       audience: q.audience, level: q.level, subject: first.subject, pathway: first.course_details.pathway ?? null,
       track: first.course_details.track ?? null, version, otherVersions: others,
       outcomes: chosen.map((r) => {
-        const guidance: Guidance = Object.fromEntries(GUIDANCE_FIELDS.filter((f) => r.details[f]).map((f) => [f, r.details[f]]));
+        const guidance: Guidance = Object.fromEntries([...GUIDANCE_FIELDS, SCOPE_FIELD].filter((f) => r.details[f]).map((f) => [f, r.details[f]]));
         return {
           fingerprint: r.fingerprint, id: r.id, version: r.version, strand: r.strand, subStrand: r.subStrand, outcome: r.outcome,
           guidance, missingGuidance: GUIDANCE_FIELDS.filter((f) => !guidance[f]),

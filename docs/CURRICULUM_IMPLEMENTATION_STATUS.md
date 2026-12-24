@@ -29,6 +29,7 @@ Branch `feature/master-curriculum-database`. Not deployed; not merged to `main`.
 - [ ] Review academic content. Nothing has been approved.
 - [ ] Resolve Grade 9 Arabic (blocked) and Grade 9 CRE (no separate listing) with KICD.
 - [ ] Import the designs into production, then review and approve them.
-- [ ] Add the printed rubrics and assessment methods for 152 subjects (`alignment/6-missing-content.md`).
+- [x] Read the printed rubrics and assessment methods from KICD’s previews (Phase 2E). They are in a supplement file kept outside the repository.
+- [ ] Import that file into production, and work through its exceptions list.
 - [ ] File the written evidence of KICD's permission; ask the transcribers for theirs.
 - [ ] Authorise paid AI and check real output before switching generation on.

@@ -5,7 +5,8 @@ import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interfa
 import { PrismaService } from "../prisma/prisma.service";
 import { outcomeKey } from "./design-pack";
 import { courseId, DESIGN_SNAPSHOT } from "./design-import.service";
-import { compareOutcomes, findSubStrand, HEADINGS, sameSubStrand, settledProblems, SupplementEntry, supplementEntries } from "./supplement.policy";
+import { rightsHolder } from "./review.service";
+import { bareNumber, compareOutcomes, findSubStrand, HEADINGS, sameSubStrand, settledProblems, SupplementEntry, supplementEntries } from "./supplement.policy";
 
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 type Tx = Prisma.TransactionClient;
@@ -53,14 +54,32 @@ export class SupplementService {
     const subs = await tx.curriculumImportSubStrand.findMany({ where: { ...f, course, edition: { in: editions.map((x) => x.id) } }, include: { supplements: { orderBy: { id: "asc" } } } });
     if (subs.some((s) => s.supplements.some((x) => x.content_hash === hash))) return end("ALREADY_IMPORTED");
     const latest = (s: (typeof subs)[number]) => Object.assign({}, ...s.supplements.map((x) => x.fields)) as Record<string, string>;
-    const target = findSubStrand(subs.map((s) => ({ ...s, name: latest(s).subStrand ?? s.name })), e);
+    const named = subs.map((s) => ({ ...s, name: latest(s).subStrand ?? s.name }));
+    // A complete entry from KICD's own document belongs in that document's copy, whatever a transcription already holds.
+    const own = editions.filter((x) => e.origin === "KICD" && !!e.url && x.document_ref.preview_url === e.url && rightsHolder(x.source_state) === "KICD");
+    const complete = !e.record && !!e.outcomes && !!e.fields.strand && !!e.fields.subStrand;
+    const official = own.length === 1 ? findSubStrand(named.filter((s) => s.edition === own[0].id), e) : "NOT_FOUND";
+    let target = typeof official !== "string" || (own.length === 1 && complete) ? official : findSubStrand(named, e);
     const [first, last = first] = (e.pages.match(/\d+/g) ?? []).map(Number);
+    // KICD sometimes prints one number or title twice. The outcomes and pages then say which sub-strand is meant, or that it is a further one.
+    if (own.length === 1 && complete && target !== "NOT_FOUND") {
+      const found = target, printed = new Set(e.outcomes!.map(outcomeKey));
+      const rivals = typeof found !== "string" ? [found] : named.filter((s) => s.edition === own[0].id && (!e.number || bareNumber(s.number) === bareNumber(e.number)));
+      const held = await tx.curriculumImportCandidate.findMany({ where: { ...f, sub_strand: { in: rivals.map((s) => s.id) } }, include: { review: true } });
+      const shared = (id: string) => held.filter((c) => c.sub_strand === id && c.review?.status !== "REJECTED" && printed.has(outcomeKey(((c.review?.details ?? {}) as Record<string, string>).outcome ?? c.action_hint))).length;
+      const alike = rivals.filter((s) => shared(s.id) * 2 >= printed.size);
+      if (typeof found !== "string") {
+        // The same heading over another list on other pages is not a correction of this one.
+        if (!alike.length && found.edition === own[0].id && found.first_page && first && Math.abs(found.first_page - first) > 1) target = "NOT_FOUND";
+      } else if (!alike.length) target = "NOT_FOUND";
+      else if (alike.length === 1 && found === "AMBIGUOUS") target = alike[0];
+    }
     const text = Object.fromEntries(Object.entries(e.fields).map(([k, v]) => [k, v.text]));
 
     if (typeof target === "string") {
       // A sub-strand the import missed: added only when its heading and complete list are supplied.
       if (target !== "NOT_FOUND" || e.record || !e.outcomes || !text.strand || !text.subStrand) return end(target);
-      const same = editions.filter((x) => x.document_ref.preview_url === e.url), edition = same.length === 1 ? same[0] : editions.length === 1 ? editions[0] : null;
+      const same = own.length ? own : editions.filter((x) => x.document_ref.preview_url === e.url), edition = same.length === 1 ? same[0] : editions.length === 1 ? editions[0] : null;
       if (!edition) return end("AMBIGUOUS");
       const { strand, subStrand, ...guidance } = text, id = `${course}-${edition.id}-add-${hash.slice(0, 12)}`, page = first || 1;
       if (apply) {
@@ -121,8 +140,10 @@ export class SupplementService {
   }
 
   /** Outcomes the same sub-strand already has in another copy of the same edition, so they are not added twice. */
-  private async heldElsewhere(tx: Tx, s: { course: string; edition: string; number: string | null }, title: string, own: { version: string | null }, editions: { id: string; version: string | null }[]) {
-    const copies = editions.filter((x) => x.id !== s.edition && (!x.version || !own.version || x.version === own.version)).map((x) => x.id);
+  private async heldElsewhere(tx: Tx, s: { course: string; edition: string; number: string | null }, title: string, own: { version: string | null }, editions: { id: string; version: string | null; source_state: string }[]) {
+    // An official copy must stand on its own: what only a transcription holds cannot be used without its author's permission.
+    const mine = rightsHolder(editions.find((x) => x.id === s.edition)!.source_state);
+    const copies = editions.filter((x) => x.id !== s.edition && (mine !== "KICD" || rightsHolder(x.source_state) === "KICD") && (!x.version || !own.version || x.version === own.version)).map((x) => x.id);
     if (!copies.length) return new Set<string>();
     const f = { fingerprint: DESIGN_SNAPSHOT };
     const others = await tx.curriculumImportSubStrand.findMany({ where: { ...f, course: s.course, edition: { in: copies } }, include: { supplements: { orderBy: { id: "asc" } } } });

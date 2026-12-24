@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { key, subjectKey } from "../student/student-scope.policy";
+import { outcomeKey } from "./design-pack";
 import { EligibleQueryDto } from "./registry.dto";
 
 export const TEACHER_EDUCATION_LEVEL = "DTE";
@@ -71,7 +72,7 @@ export class CurriculumEligibilityService {
 
   async approved({ audience, level, subject }: EligibleQueryDto): Promise<ApprovedOutcome[]> {
     if ((audience === "TEACHER_EDUCATION") !== (level === TEACHER_EDUCATION_LEVEL)) return [];
-    const rows = await this.db.$queryRaw<(ApprovedOutcome & { source_subject: string; page_no: number; ordinal: number })[]>`
+    const rows = await this.db.$queryRaw<(ApprovedOutcome & { source_subject: string; source_state: string | null; page_no: number; ordinal: number })[]>`
       SELECT q.*, q.details->>'strand' AS strand, q.details->>'subStrand' AS "subStrand", q.details->>'outcome' AS outcome FROM (
       SELECT c.fingerprint, c.id, c.course, k.level, coalesce(kr.details->>'label', s.label) AS subject,
         s.label AS source_subject, c.edition, CASE WHEN n.id IS NULL THEN c.page_no ELSE n.first_page END AS page, c.page_no, c.ordinal,
@@ -79,6 +80,7 @@ export class CurriculumEligibilityService {
         jsonb_strip_nulls(jsonb_build_object('pathway', k.pathway, 'track', k.track)) || kr.details AS course_details,
         (SELECT jsonb_strip_nulls(jsonb_build_object('version', e.version, 'publication', e.publication)) FROM curriculum_import_edition e
           WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) || er.details AS edition_details,
+        (SELECT e.source_state FROM curriculum_import_edition e WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) AS source_state,
         (SELECT e.drive_title FROM curriculum_import_edition e WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) AS edition_title,
         (SELECT d.preview_url FROM curriculum_import_edition e JOIN curriculum_import_document d ON d.fingerprint = e.fingerprint AND d.id = e.document
           WHERE e.fingerprint = c.fingerprint AND e.id = c.edition) AS preview_url,
@@ -87,8 +89,11 @@ export class CurriculumEligibilityService {
       ORDER BY q.fingerprint, q.course, q.page_no, q.ordinal`;
     // Teacher-education areas keep exact names; school subjects use known aliases.
     const match = audience === "TEACHER_EDUCATION" ? key : subjectKey;
+    // An outcome approved in KICD's own copy is not repeated from a transcription of the same version.
+    const same = (r: (typeof rows)[number]) => JSON.stringify([r.fingerprint, r.course, r.edition_details.version ?? null, /^\d+(\.\d+)*/.exec(r.subStrand ?? "")?.[0].replace(/\.0$/, "") ?? outcomeKey(r.subStrand ?? ""), outcomeKey(r.outcome ?? "")]);
+    const official = new Set(rows.filter((r) => r.source_state !== "TRANSCRIPTION").map(same));
     return rows
-      .filter((r) => match(r.source_subject) === match(subject))
-      .map(({ source_subject: _omit, page_no: _page, ordinal: _ordinal, ...row }) => row);
+      .filter((r) => match(r.source_subject) === match(subject) && (r.source_state !== "TRANSCRIPTION" || !official.has(same(r))))
+      .map(({ source_subject: _omit, source_state: _state, page_no: _page, ordinal: _ordinal, ...row }) => row);
   }
 }

@@ -47,8 +47,8 @@ If every record without a problem were approved. Today, with nothing approved, a
 | --- | --- | --- |
 | Notes, worksheets, assignments, practice questions, revision, practical and laboratory activities | Nothing | 250 of 250 school subjects |
 | Lesson plans, schemes of work | Learning experiences and inquiry questions | 250 of 250; 8 lack a few sub-strands |
-| Examinations, marking guides | Assessment methods or rubric | 114 of 236; not offered in pre-primary |
-| Assessment rubrics | Assessment methods or rubric | 114 of 250; in pre-primary these are observation rubrics |
+| Examinations, marking guides | Assessment methods or rubric | 211 of 236, the other 25 in part; teacher education 19 of 30, the other 11 in part; not offered in pre-primary |
+| Assessment rubrics | Assessment methods or rubric | 220 of 250, the other 30 in part; teacher education as above; in pre-primary these are observation rubrics |
 | Teacher education guides, journals, case studies, templates and aids | Nothing | 30 of 30 |
 | Teacher education sample lesson plans | Learning experiences and inquiry questions | 30 of 30; 3 lack a few sub-strands |
 | Mock examinations | Assessment methods or rubric | 0 of 30 |

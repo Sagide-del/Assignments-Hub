@@ -37,6 +37,7 @@ A UTF-8 CSV with one row for each piece of information.
 | `core_competencies`, `values`, `pertinent_issues` | Core competencies; values; pertinent and contemporary issues |
 | `learning_experiences`, `inquiry_questions` | Suggested learning experiences; key inquiry questions |
 | `assessment_rubric`, `assessment_methods` | Rubric; assessment methods |
+| `assessment_scope` | What the assessment text covers, when the design prints it once for a whole strand or subject |
 | `learning_resources`, `cross_curricular`, `lesson_allocation` | Resources; links to other subjects; lessons |
 | `practical_activities`, `community_service`, `support_activities` | Practical work; community service learning; non-formal activities |
 | `inclusive_guidance`, `key_content` | Inclusive learning guidance; key content |
@@ -47,6 +48,8 @@ A UTF-8 CSV with one row for each piece of information.
 - A row that matches no sub-strand, or more than one, is reported and not imported.
 - With `outcomes`, matching outcomes stay, misread ones are corrected, missing ones are added, and text that is not in the printed list is set aside as rejected. A reviewer can reopen it.
 - If the number is new and `strand`, `sub_strand_title` and `outcomes` are all given, the sub-strand is added.
+- A complete entry whose `url` is KICD's own document goes to KICD's copy, even if a transcription already holds that sub-strand. Once both are approved, an outcome is used from KICD's copy only.
+- If KICD prints one number twice, the outcomes and pages decide whether the row is the same sub-strand or a further one.
 - Imported rows are never changed or deleted. Corrections are review entries with history.
 - Anything a person has already decided is left alone. Withdraw an approval before correcting it.
 - Importing the same file again changes nothing.

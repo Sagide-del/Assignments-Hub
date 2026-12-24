@@ -77,7 +77,7 @@ const fields: Record<ReviewEntity, [string, string][]> = {
   CANDIDATE: [["strand", "Strand"], ["subStrand", "Sub-strand"], ["outcome", "Learning outcome"],
     ["learningExperiences", "Suggested learning experiences"], ["inquiryQuestions", "Key inquiry questions"],
     ["coreCompetencies", "Core competencies"], ["values", "Values"], ["pertinentIssues", "Pertinent and contemporary issues"],
-    ["assessmentGuidance", "Assessment guidance"], ["assessmentRubric", "Assessment rubric"], ["suggestedResources", "Suggested resources"], ["keyContent", "Key content"],
+    ["assessmentGuidance", "Assessment guidance"], ["assessmentRubric", "Assessment rubric"], ["assessmentScope", "What the assessment text covers"], ["suggestedResources", "Suggested resources"], ["keyContent", "Key content"],
     ["crossCurricular", "Links to other subjects"], ["supportActivities", "Suggested support activities"],
     ["practicalActivities", "Practical activities"], ["communityService", "Community service learning"], ["inclusiveGuidance", "Inclusive learning guidance"],
     ["lessonAllocation", "Lesson allocation"], ["guidancePages", "Source pages for the guidance above"], ["notes", "Notes"]],

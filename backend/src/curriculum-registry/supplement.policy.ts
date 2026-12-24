@@ -1,4 +1,4 @@
-import { GUIDANCE_FIELDS } from "./alignment.policy";
+import { GUIDANCE_FIELDS, SCOPE_FIELD } from "./alignment.policy";
 import { bare, likeness, outcomeKey, pairs, readCsv } from "./design-pack";
 
 /**
@@ -13,7 +13,7 @@ export const OUTCOMES = "outcomes";
 /** Everyday names for the stored fields. */
 const NAMES: Record<string, string> = {
   core_competencies: "coreCompetencies", values: "values", pertinent_issues: "pertinentIssues", learning_experiences: "learningExperiences",
-  inquiry_questions: "inquiryQuestions", assessment_rubric: "assessmentRubric", assessment_methods: "assessmentGuidance",
+  inquiry_questions: "inquiryQuestions", assessment_rubric: "assessmentRubric", assessment_methods: "assessmentGuidance", assessment_scope: SCOPE_FIELD,
   learning_resources: "suggestedResources", cross_curricular: "crossCurricular", lesson_allocation: "lessonAllocation",
   practical_activities: "practicalActivities", community_service: "communityService", support_activities: "supportActivities",
   inclusive_guidance: "inclusiveGuidance", key_content: "keyContent", strand: "strand", sub_strand_title: "subStrand", outcomes: OUTCOMES,
@@ -64,7 +64,7 @@ export function supplementEntries(csv: string): { entries: SupplementEntry[]; fa
 }
 
 export interface KnownSubStrand { id: string; edition: string; number: string | null; name: string }
-const bareNumber = (n: string | null) => (n ?? "").replace(/\.0$|\.$/g, "");
+export const bareNumber = (n: string | null) => (n ?? "").replace(/\.0$|\.$/g, "");
 const overlap = (a: string, b: string) => { const x = bare(a), y = bare(b); return x && y ? (x.includes(y) || y.includes(x) ? 1 : likeness({ t: x, p: pairs(x) }, { t: y, p: pairs(y) })) : 0; };
 /** The same sub-strand in two copies: the titles agree, and so do the numbers where both copies print one. */
 export const sameSubStrand = (a: Pick<KnownSubStrand, "number" | "name">, b: Pick<KnownSubStrand, "number" | "name">) =>
