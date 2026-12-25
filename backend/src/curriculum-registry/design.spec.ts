@@ -67,6 +67,9 @@ describe("Curriculum context", () => {
   it("matches a topic closely or not at all", () => {
     expect(selectOutcomes(all, { topic: "Plant cell" }).map((x) => x.id)).toEqual(["a", "b"]);
     expect(selectOutcomes(all, { topic: "Trigonometric ratios" })).toEqual([]);
+    const twice = ["1.3", "4.3"].map((n) => ({ ...all[0], id: n, strand: `${n} Grammar`, subStrand: `${n}.1 Word Classes` }));
+    expect(selectOutcomes(twice, { strand: "1.3 Grammar", subStrand: "1.3.1 Word Classes" }).map((x) => x.id)).toEqual(["1.3"]);
+    expect(selectOutcomes(twice, { subStrand: "Word Classes" })).toHaveLength(2);
     expect(selectOutcomes(all, { strand: "energy" }).map((x) => x.id)).toEqual(["c"]);
     expect(selectOutcomes(all, { strand: "Energy", subStrand: "Plant cells" })).toEqual([]);
     expect(selectOutcomes(all, {})).toHaveLength(3);

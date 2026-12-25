@@ -345,12 +345,18 @@ export class CurriculumReviewService {
       SELECT c.id, c.course, c.edition, v.d->>'strand' AS strand, coalesce(er.status = 'APPROVED', FALSE) AS edition_approved, coalesce(kr.status = 'APPROVED', FALSE) AS course_approved,
         CASE WHEN ${q.action} = 'WITHDRAW' THEN NULL
           WHEN NOT coalesce(er.rights_confirmed, FALSE) THEN 'RIGHTS_NOT_RECORDED'
+          -- An older edition counts only for a subject that has nothing newer, so two versions of a subject are never mixed.
+          WHEN ${held} AND coalesce(er.details->>'publication', e.publication, '') = 'SUPERSEDED' AND EXISTS (
+            SELECT 1 FROM curriculum_import_course k2 JOIN curriculum_import_candidate c2 ON c2.fingerprint = k2.fingerprint AND c2.course = k2.id
+              JOIN curriculum_import_edition e2 ON e2.fingerprint = c2.fingerprint AND e2.id = c2.edition
+              LEFT JOIN curriculum_review er2 ON er2.fingerprint = e2.fingerprint AND er2.edition_id = e2.id
+            WHERE k2.fingerprint = k.fingerprint AND k2.level = k.level AND k2.subject = k.subject AND coalesce(er2.details->>'publication', e2.publication, '') <> 'SUPERSEDED') THEN 'SOURCE_NOT_APPROVED'
           WHEN ${also} AND NOT ${held} AND er.status = 'PENDING' AND coalesce(er.details->>'publication', e.publication, '') = 'DRAFT' THEN 'DRAFT_SOURCE'
           WHEN er.status <> 'APPROVED' AND NOT (${also} AND er.status = 'PENDING' AND e.source_state !~* 'block|unavailable|inaccessible' AND e.preview_hash IS NOT NULL
-            AND (e.pages IS NOT NULL OR e.version IS NOT NULL) AND coalesce(er.details->>'publication', e.publication, '') <> 'SUPERSEDED') THEN 'SOURCE_NOT_APPROVED'
+            AND (e.pages IS NOT NULL OR e.version IS NOT NULL) AND (${held} OR coalesce(er.details->>'publication', e.publication, '') <> 'SUPERSEDED')) THEN 'SOURCE_NOT_APPROVED'
           WHEN coalesce(kr.status::text, 'PENDING') <> 'APPROVED' AND NOT (${also} AND coalesce(kr.status::text, 'PENDING') = 'PENDING') THEN 'SUBJECT_NOT_APPROVED'
           WHEN n.id IS NULL THEN 'INCOMPLETE'
-          WHEN cardinality(p.open) > 0 THEN 'NEEDS_CHECKING'
+          WHEN NOT ${held} AND cardinality(p.open) > 0 THEN 'NEEDS_CHECKING'
           WHEN coalesce(v.d->>'strand', '') = '' OR coalesce(v.d->>'subStrand', '') = '' OR length(coalesce(v.d->>'outcome', '')) < 8 THEN 'INCOMPLETE'
           WHEN NOT ${held} AND EXISTS (SELECT 1 FROM curriculum_supplement x WHERE x.fingerprint = n.fingerprint AND x.sub_strand = n.id AND x.note ~* 'read once') THEN 'READ_ONCE'
           WHEN NOT ${held} AND coalesce(v.d->>'assessmentRubric', v.d->>'assessmentGuidance', '') = '' THEN 'NO_ASSESSMENT' END AS excluded

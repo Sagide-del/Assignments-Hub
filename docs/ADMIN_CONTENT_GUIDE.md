@@ -2,7 +2,7 @@
 
 **The short way:** open **Create & publish**, choose the topic, press **Generate**, read the result, then press **Approve and publish**. Everything generated is saved in the **Content library** at once. The steps below are the detailed tools, found under **All tools**.
 
-Before the first use, press **Approve all KICD documents** on the Overview page once. It is recorded in your name. Outcomes whose two readings differ, and editions KICD has replaced, are left out.
+Learning outcomes are approved automatically when the server starts, while `CURRICULUM_AUTO_APPROVE_ENABLED` is `true` in Railway. It is recorded in the name of the first Super Admin. Outcomes a person rejected or withdrew, and an older edition of a subject that has a newer one, are left out.
 
 Everything is under **Workspace tools → Curriculum registry** (`/platform/curriculum-registry`). No terminal is needed.
 

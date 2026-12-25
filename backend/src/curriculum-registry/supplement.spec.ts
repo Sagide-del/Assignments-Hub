@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { guidanceGaps, unsuitable } from "./alignment.policy";
+import { CurriculumAutoApproveService } from "./auto-approve.service";
 import { DESIGN_SNAPSHOT, DesignImportService } from "./design-import.service";
 import { CurriculumEligibilityService } from "./eligibility.service";
 import { CurriculumReviewService, rightsHolder } from "./review.service";
@@ -125,6 +126,10 @@ const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
     // The platform owner may accept every document held, drafts and single readings included. Permission and open problems still count.
     expect(await reviews.subjectCount({ ...scope, held: "yes" } as any)).toMatchObject({ ready: 7, excluded: {} });
     expect(await reviews.subjectCount({ ...scope, sources: undefined, held: "yes" } as any)).toMatchObject({ ready: 0, excluded: { SOURCE_NOT_APPROVED: 7 } });
+    // Without the setting a start approves nothing.
+    const auto = new CurriculumAutoApproveService(db as any, reviews), run = jest.spyOn(auto, "run").mockResolvedValue(undefined);
+    auto.onApplicationBootstrap();
+    expect(run).not.toHaveBeenCalled();
     await db.curriculumReview.updateMany({ where: { ...f, edition_id: edition }, data: { details: { rightsHolder: "OWNER" } } });
     const open = await count();
     expect(open).toMatchObject({ ready: 5, waiting: 7, strands: [{ name: "1.0 Fixtures", ready: 5 }] });

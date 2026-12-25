@@ -105,12 +105,13 @@ export class CurriculumBatchService {
     if (jobs.length > MAX_JOBS) throw new BadRequestException(`This makes ${jobs.length} jobs; one request may have at most ${MAX_JOBS}. Choose fewer subjects or one strand.`);
     const cost_usd = Math.round(sum((p) => p.estimate.cost_usd) * 1e6) / 1e6;
     const budget_needed_usd = Math.ceil((cost_usd + (jobs.length ? aiCost(0, MAX_OUTPUT_TOKENS) : 0)) * 100) / 100;
+    const highest_usd = Math.max(budget_needed_usd, Math.round(sum((p) => p.estimate.highest_usd) * 100) / 100);
     return {
       ...parts[0], jobs, refused, model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-v4-pro",
       subjects: parts.map((p) => ({ subject: p.subject, sub_strands: p.jobs.length, resources: p.resources, already_saved: p.already_saved, ai_requests: p.ai_requests, cost_usd: p.estimate.cost_usd })),
       coverage: { approved, blocked }, skipped: parts.flatMap((p) => p.skipped),
       resources: sum((p) => p.resources), already_saved: sum((p) => p.already_saved), ai_requests: sum((p) => p.ai_requests),
-      estimate: { input_tokens: sum((p) => p.estimate.input_tokens), output_tokens: sum((p) => p.estimate.output_tokens), cost_usd, budget_needed_usd, prices: aiPrices() },
+      estimate: { input_tokens: sum((p) => p.estimate.input_tokens), output_tokens: sum((p) => p.estimate.output_tokens), cost_usd, budget_needed_usd, highest_usd, prices: aiPrices() },
       within_budget: dto.budget_usd === undefined ? null : budget_needed_usd <= dto.budget_usd,
     };
   }
@@ -150,11 +151,13 @@ export class CurriculumBatchService {
     const cost_usd = aiCost(input_tokens, output_tokens);
     // Room for the last request to be as long as it is allowed to be, which it rarely is.
     const reserve_usd = jobs.length ? aiCost(0, MAX_OUTPUT_TOKENS) : 0, budget_needed_usd = Math.ceil((cost_usd + reserve_usd) * 100) / 100;
+    // Every request at its longest. With this limit no request of the batch has to wait for another to settle.
+    const highest_usd = Math.max(budget_needed_usd, Math.ceil(aiCost(input_tokens * 1.5, ai_requests * MAX_OUTPUT_TOKENS) * 100) / 100);
     return {
       enabled: this.curriculum.flag("CURRICULUM_GENERATION_ENABLED"),
       destination: place, jobs, skipped: skipped.map(({ strand, subStrand, missing }) => ({ strand, subStrand, missing })),
       resources: jobs.reduce((n, j) => n + j.quantity, 0), already_saved, ai_requests,
-      estimate: { input_tokens, output_tokens, cost_usd, budget_needed_usd, prices: aiPrices() },
+      estimate: { input_tokens, output_tokens, cost_usd, budget_needed_usd, highest_usd, prices: aiPrices() },
       within_budget: dto.budget_usd === undefined ? null : budget_needed_usd <= dto.budget_usd,
     };
   }

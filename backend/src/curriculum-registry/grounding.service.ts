@@ -121,7 +121,7 @@ export class CurriculumGroundingService {
     const context = await this.alignment.context(base), all = context.outcomes;
     const picked = q.outcomes?.length ? all.filter((o) => q.outcomes!.includes(o.id)) : selectOutcomes(all, q);
     // Chosen outcomes must belong to the strand and sub-strand sent with them.
-    if (q.outcomes?.length && (q.strand || q.subStrand) && selectOutcomes(picked, { strand: q.strand, subStrand: q.subStrand }).length !== picked.length)
+    if (q.outcomes?.length && (q.strand || q.subStrand) && picked.some((o) => !selectOutcomes([o], { strand: q.strand, subStrand: q.subStrand }).length))
       throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", q.outcomes);
     if (!picked.length || (q.outcomes?.length && picked.length !== new Set(q.outcomes).size))
       throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", q.outcomes?.length ? q.outcomes : [q.subStrand ?? q.strand ?? q.topic ?? q.subject]);

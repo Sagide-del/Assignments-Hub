@@ -237,7 +237,7 @@ export interface BatchPlan {
   resources: number;
   already_saved: number;
   ai_requests: number;
-  estimate: { input_tokens: number; output_tokens: number; cost_usd: number; budget_needed_usd?: number; prices: { input: number; output: number; confirmed?: boolean } };
+  estimate: { input_tokens: number; output_tokens: number; cost_usd: number; budget_needed_usd?: number; highest_usd?: number; prices: { input: number; output: number; confirmed?: boolean } };
   within_budget: boolean | null;
   model?: string;
   destination?: { component: string; lab: string | null; tool: string | null };

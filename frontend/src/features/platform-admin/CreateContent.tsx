@@ -33,7 +33,7 @@ export function CreateContent() {
   };
   const ready = !!picked.level && !!picked.subject && !!kind && count >= 1 && count <= (questions ? 60 : 10);
   const plan = useQuery({ queryKey: ["create-plan", request], queryFn: () => registryApi.planBatch(request), enabled: ready, retry: false, staleTime: 30_000 });
-  const p = ready ? plan.data : undefined, budget = p?.estimate.budget_needed_usd ?? 0;
+  const p = ready ? plan.data : undefined, budget = p?.estimate.highest_usd ?? 0;
   const start = useMutation({
     mutationFn: () => registryApi.startBatch({ ...request, budget_usd: budget }),
     onSuccess: (r) => { setQueued(r.queued); void client.invalidateQueries({ queryKey: ["curriculum-batches"] }); },

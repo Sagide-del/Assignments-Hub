@@ -19,14 +19,19 @@ export function bySubStrand(outcomes: Outcome[]): SubStrandContext[] {
 }
 
 /**
- * Outcomes for a request. Named strands and sub-strands must match exactly (numbering aside).
+ * Outcomes for a request. A strand or sub-strand named with its number means that one alone, since designs repeat
+ * names ("1.3.1 Word Classes", "4.3.1 Word Classes"). Only when no text is the same is the numbering ignored.
  * A free-text topic matches only when most of its words occur in a sub-strand; a poor match
  * returns nothing, because wrong curriculum context is worse than none.
  */
 export function selectOutcomes<T extends Outcome>(all: T[], q: { strand?: string; subStrand?: string; topic?: string }): T[] {
+  const named = (from: T[], key: "strand" | "subStrand", name: string) => {
+    const text = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase(), same = from.filter((o) => text(o[key]) === text(name));
+    return same.length ? same : from.filter((o) => plain(o[key]) === plain(name));
+  };
   let rows = all;
-  if (q.strand?.trim()) rows = rows.filter((o) => plain(o.strand) === plain(q.strand!));
-  if (q.subStrand?.trim()) rows = rows.filter((o) => plain(o.subStrand) === plain(q.subStrand!));
+  if (q.strand?.trim()) rows = named(rows, "strand", q.strand);
+  if (q.subStrand?.trim()) rows = named(rows, "subStrand", q.subStrand);
   if (q.strand?.trim() || q.subStrand?.trim() || !q.topic?.trim()) return rows;
   const topic = words(q.topic);
   if (!topic.length) return [];
