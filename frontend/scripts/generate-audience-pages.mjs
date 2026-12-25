@@ -25,7 +25,9 @@ export function render(page) {
       { '@type': 'FAQPage', mainEntity: page.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ],
   });
+  // These pages have no formulas, so they skip the maths stylesheet.
   return html
+    .replace('<link rel="stylesheet" href="/revision/assets/katex/katex.min.css">', '')
     .replace('/product-previews/respiratory.webp', `/share/${page.account}s.png`)
     .replace('<script type="module" src="/revision/assets/quiz.mjs"></script>', '<link rel="stylesheet" href="/revision/assets/audience.css"><meta name="twitter:card" content="summary_large_image"><script type="module" src="/revision/assets/audience.mjs"></script>')
     .replace('Original supplementary practice, not an official KNEC paper or KICD-approved publication. Use alongside your teacher’s curriculum guidance.', 'Assignment Hub is an independent platform. It is not part of KICD, KNEC or TSC. Confirm official requirements with them, your school or your college.');
