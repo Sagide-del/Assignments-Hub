@@ -12,14 +12,14 @@ const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
 const input = "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
 const LEVELS = ["G10", "G11", "G12", "G7", "G8", "G9", "G4", "G5", "G6", "G1", "G2", "G3", "PP1", "PP2", "DTE"];
-const AUDIENCES: Record<string, string> = {
+export const AUDIENCES: Record<string, string> = {
   LS: "School learners",
   LI: "Independent learners",
   TS: "School teachers",
   TI: "Independent teachers",
   DT: "Teacher trainees",
 };
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   PRACTICE_QUESTIONS: "Practice questions with explanations",
   ASSIGNMENTS: "Assignment questions",
   LEARNER_NOTES: "Study notes",
@@ -44,7 +44,7 @@ const TYPES: Record<string, string> = {
   PEDAGOGY_CASE_STUDIES: "Case study (diploma)",
 };
 const WORKSPACE_OF: Record<string, string> = { LS: "LEARNER", LI: "LEARNER", TS: "TEACHER", TI: "TEACHER", DT: "TRAINEE" };
-const usePlaces = () => useQuery({ queryKey: ["library-places"], queryFn: registryApi.places, staleTime: Infinity });
+export const usePlaces = () => useQuery({ queryKey: ["library-places"], queryFn: registryApi.places, staleTime: Infinity });
 type Place = { component?: string; lab?: string; tool?: string };
 
 /** Where a resource appears. Labs and tools the application does not have cannot be chosen. */
@@ -511,7 +511,7 @@ export function GeneratedDocuments({ start = {} }: { start?: Record<string, stri
   const placeName = usePlaceName(), places = usePlaces().data;
   const filters = { ...f, stage, level: where.level, subject: where.subject, strand: where.strand };
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(start.open ?? null);
   const client = useQueryClient(), [picked, setPicked] = useState<string[]>([]);
   const query = useQuery({
     queryKey: ["library-documents", filters, page],

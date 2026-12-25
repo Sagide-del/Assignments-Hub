@@ -117,6 +117,8 @@ export class SubjectScopeDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) strand?: string;
   /** The reviewer has also checked the subjects and source documents, so they are approved in the same decision. */
   @IsOptional() @IsIn(["yes"]) sources?: "yes";
+  /** The platform owner accepts every KICD document held, so a draft, a single reading or missing assessment notes no longer hold an outcome back. */
+  @IsOptional() @IsIn(["yes"]) held?: "yes";
 }
 export class SubjectDecisionDto extends SubjectScopeDto {
   /** How many outcomes the reviewer was shown. A different number means the list changed. */

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../../api/axios";
 import { MathematicsReconciliation } from "../mathematics/MathematicsReconciliation";
 import { SubjectBrief } from "./ContentQuality";
+import { ApproveHeld } from "./ApproveHeld";
 import { SubjectPlacements } from "./SubjectPlacements";
 import { AiSpending, BatchGeneration, CurriculumStatus, DesignImport, GeneratedDocuments, CalendarSettings, PublishingSchedule } from "./CurriculumContent";
 import { PageHeader } from "../../components/ui/Saas";
@@ -47,6 +48,8 @@ const tabs = [
   ["status", "Curriculum status"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
+/** Shown at once; the rest are under More. */
+const MAIN: Tab[] = ["coverage", "status", "COURSE", "EDITION", "together"];
 const statusText: Record<ReviewStatus, string> = {
   PENDING: "Not approved",
   APPROVED: "Approved",
@@ -125,24 +128,25 @@ export function CurriculumRegistry() {
   const [open, setOpen] = useState<{ type: ReviewEntity; row: Row } | null>(null);
   const coverage = useQuery({ queryKey: ["curriculum-registry", "coverage"], queryFn: registryApi.coverage });
   const levels = [...new Set((coverage.data ?? []).map((c) => c.level))];
+  const tabButton = ([id, label]: (typeof tabs)[number]) => (
+    <button key={id} className={`${button} ${tab === id ? "border-[#101820] bg-[#101820] text-white" : "bg-white"}`} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
+      {label}
+    </button>
+  );
   return (
     <div className="space-y-5">
       <PageHeader
         title="Curriculum registry"
         meta="Imported source records. Nothing here reaches learners or AI generation until it is approved."
       />
-      <nav className="flex flex-wrap gap-2" aria-label="Registry sections">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            className={`${button} ${tab === id ? "border-[#101820] bg-[#101820] text-white" : "bg-white"}`}
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <nav className="flex flex-wrap items-start gap-2" aria-label="Registry sections">
+        {tabs.filter(([id]) => MAIN.includes(id) || id === tab).map(tabButton)}
+        <details className="rounded-lg border bg-white text-xs">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 font-semibold">More</summary>
+          <div className="flex flex-wrap gap-2 border-t p-3">{tabs.filter(([id]) => !MAIN.includes(id) && id !== tab).map(tabButton)}</div>
+        </details>
       </nav>
+      {tab === "coverage" && <ApproveHeld />}
       {tab === "coverage" ? (
         <Panel query={coverage} empty={!coverage.data?.length} emptyText="No curriculum has been imported yet.">
           <Table head={["Level", "Stage", "Subjects", "With a source", "Approved"]}>

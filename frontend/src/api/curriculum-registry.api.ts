@@ -11,6 +11,7 @@ export interface ReviewScope {
   edition?: string;
   strand?: string;
   sources?: "yes";
+  held?: "yes";
 }
 type ScopeCount = { name: string; ready: number; waiting: number };
 export interface RegistryRecord {
@@ -300,7 +301,7 @@ export interface LibraryDocumentDetail extends Omit<LibraryDocument, "type"> {
   type: { label: string; profiles: { profile: string }[] };
   publications: Publication[];
   versions?: { id: number; title: string; body: string; replaced_at: string }[];
-  provenance: null | { generation?: { model: string; cost_usd: number; resources?: number }; destination?: { component: string; lab: string | null; tool: string | null }; curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
+  provenance: null | { generation?: { model: string; cost_usd: number; resources?: number }; destination?: { component: string; lab: string | null; tool: string | null }; intended_profile?: string; curriculum_version: string; outcomes: { id: string; strand: string; sub_strand: string }[]; sources: { title: string | null; url: string; pages: string }[] };
 }
 const send = <T>(method: "post" | "patch" | "delete", path: string, data?: unknown) =>
   api.request<T>({ method, url: `/platform/${path}`, data }).then((r) => r.data);

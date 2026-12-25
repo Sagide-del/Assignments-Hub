@@ -19,7 +19,12 @@ const base = process.env.BASE_URL || 'http://localhost:5173', password = process
     return page;
   };
   const menu = (page, name) => page.getByRole('combobox', { name, exact: true });
-  const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+  const press = async (page, name) => {
+    const button = page.getByRole('button', { name, exact: true });
+    // Registry sections used less often are under More.
+    if (['Generate content', 'Content repository'].includes(name) && !(await button.isVisible())) await page.getByText('More', { exact: true }).click();
+    await button.click();
+  };
   const shot = async (page, name) => { if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: true }); };
   const strand = async (page) => {
     await menu(page, 'Strand').locator('option').nth(1).waitFor({ state: 'attached' });

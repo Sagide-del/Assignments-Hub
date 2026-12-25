@@ -1,5 +1,9 @@
 # Making and publishing content: administrator guide
 
+**The short way:** open **Create & publish**, choose the topic, press **Generate**, read the result, then press **Approve and publish**. Everything generated is saved in the **Content library** at once. The steps below are the detailed tools, found under **All tools**.
+
+Before the first use, press **Approve all KICD documents** on the Overview page once. It is recorded in your name. Outcomes whose two readings differ, and editions KICD has replaced, are left out.
+
 Everything is under **Workspace tools → Curriculum registry** (`/platform/curriculum-registry`). No terminal is needed.
 
 | Step | Where | What to click |

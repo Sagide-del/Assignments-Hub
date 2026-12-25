@@ -73,7 +73,11 @@ const base = process.env.BASE_URL || 'http://localhost:5173';
     await shot(admin, 'admin-overview');
     const nav = admin.getByRole('navigation', { name: 'Workspace navigation' });
     const entries = await nav.locator('a').evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute('href')]));
-    assert.ok(entries.length > 40, String(entries.length));
+    assert.equal(entries.length, 11);
+    await admin.goto(base + '/platform/all-tools');
+    const short = new Set(entries.map(([label, href]) => label + href));
+    entries.push(...(await admin.locator('main section a').evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute('href')]))));
+    assert.ok(entries.length > 50, String(entries.length));
     for (const [label, href] of entries) {
       await admin.goto(base + href);
       await admin.getByRole('heading').first().waitFor();
@@ -81,7 +85,7 @@ const base = process.env.BASE_URL || 'http://localhost:5173';
       const wrong = [...await admin.getByRole('alert').allTextContents(), ...await admin.getByRole('heading', { name: /not found|something went wrong/i }).allTextContents()];
       assert.deepEqual(wrong.filter((t) => t.trim()), [], `${label} shows a problem`);
       const odd = await admin.getByText(/could not|unavailable/i).allTextContents(); if (odd.length) console.log(label, odd.slice(0, 2));
-      assert.deepEqual(await nav.locator('a[aria-current="page"]').allTextContents(), [label], href);
+      if (short.has(label + href)) assert.deepEqual(await nav.locator('a[aria-current="page"]').allTextContents(), [label], href);
       await fits(admin);
     }
     for (const [path, name] of [['/platform/academic', 'admin-academic'], ['/platform/ai-status', 'admin-ai-status'], ['/platform/curriculum-registry?tab=generate', 'admin-generator']]) {
@@ -90,7 +94,7 @@ const base = process.env.BASE_URL || 'http://localhost:5173';
     await admin.setViewportSize({ width: 390, height: 844 });
     await admin.goto(base + '/platform'); await admin.getByText('Learning outcomes held').waitFor(); await fits(admin);
     await admin.getByRole('button', { name: 'Open navigation' }).click(); await admin.waitForTimeout(500);
-    await admin.getByText('Content repository', { exact: true }).click(); await shot(admin, 'admin-phone');
+    await admin.getByText('Content library', { exact: true }).click(); await shot(admin, 'admin-phone');
     assert.deepEqual(errors, []);
     console.log(`PASS release walkthrough: ${entries.length} administrator entries`);
   } finally { await browser.close(); }

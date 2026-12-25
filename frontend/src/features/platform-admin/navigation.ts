@@ -1,4 +1,4 @@
-/** The platform administrator's menu. Every entry opens a working screen. */
+/** The platform administrator's menu and tools. Every entry opens a working screen. */
 export interface NavLinkItem { to: string; label: string; group?: string }
 const registry = (tab: string, extra = "") => `/platform/curriculum-registry?tab=${tab}${extra}`;
 const groups: [string, [string, string][]][] = [
@@ -19,19 +19,24 @@ const groups: [string, [string, string][]][] = [
     ["Study notes", registry("documents", "&stage=&type=LEARNER_NOTES")], ["Revision exercises", registry("documents", "&stage=&type=REVISION_LOOPS")], ["Examinations", registry("documents", "&stage=&type=EXAMINATIONS")],
     ["Marking schemes", registry("documents", "&stage=&type=MARKING_GUIDES")], ["Lesson plans", registry("documents", "&stage=&type=LESSON_PLANS")], ["Schemes of work", registry("documents", "&stage=&type=SCHEMES_OF_WORK")],
     ["Assignments", "/platform/independent-assignments"], ["Laboratory activities", "/platform/stem-content"], ["Skills activities", "/platform/skill-studio"], ["Early years", "/platform/early-years"],
-    ["Teacher education", registry("documents", "&stage=&level=DTE")], ["Content library", "/platform/cms"], ["Resource marketplace", "/platform/resources"],
+    ["Teacher education", registry("documents", "&stage=&level=DTE")], ["Articles & lessons", "/platform/cms"], ["Resource marketplace", "/platform/resources"],
   ]],
   ["Publishing", [
     ["Publishing schedule", registry("schedule")], ["Ready to publish", registry("documents", "&stage=APPROVED")], ["Scheduled", registry("documents", "&stage=SCHEDULED")], ["Published", registry("documents", "&stage=PUBLISHED")], ["Withdrawn", registry("documents", "&stage=WITHDRAWN")],
   ]],
   ["Business", [["Payments & subscriptions", "/platform/billing"], ["Content analytics", "/platform/analytics"], ["Workspace tools", "/platform/tools"]]],
 ];
-export const platformAdminNav: NavLinkItem[] = [{ to: "/platform", label: "Overview" }, { to: "/platform/account-security", label: "Account & Security" }, ...groups.flatMap(([group, items]) => items.map(([label, to]) => ({ to, label, group })))];
+/** Every tool, grouped. The page "All tools" lists them, so the menu itself can stay short. */
+export const allTools = groups;
+export const platformAdminNav: NavLinkItem[] = ([
+  ["Overview", "/platform"], ["Create & publish", "/platform/create"], ["Content library", registry("documents", "&stage=")], ["Question bank", "/platform/question-bank"], ["Curriculum", "/platform/curriculum-registry"],
+  ["Schools", "/platform/schools"], ["Users", "/platform/accounts"], ["Payments", "/platform/billing"], ["Messages", "/platform/messages"], ["All tools", "/platform/all-tools"], ["Account & Security", "/platform/account-security"],
+] as const).map(([label, to]) => ({ to, label, ...(to === "/platform" ? {} : { group: "" }) }));
 /** The entry for the page being shown: the most specific one whose address and choices all match. */
 export function activeEntry(nav: NavLinkItem[], pathname: string, search: string) {
   const now = new URLSearchParams(search);
   return nav.map((item) => {
-    const [path, query = ""] = item.to.split("?"), wanted = [...new URLSearchParams(query)];
+    const [path, query = ""] = item.to.split("?"), wanted = [...new URLSearchParams(query)].filter(([, v]) => v);
     const here = path === pathname || (path !== "/platform" && pathname.startsWith(path + "/"));
     return { item, score: here && wanted.every(([k, v]) => (now.get(k) ?? "") === v) ? path.length * 10 + wanted.length : -1 };
   }).reduce((a, b) => (b.score > a.score ? b : a), { item: undefined as NavLinkItem | undefined, score: -1 }).item;

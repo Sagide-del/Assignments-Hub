@@ -926,7 +926,7 @@ function Schemes({
             fixed
             value={picked}
             onChange={setPicked}
-            waiting="No outcomes of this subject are approved yet. The draft will use the platform's topic list, so check it against the curriculum design."
+            waiting="The KICD design for this subject is not available here. You can still generate a draft; check its strands against your own copy."
           />
           {waits && (
             <p role="status" className="mt-2 text-sm text-amber-900">
@@ -953,7 +953,7 @@ function Schemes({
               </button>
             ))
           ) : (
-            <Empty>No schemes yet. Choose an assigned class above.</Empty>
+            <Empty>Your schemes will be listed here.</Empty>
           )}
         </div>
         <div>
@@ -1065,9 +1065,7 @@ function Schemes({
                 </button>
               </div>
             </>
-          ) : (
-            <Empty>Select a scheme to review and edit its weeks.</Empty>
-          )}
+          ) : null}
         </div>
       </div>
       <ActionStatus action={action} />

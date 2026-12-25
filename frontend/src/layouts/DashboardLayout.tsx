@@ -243,18 +243,18 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
                   end={
                     ["/student", "/student/dashboard", "/platform", "/teacher", "/school-admin", "/trainee"].includes(item.to)
                   }
-                  aria-current={item.group && item !== current ? false : "page"}
+                  aria-current={item.group !== undefined && item !== current ? false : "page"}
                   onClick={() => setMobileNavOpen(false)}
                   className={({ isActive: here }) =>
                     [
                       "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors duration-150",
-                      (item.group ? item === current : here)
+                      (item.group !== undefined ? item === current : here)
                         ? "text-white"
                         : "text-white/72 hover:bg-white/7 hover:text-white",
                     ].join(" ")
                   }
                   style={({ isActive: here }) =>
-                    (item.group ? item === current : here)
+                    (item.group !== undefined ? item === current : here)
                       ? {
                           backgroundColor: "rgba(255,255,255,0.12)",
                         }
@@ -358,7 +358,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
           )}
           <nav aria-label="Workspace navigation" className="mt-3 space-y-1">
             {visibleNav.filter((item) => !item.group).map(navEntry)}
-            {[...new Set(visibleNav.flatMap((item) => item.group ?? []))].map((group) => (
+            {[...new Set(visibleNav.flatMap((item) => item.group || []))].map((group) => (
               <details className="group/nav" key={`${group}:${current?.group === group}`} open={current?.group === group}>
                 <summary className="flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold text-white/80 hover:bg-white/7">{group}<ChevronRight className="ml-auto h-4 w-4 transition-transform group-open/nav:rotate-90" aria-hidden="true" /></summary>
                 <div className="ml-2 space-y-1 border-l border-white/10 pl-1">{visibleNav.filter((item) => item.group === group).map(navEntry)}</div>

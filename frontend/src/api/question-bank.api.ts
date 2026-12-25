@@ -169,6 +169,11 @@ export const questionBankAdminApi = {
       .put<QuestionBankItem>(`/admin/question-bank/${id}`, update)
       .then((response) => response.data),
 
+  get: (id: number) =>
+    api
+      .get<QuestionBankItem>(`/admin/question-bank/${id}`)
+      .then((response) => response.data),
+
   remove: (id: number) =>
     api
       .delete<{ id: number; deleted: boolean }>(`/admin/question-bank/${id}`)

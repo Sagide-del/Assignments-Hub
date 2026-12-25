@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiErrorMessage } from "../../api/axios";
 import { operationsApi, type PlatformTotals } from "../../api/operations.api";
+import { ApproveHeld } from "./ApproveHeld";
 import { PageHeader } from "../../components/ui/Saas";
 
 const n = (v: number) => v.toLocaleString("en-KE"), registry = "/platform/curriculum-registry?tab=";
@@ -30,6 +31,11 @@ export function PlatformOverview() {
       <PageHeader title="Platform overview" />
       {query.error && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(query.error, "The totals could not be loaded.")}</p>}
       {query.isLoading && <p role="status" className="text-sm">Loading…</p>}
+      <div className="flex flex-wrap gap-3">
+        <Link to="/platform/create" className="inline-flex min-h-11 items-center rounded-lg bg-[#101820] px-5 text-sm font-semibold text-white">Create &amp; publish</Link>
+        <Link to="/platform/all-tools" className="inline-flex min-h-11 items-center rounded-lg border bg-white px-5 text-sm font-semibold">All tools</Link>
+      </div>
+      <ApproveHeld />
       {query.data && groups(query.data).map(([title, cards]) => (
         <section key={title} aria-label={title}>
           <h2 className="mb-3 text-lg font-semibold">{title}</h2>

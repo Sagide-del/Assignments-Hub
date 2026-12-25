@@ -68,6 +68,8 @@ import { AcademicResults } from '../../features/school-admin/AcademicResults';
 import { platformAdminNav } from '../../features/platform-admin/navigation';
 import { AcademicStructure } from '../../features/platform-admin/AcademicStructure';
 import { AccountSecurity } from '../../features/platform-admin/AccountSecurity';
+import { AllTools } from '../../features/platform-admin/AllTools';
+import { CreateContent } from '../../features/platform-admin/CreateContent';
 import { AiStatus } from '../../features/platform-admin/AiStatus';
 import { PlatformOverview } from '../../features/platform-admin/Overview';
 import { PlatformAdminDashboard } from '../../features/platform-admin/Dashboard';
@@ -611,6 +613,8 @@ export const router = createBrowserRouter([
             element: <PlatformOverview />,
           },
           { path: '/platform/accounts', element: <PlatformAccounts /> },
+          { path: '/platform/create', element: <CreateContent /> },
+          { path: '/platform/all-tools', element: <AllTools /> },
           { path: '/platform/academic', element: <AcademicStructure /> },
           { path: '/platform/ai-status', element: <AiStatus /> },
           { path: '/platform/account-security', element: <AccountSecurity /> },

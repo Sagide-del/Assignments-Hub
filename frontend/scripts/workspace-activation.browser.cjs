@@ -139,7 +139,8 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     await page.getByLabel('Subject').selectOption({ label: subject });
     await page.getByRole('region', { name: 'Review summary' }).getByText(/After approval these can be prepared/).waitFor();
     await shot(page, 'review-summary');
-    await page.getByRole('button', { name: 'Generate content' }).click();
+    if (!(await page.getByRole('button', { name: 'Generate content', exact: true }).isVisible())) await page.getByText('More', { exact: true }).click();
+    await page.getByRole('button', { name: 'Generate content', exact: true }).click();
     await page.getByText('First pilot').click();
     await page.getByText(/41 of 41 resources can be written now/).waitFor();
     await shot(page, 'pilot');
@@ -147,7 +148,8 @@ if (!/@(127\.0\.0\.1|localhost)[:/].*\/compat_/.test(process.env.DATABASE_URL ||
     assert.equal(await page.getByLabel('Question format').inputValue(), 'STRUCTURED');
     await page.getByRole('button', { name: 'Check this request' }).click();
     await page.getByText(/10 resource\(s\)/).waitFor();
-    await page.getByRole('button', { name: 'Content repository' }).click();
+    if (!(await page.getByRole('button', { name: 'Content repository', exact: true }).isVisible())) await page.getByText('More', { exact: true }).click();
+    await page.getByRole('button', { name: 'Content repository', exact: true }).click();
     await page.getByLabel(`Choose Sound notes ${tag}`).check();
     await page.getByLabel(`Choose Wrong notes ${tag}`).check();
     await page.getByRole('button', { name: 'Approve 2 I have read' }).click();

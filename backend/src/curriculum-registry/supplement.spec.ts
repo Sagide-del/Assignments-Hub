@@ -51,7 +51,7 @@ describe("Supplementary curriculum information", () => {
   it("uses KICD's own copy of an approved outcome instead of repeating it from a transcription", async () => {
     const row = (source_state: string, subStrand: string, outcome: string, version = "2025") => ({ fingerprint: "f", course: "c", source_subject: "Fixture", source_state, subStrand, outcome, edition_details: { version } });
     const rows = [row("TRANSCRIPTION", "1.1 Cutting", "Cut a square."), row("KICD_PREVIEW", "1.1 Cutting: paper", "cut a square"), row("TRANSCRIPTION", "1.1 Cutting", "name the edges"), row("TRANSCRIPTION", "1.1 Cutting", "cut a square", "2024"), row("TRANSCRIPTION", "1.2 Folding", "cut a square")];
-    const found = await new CurriculumEligibilityService({ $queryRaw: async () => rows } as any).approved({ audience: "SCHOOL", level: "G10", subject: "Fixture" } as any);
+    const found = await new CurriculumEligibilityService({ $queryRaw: async () => rows, curriculumImportCourse: { findMany: async () => [{ id: "fixture", subject_ref: { label: "Fixture" } }] } } as any).approved({ audience: "SCHOOL", level: "G10", subject: "Fixture" } as any);
     expect(found.map((o) => [o.subStrand, o.outcome, (o.edition_details as any).version])).toEqual([["1.1 Cutting: paper", "cut a square", "2025"], ["1.1 Cutting", "name the edges", "2025"], ["1.1 Cutting", "cut a square", "2024"], ["1.2 Folding", "cut a square", "2025"]]);
     expect(found[0]).not.toHaveProperty("source_state");
   });
@@ -109,6 +109,7 @@ const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
     // Permission says nothing about academic quality, and quality says nothing about permission.
     const scope = { ...f, course, action: "APPROVE" as const, sources: "yes" as const }, count = () => reviews.subjectCount(scope as any);
     expect(await count()).toMatchObject({ ready: 0, excluded: { RIGHTS_NOT_RECORDED: 7 } });
+    expect(await reviews.subjectCount({ ...scope, held: "yes" } as any)).toMatchObject({ ready: 0, excluded: { RIGHTS_NOT_RECORDED: 7 } });
     await expect(reviews.decide({ ...f, type: "EDITION", id: edition, action: "CONFIRM_RIGHTS", rightsHolder: "KICD", rightsScope: "All online resources", reason: "A letter is on file", expectedVersion: 0 } as any, admin)).rejects.toThrow(/owner/);
     await reviews.decide({ ...f, type: "EDITION", id: edition, action: "CONFIRM_RIGHTS", rightsHolder: "OWNER", rightsScope: "This fixture only", reason: "The organisation wrote it", expectedVersion: 0 } as any, admin);
     expect(await db.curriculumReview.findFirstOrThrow({ where: { ...f, edition_id: edition } })).toMatchObject({ status: "PENDING", rights_confirmed: true, details: { rightsHolder: "OWNER" } });
@@ -121,6 +122,9 @@ const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
     expect((await reviews.batches(f.fingerprint, "G10")).find((b) => b.course === course)).toMatchObject({ subject, ready: 5, waiting: 7, excluded: { READ_ONCE: 2 } });
     await db.curriculumReview.updateMany({ where: { ...f, edition_id: edition }, data: { details: { rightsHolder: "OWNER", publication: "DRAFT" } } });
     expect(await count()).toMatchObject({ ready: 0, excluded: { DRAFT_SOURCE: 7 } });
+    // The platform owner may accept every document held, drafts and single readings included. Permission and open problems still count.
+    expect(await reviews.subjectCount({ ...scope, held: "yes" } as any)).toMatchObject({ ready: 7, excluded: {} });
+    expect(await reviews.subjectCount({ ...scope, sources: undefined, held: "yes" } as any)).toMatchObject({ ready: 0, excluded: { SOURCE_NOT_APPROVED: 7 } });
     await db.curriculumReview.updateMany({ where: { ...f, edition_id: edition }, data: { details: { rightsHolder: "OWNER" } } });
     const open = await count();
     expect(open).toMatchObject({ ready: 5, waiting: 7, strands: [{ name: "1.0 Fixtures", ready: 5 }] });
