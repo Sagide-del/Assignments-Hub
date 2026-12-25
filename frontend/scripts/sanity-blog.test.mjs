@@ -71,3 +71,13 @@ test('a Sanity outage falls back to built-in guides', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 503 }));
   assert.deepEqual(await fetchSanityPosts(), []);
 });
+
+test('posts from the editor join the topic they belong to, or the news', async () => {
+  const { groupGuides } = await import('./generate-public-blog.mjs');
+  const post = (slug, category, title) => ({ slug, category, title });
+  const groups = groupGuides([post('a', 'Teachers', 'KJSEA tips for teachers'), post('b', 'Study', 'Revising for KCBE'), post('c', 'Blog', 'Welcome'), post('kjsea-past-papers-and-mocks', 'Assessment', 'KJSEA')]);
+  const slugs = (id) => groups.find((group) => group.id === id)?.posts.map((item) => item.slug);
+  assert.deepEqual(slugs('teaching'), ['a']);
+  assert.deepEqual(slugs('revision'), ['b', 'kjsea-past-papers-and-mocks']);
+  assert.deepEqual(slugs('news'), ['c']);
+});

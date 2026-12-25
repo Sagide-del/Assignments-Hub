@@ -12,7 +12,8 @@ test('generates twelve searchable branded blog articles', async () => {
   assert.ok(posts.length >= 12);
   assert.equal(new Set(posts.map((post) => post.slug)).size, posts.length);
   const index = await readFile(join(root, 'blog', 'index.html'), 'utf8');
-  assert.match(index, /Kenyan Parent/);
+  assert.match(index, /<h1>Guides for school, teaching and careers<\/h1>/);
+  for (const post of posts) assert.equal(index.split(`class="guide-card" href="/blog/${post.slug}/"`).length, 2, post.slug);
   for (const post of posts) {
     const html = await readFile(join(root, 'blog', post.slug, 'index.html'), 'utf8');
     assert.ok(html.includes(post.title));

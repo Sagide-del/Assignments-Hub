@@ -12,7 +12,7 @@ test('every existing guide follows the global depth structure and 800–1,200-wo
  for(const post of builtInPosts){
   const html=article(post),words=countWords(plainText(copy(html)));assert(words>=800&&words<=1200,`${post.slug}: ${words}`);
   assert.equal(post.takeaways.length,3);assert(post.sections.length>=4);assert(post.faqs.length>=3&&post.faqs.length<=5);
-  assert(html.indexOf('class="brand-introduction"')<html.indexOf('<h1>'));assert(html.includes('href="/about/">Learn More'));
+  assert(html.indexOf('class="brand-introduction"')<html.indexOf('data-article-copy'));assert(html.includes('By the <a href="/about/">Assignment Hub Team</a>'));
   assert(html.includes('class="article-toc"'));assert.equal((html.match(/class="research-insight"/g)||[]).length,1);assert(html.includes('data-lucide="Lightbulb"'));
   assert.equal((html.match(/data-topic-cta=/g)||[]).length,1);assert(html.includes('How This Connects to Your Child’s Career'));
   assert.equal((html.match(/class="related-guide-card"/g)||[]).length,4);assert.equal(new Set(post.related).size,4);assert(!post.related.includes(post.slug));
