@@ -7,19 +7,12 @@ import { HomeProductPreview } from "../components/HomeProductPreview";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  BarChart3,
   BookOpenCheck,
   CheckCircle2,
-  Clock3,
   GraduationCap,
   MessageCircle,
-  ShieldCheck,
-  Sparkles,
-  BrainCircuit,
-  ClipboardList,
-  CircleCheck,
-  Timer,
   FolderKanban,
+  School,
 } from "lucide-react";
 import { AssignmentHubWordmark } from "../components/ui/Logo";
 
@@ -27,95 +20,56 @@ const WHATSAPP_NUMBER = "254748519923";
 const WHATSAPP_CONTACT_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hello, I would like to learn more about Assignment Hub.")}`;
 const WHATSAPP_DEMO_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hello, I would like to book a free Assignment Hub school demo.")}`;
 
-const problems = [
-  "Revision materials scattered across books, chats and PDFs",
-  "Feedback that arrives after the class has moved on",
-  "Practical concepts without enough time in the lab",
-  "Study time spent without a clear view of weaker topics",
-];
-
-const steps = [
+const products = [
   {
-    number: "01",
-    title: "Grades 1–6 · Primary school",
-    text: "Play-based activities, foundational literacy and numeracy build confidence for primary-school learning. No pathways to choose.",
+    id: "for-learners",
+    Icon: BookOpenCheck,
+    title: "Learners",
+    promise: "Know what to revise next",
+    points: ["Topic practice with explained answers", "KJSEA and KCBE style timed mocks", "Study plans built from your results", "3D science labs, music, sports and coding"],
+    price: "KES 300 a month",
+    action: ["/register?account=independent", "Create learner account"],
+    more: ["/free-revision/", "Try free questions"],
   },
   {
-    number: "02",
-    title: "Grades 7–9 · Junior school",
-    text: "Explore integrated science and pre-technical skills, with topic practice and KJSEA mock preparation.",
+    id: "for-teachers",
+    Icon: FolderKanban,
+    title: "Teachers",
+    promise: "Plan the term in less time",
+    points: ["Schemes of work for your grade and subject", "Lesson plans made from your scheme", "Records of work, notes and timetable", "TPAD evidence kept in order"],
+    price: "Free to create. KES 199 for 30 days of downloads",
+    action: ["/register?account=teacher", "Create teacher account"],
+    more: ["/teachers/", "See teacher tools"],
   },
   {
-    number: "03",
-    title: "Grades 10–12 · Senior school",
-    text: "Follow STEM, Social Sciences or Arts and Sports Science pathways, with subject-specific 3D labs, SBA tracking and KCBE mock practice.",
-  },
-];
-const aiFeatures = [
-  {
-    Icon: ClipboardList,
-    title: "Topic-Led Assignments",
-    text: "Choose a subject and focus on one topic at a time, with 30-question practice batches where available. Smaller age-appropriate sets support younger learners.",
+    id: "for-trainees",
+    Icon: GraduationCap,
+    title: "Teacher trainees",
+    promise: "Be ready for class and for the interview",
+    points: ["Teaching practice, step by step", "Microteaching timer and score sheet", "Portfolio from your own lessons", "CV, letters and interview practice"],
+    price: "Free",
+    action: ["/register?account=trainee", "Create trainee account"],
+    more: ["/trainees/", "See trainee tools"],
   },
   {
-    Icon: CircleCheck,
-    title: "Instant Feedback",
-    text: "Get prompt feedback on auto-marked work. SymPy verifies supported exact Math and Chemistry calculations, with explanations to help you understand your answer. Teacher-reviewed work follows its release schedule.",
-  },
-  {
-    Icon: BrainCircuit,
-    title: "AI Study Coach",
-    text: "Use your assessment results to identify weaker topics, build a personalised weekly study timetable and revise with published cheat sheets.",
-  },
-  {
-    Icon: Timer,
-    title: "KCBE & KJSEA Mocks",
-    text: "Practise against the clock with subject papers, relevant diagrams and explained answers. Use mock results and school projections to plan your next steps.",
+    id: "for-schools",
+    Icon: School,
+    title: "Schools and parents",
+    promise: "See how every learner is doing",
+    points: ["Assignments, marking and class reports", "SBA planning for Grades 10 and 11", "Teachers see only their own classes", "Clear reports to share with parents"],
+    price: "KES 200 per learner a year",
+    action: [WHATSAPP_DEMO_URL, "Request a school demo"],
+    more: ["/about/", "About Assignment Hub"],
   },
 ];
 
-const audiences = [
-  {
-    title: "For teachers",
-    text: "Publish topic-led assignments and keep schemes of work, lesson plans, records of work and professional evidence in one private teacher workspace. It organises working documents; it does not submit TPAD to TSC.",
-  },
-  {
-    title: "For students",
-    text: "Open work for your grade and subjects, practise one topic at a time and build understanding through feedback and practical activities.",
-  },
-  {
-    title: "For parents",
-    text: "Follow clearer learning reports and help your child build a steady revision routine.",
-    id: "for-parents",
-  },
-];
-
-const features = [
-  {
-    icon: FolderKanban,
-    title: "Teacher portfolio workspace",
-    text: "Create schemes of work and keep lesson plans, notes and records of work together. Export a clear working portfolio for school review; official TPAD submission stays with TSC.",
-  },
-  {
-    icon: BookOpenCheck,
-    title: "Personalized study plans",
-    text: "Published cheat sheets and illustrated recall cards help learners revisit key concepts alongside topic practice.",
-  },
-  {
-    icon: Sparkles,
-    title: "STEM and practical skills",
-    text: "Guided labs, coding activities and skills workspaces connect coursework to practical learning.",
-  },
-  {
-    icon: BarChart3,
-    title: "Actionable learner reports",
-    text: "Teachers and schools can see performance patterns instead of waiting for paper records to be compiled.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Designed for everyday devices",
-    text: "Responsive workspaces support entry-level Android phones, tablets and shared school computers.",
-  },
+const samples = [
+  ["/teachers/schemes-of-work/", "CBC scheme of work", "Sample and Word template"],
+  ["/teachers/lesson-plans/", "CBC lesson plan", "Sample and Word template"],
+  ["/trainees/interview-questions/", "Teacher interview questions", "24 questions with tips"],
+  ["/revision/grade-9/", "Grade 9 revision", "Questions and answers"],
+  ["/revision/grade-8/", "Grade 8 revision", "Questions and answers"],
+  ["/revision/grade-6/", "Grade 6 revision", "Questions and answers"],
 ];
 
 const faqs = homeContent.faqs;
@@ -141,16 +95,19 @@ export default function Home() {
           </Link>
           <div className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
             <a href="/free-revision/" className="transition hover:text-[#101820]">
-              Free revision
+              Students
+            </a>
+            <a href="/teachers/" className="transition hover:text-[#101820]">
+              Teachers
+            </a>
+            <a href="/trainees/" className="transition hover:text-[#101820]">
+              Trainees
+            </a>
+            <a href="#for-schools" className="transition hover:text-[#101820]">
+              Schools
             </a>
             <a href="/blog/" data-blog-home-link className="transition hover:text-[#101820]">
               Blog
-            </a>
-            <a href="#for-parents" className="transition hover:text-[#101820]">
-              For parents
-            </a>
-            <a href="#for-schools" className="transition hover:text-[#101820]">
-              For schools
             </a>
             <a href="#pricing" className="transition hover:text-[#101820]">
               Pricing
@@ -163,9 +120,11 @@ export default function Home() {
             Sign in
           </Link>
         </nav>
-        <a href="/blog/" data-blog-mobile-link className="flex min-h-11 items-center justify-center gap-2 border-t border-slate-100 bg-white px-4 text-sm font-semibold text-[#365000] md:hidden">
-          <BookOpenCheck size={17} aria-hidden="true" /> Parent guides &amp; blog <ArrowRight size={15} aria-hidden="true" />
-        </a>
+        <div className="grid grid-cols-4 border-t border-slate-100 bg-white text-xs font-semibold text-[#365000] md:hidden" role="group" aria-label="Choose your section">
+          {[["/free-revision/", "Students"], ["/teachers/", "Teachers"], ["/trainees/", "Trainees"], ["/blog/", "Guides"]].map(([href, label]) => (
+            <a key={href} href={href} className="flex min-h-11 items-center justify-center">{label}</a>
+          ))}
+        </div>
       </header>
 
       <main className="home-page">
@@ -177,7 +136,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-8 lg:py-28">
             <div className="hero-copy relative max-w-3xl">
               <p className="mb-5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#526b00]">
-                Digital learning for Kenyan schools and families
+                For Kenyan learners, teachers and teacher trainees
               </p>
               <h1 className="max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.045em] text-[#101820] sm:text-5xl lg:text-[4.4rem]">
                 {homeContent.heading}
@@ -193,12 +152,16 @@ export default function Home() {
                   Try Free CBC Revision
                 </a>
                 <a
-                  href={WHATSAPP_CONTACT_URL}
-                  target="_blank"
-                  rel="noreferrer"
+                  href="/teachers/schemes-of-work/"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#B5E61D] px-6 text-sm font-bold text-[#101820] transition hover:bg-[#a8d617]"
+                >
+                  Get a scheme of work
+                </a>
+                <a
+                  href="/trainees/"
                   className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-[#101820] transition hover:border-slate-400 hover:bg-slate-50"
                 >
-                  Talk to us on WhatsApp
+                  I'm a teacher trainee
                 </a>
               </div>
               <div className="hero-trust mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-slate-600">
@@ -207,394 +170,113 @@ export default function Home() {
                   install
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> Instant
-                  feedback
+                  <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> Free samples,
+                  no login
                 </span>
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#526b00]" /> Works on
                   everyday phones
                 </span>
               </div>
-              <a
-                href="/blog/"
-                className="mt-5 inline-flex items-center text-sm font-bold text-[#365000] underline decoration-[#B5E61D] decoration-2 underline-offset-4 transition hover:text-[#101820]"
-              >
-                Read the Assignment Hub blog
-              </a>
             </div>
 
             <HomeProductPreview />
           </div>
         </section>
 
-        <section
-          className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
-          aria-labelledby="revision-heading"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-            Free CBC / CBE practice · Grade 7
-          </p>
-          <h2
-            id="revision-heading"
-            className="mt-4 text-3xl font-bold tracking-tight"
-          >
-            Try a topic before creating an account
+        <section id="products" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="products-heading">
+          <h2 id="products-heading" className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
+            What would you like to do?
           </h2>
-          <p className="mt-4 max-w-2xl leading-7 text-slate-600">
-            Five questions, worked answers and a fresh start whenever you need
-            one. No registration or payment needed for these public practice
-            quizzes.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              ["grade-7-mathematics-fractions", "Mathematics: Fractions"],
-              ["grade-7-mathematics-algebra", "Mathematics: Algebra"],
-              [
-                "grade-7-integrated-science-laboratory-safety",
-                "Integrated Science: Laboratory safety",
-              ],
-            ].map(([slug, title]) => (
-              <a
-                key={slug}
-                href={`/revision/${slug}/`}
-                className="rounded-2xl border border-slate-200 bg-white p-6 font-bold text-[#101820] hover:border-[#607b00]"
-              >
-                {title}
-                <span className="mt-3 block text-sm font-semibold text-[#526b00]">
-                  Try 5 free questions →
-                </span>
-              </a>
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {products.map(({ id, Icon, title, promise, points, price, action, more }) => (
+              <article key={id} id={id} className="flex scroll-mt-28 flex-col rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                <p className="flex items-center gap-2 text-sm font-bold text-[#526b00]">
+                  <Icon size={20} aria-hidden="true" /> {title}
+                </p>
+                <h3 className="mt-3 text-2xl font-bold tracking-tight">{promise}</h3>
+                <ul className="mt-5 grow space-y-2.5 text-slate-700">
+                  {points.map((point) => (
+                    <li key={point} className="flex gap-2.5">
+                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#607b00]" aria-hidden="true" /> {point}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-6 text-sm font-semibold text-slate-600">{price}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <a href={action[0]} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#101820] px-5 text-sm font-bold text-white transition hover:bg-[#1c2a38]">
+                    {action[1]}
+                  </a>
+                  <a href={more[0]} className="inline-flex min-h-11 items-center text-sm font-bold text-[#365000] underline decoration-[#B5E61D] decoration-2 underline-offset-4">
+                    {more[1]}
+                  </a>
+                </div>
+              </article>
             ))}
           </div>
-          <p className="mt-4 text-sm text-slate-600">
-            Supplementary practice to use alongside class notes and teacher
-            guidance.
-          </p>
         </section>
 
-        <section
-          className="border-b border-slate-200 bg-white"
-          aria-labelledby="ai-heading"
-        >
+        <section className="bg-[#101820] text-white" aria-labelledby="revision-heading">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-              The AI Advantage
-            </p>
-            <h2
-              id="ai-heading"
-              className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-            >
-              Smarter Studying, Powered by AI
+            <h2 id="revision-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Use these free, without an account
             </h2>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {aiFeatures.map(({ Icon, title, text }) => (
-                <article
-                  key={title}
-                  className="rounded-2xl border border-slate-200 bg-[#f8fafc] p-6"
-                >
-                  <Icon
-                    size={24}
-                    className="text-[#607b00]"
-                    aria-hidden="true"
-                  />
-                  <h3 className="mt-5 text-lg font-bold">{title}</h3>
-                  <p className="mt-3 text-sm leading-7 text-slate-600">
-                    {text}
-                  </p>
-                </article>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {samples.map(([href, title, note]) => (
+                <a key={href} href={href} className="flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:border-[#B5E61D]">
+                  <span>
+                    <span className="block font-bold">{title}</span>
+                    <span className="mt-1 block text-sm text-slate-300">{note}</span>
+                  </span>
+                  <ArrowRight className="h-5 w-5 shrink-0 text-[#B5E61D]" aria-hidden="true" />
+                </a>
               ))}
             </div>
+            <p className="mt-6 text-sm text-slate-300">
+              Our own practice and examples. Use them with your KICD curriculum designs and your school's guidance.
+            </p>
           </div>
         </section>
 
-        <section
-          className="bg-[#101820] text-white"
-          aria-labelledby="problem-heading"
-        >
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-20">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5E61D]">
-                The problem
-              </p>
-              <h2
-                id="problem-heading"
-                className="mt-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl"
-              >
-                Give every study session a clear purpose.
-              </h2>
-              <p className="mt-5 max-w-lg leading-7 text-slate-300">
-                Printing, distributing and recovering paper assignments costs
-                time and money, while students still need timely feedback and a
-                clear learning plan.
-              </p>
-            </div>
-            <ul className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2">
-              {problems.map((problem, index) => (
-                <li key={problem} className="bg-[#101820] p-5 sm:p-6">
-                  <span className="text-xs font-bold text-[#B5E61D]">
-                    0{index + 1}
-                  </span>
-                  <p className="mt-3 font-medium leading-7 text-slate-100">
-                    {problem}
-                  </p>
+        <section id="how-it-works" className="border-b border-slate-200 bg-white" aria-labelledby="workflow-heading">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            <h2 id="workflow-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Start in three steps
+            </h2>
+            <ol className="mt-10 grid gap-6 md:grid-cols-3">
+              {[
+                ["Try a free sample", "Open a quiz, a sample scheme or the interview questions. No account needed."],
+                ["Create your account", "Choose learner, teacher or trainee, then add your grades and subjects."],
+                ["Do this week's work", "Practise a topic, draft a scheme or plan a lesson. Come back to it from any phone or computer."],
+              ].map(([title, text], index) => (
+                <li key={title} className="border-t-2 border-[#B5E61D] pt-4">
+                  <h3 className="text-xl font-bold">{index + 1}. {title}</h3>
+                  <p className="mt-3 leading-7 text-slate-600">{text}</p>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </section>
 
-        <section
-          id="all-grades"
-          className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
-          aria-labelledby="grade-coverage-heading"
-        >
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-              Every stage of learning
-            </p>
-            <h2
-              id="grade-coverage-heading"
-              className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-            >
-              Built for Every Learner, from Grade 1 to Grade 12.
-            </h2>
-          </div>
-          <div className="mt-10 grid border-y border-slate-200 md:grid-cols-3">
-            {steps.map((step) => (
-              <article
-                key={step.number}
-                className="border-b border-slate-200 py-7 last:border-b-0 md:border-b-0 md:border-r md:px-7 md:first:pl-0 md:last:border-r-0 md:last:pr-0"
-              >
-                <p className="text-sm font-extrabold text-[#6f8c09]">
-                  {step.number}
-                </p>
-                <h3 className="mt-6 text-xl font-bold">{step.title}</h3>
-                <p className="mt-3 leading-7 text-slate-600">{step.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="how-it-works"
-          className="border-y border-slate-200 bg-white"
-          aria-labelledby="workflow-heading"
-        >
+        <section id="pricing" className="scroll-mt-24 bg-[#eaf7bb]" aria-labelledby="pricing-heading">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-              How it works
-            </p>
-            <h2
-              id="workflow-heading"
-              className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-            >
-              One topic. Three clear steps.
+            <h2 id="pricing-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Simple prices, paid with M-Pesa
             </h2>
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
+            <dl className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                [
-                  "01",
-                  "Choose a subject and topic",
-                  "Open published work for your grade and enrolled subjects. Start with one topic and a manageable practice set.",
-                ],
-                [
-                  "02",
-                  "Practise and submit",
-                  "Answer in your workspace and save your progress. Timed mock papers help you practise working against the clock.",
-                ],
-                [
-                  "03",
-                  "Learn from feedback",
-                  "Review released marks and explanations, revisit difficult concepts, and use your study plan to prepare for the next set.",
-                ],
-              ].map(([number, title, text]) => (
-                <article key={number}>
-                  <p className="text-sm font-extrabold text-[#607d00]">
-                    {number}
-                  </p>
-                  <h3 className="mt-4 text-xl font-bold">{title}</h3>
-                  <p className="mt-3 leading-7 text-slate-600">{text}</p>
-                </article>
+                ["Learners", "KES 300 / month", "Full learner workspace."],
+                ["Teachers", "KES 199 / 30 days", "For PDF and Word downloads. Creating and editing are free."],
+                ["Teacher trainees", "Free", "Practice, portfolio, CV and interview tools."],
+                ["Schools", "KES 200 / learner / year", "Setup help included. Contact us to start."],
+              ].map(([who, cost, note]) => (
+                <div key={who} className="rounded-2xl bg-white p-6">
+                  <dt className="text-sm font-bold text-slate-600">{who}</dt>
+                  <dd className="mt-2 text-xl font-bold">{cost}</dd>
+                  <dd className="mt-2 text-sm leading-6 text-slate-600">{note}</dd>
+                </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section
-          id="for-schools"
-          className="scroll-mt-24 border-y border-slate-200 bg-white"
-          aria-labelledby="audience-heading"
-        >
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-              One shared view of learning
-            </p>
-            <h2
-              id="audience-heading"
-              className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-            >
-              A clear view for teachers, families and school leaders
-            </h2>
-            <p className="mt-5 max-w-3xl leading-7 text-slate-600">
-              Track Grade 10 and Grade 11 SBA with 15% + 15% weighting in your
-              KCBE planning dashboard. Teachers see only their assigned streams
-              and subjects. Principals see school-wide projected grades.
-              Projections are estimates, not official KNEC results.
-            </p>
-            <div className="mt-10 grid gap-4 lg:grid-cols-3">
-              {audiences.map((audience, index) => (
-                <article
-                  id={audience.id}
-                  key={audience.title}
-                  className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_30px_rgba(16,24,32,0.04)] sm:p-7"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#101820] text-sm font-extrabold text-[#B5E61D]">
-                    0{index + 1}
-                  </div>
-                  <h3 className="mt-6 text-xl font-bold">{audience.title}</h3>
-                  <p className="mt-3 leading-7 text-slate-600">
-                    {audience.text}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
-          aria-labelledby="difference-heading"
-        >
-          <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-                Beyond submission
-              </p>
-              <h2
-                id="difference-heading"
-                className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-              >
-                A connected learning workspace
-              </h2>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {features.map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <article
-                    key={feature.title}
-                    className="rounded-2xl bg-white p-6 ring-1 ring-slate-200"
-                  >
-                    <Icon
-                      className="h-5 w-5 text-[#607b00]"
-                      strokeWidth={1.9}
-                    />
-                    <h3 className="text-lg font-bold">{feature.title}</h3>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {feature.text}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section
-          id="pricing"
-          className="scroll-mt-24 bg-[#eaf7bb]"
-          aria-labelledby="pricing-heading"
-        >
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-                Access
-              </p>
-              <h2
-                id="pricing-heading"
-                className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-              >
-                Flexible access for learners and schools
-              </h2>
-            </div>
-            <div className="mt-10 grid gap-4 md:grid-cols-2">
-              <article className="rounded-2xl bg-white p-6 sm:p-8">
-                <p className="text-sm font-bold text-slate-500">
-                  Individual learners
-                </p>
-                <h3 className="mt-3 text-2xl font-bold">KES 300 / month</h3>
-                <p className="mt-4 leading-7 text-slate-600">
-                  Create an independent learner account, then confirm your
-                  M-Pesa payment. Topic practice, study plans, feedback and
-                  practical skills stay together.
-                </p>
-                <Link
-                  to="/register"
-                  className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#101820] px-5 text-sm font-bold text-white"
-                >
-                  Create learner account <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </article>
-              <article className="rounded-2xl bg-[#101820] p-6 text-white sm:p-8">
-                <p className="text-sm font-bold text-[#B5E61D]">Schools</p>
-                <h3 className="mt-3 text-2xl font-bold">
-                  KES 200 / learner / year
-                </h3>
-                <p className="mt-4 leading-7 text-slate-300">
-                  School-wide SBA projections, stream-scoped teacher access,
-                  learner reports and onboarding support. Contact us to arrange
-                  your school account.
-                </p>
-                <a
-                  href={WHATSAPP_DEMO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#B5E61D] px-5 text-sm font-bold text-[#101820]"
-                >
-                  Request a school demo{" "}
-                  <MessageCircle className="ml-2 h-4 w-4" />
-                </a>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="border-b border-slate-200 bg-white"
-          aria-labelledby="trust-heading"
-        >
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_0.8fr] lg:px-8 lg:py-20">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#526b00]">
-                Simple by design
-              </p>
-              <h2
-                id="trust-heading"
-                className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-              >
-                Learning support that fits real family routines
-              </h2>
-              <p className="mt-5 max-w-2xl leading-7 text-slate-600">
-                Students do not need a new app or expensive device. They sign in
-                through a browser, complete the work at their pace and return to
-                one familiar workspace.
-              </p>
-            </div>
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-                  <Clock3 className="h-4 w-4" /> Flexible
-                </dt>
-                <dd className="mt-2 font-bold">Learn anywhere</dd>
-              </div>
-              <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-                  <GraduationCap className="h-4 w-4" /> Focused
-                </dt>
-                <dd className="mt-2 font-bold">Grade-aware work</dd>
-              </div>
             </dl>
-            {/* Add a verified school testimonial here once one is available. */}
           </div>
         </section>
 
@@ -634,34 +316,31 @@ export default function Home() {
         >
           <div className="overflow-hidden rounded-[2rem] bg-[#101820] px-6 py-12 text-white sm:px-10 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:px-14 lg:py-14">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5E61D]">
-                Start a conversation
-              </p>
               <h2
                 id="cta-heading"
                 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
               >
-                Ready for a clearer way to learn?
+                Not sure where to start?
               </h2>
               <p className="mt-4 leading-7 text-slate-300">
-                See how assignments, feedback, resources and learner support
-                work together in one school workspace.
+                Tell us your grade, subject or school on WhatsApp and we will
+                show you what fits.
               </p>
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0">
               <a
-                href={WHATSAPP_DEMO_URL}
+                href={WHATSAPP_CONTACT_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#B5E61D] px-6 text-sm font-bold text-[#101820]"
               >
-                Book a demo on WhatsApp
+                <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" /> Talk to us on WhatsApp
               </a>
               <Link
                 to="/register"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 text-sm font-bold text-white"
               >
-                Create student account
+                Create an account
               </Link>
             </div>
           </div>
@@ -669,6 +348,7 @@ export default function Home() {
       </main>
 
       <footer className="bg-[#0a1117] text-slate-300">
+        <nav aria-label="Teachers and trainees" className="mx-auto max-w-6xl px-6 pt-8 text-sm"><h2 className="font-semibold text-white">For teachers and trainees</h2><ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">{[["/teachers/schemes-of-work/", "Schemes of work"], ["/teachers/lesson-plans/", "Lesson plans"], ["/trainees/teaching-practice/", "Teaching practice"], ["/trainees/interview-questions/", "Teacher interview questions"], ["/trainees/cv-and-cover-letter/", "Teacher CV and cover letter"]].map(([href, label]) => <li key={href}><a href={href} className="hover:text-white">{label}</a></li>)}</ul></nav>
         <nav aria-label="Popular Guides" className="mx-auto max-w-6xl px-6 py-6 text-sm"><h2 className="font-semibold text-white">Popular Guides</h2><ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">{popularGuides.map(guide=><li key={guide.href}><a href={guide.href} className="hover:text-white">{guide.label}</a></li>)}</ul></nav>
         <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-500">
           © 2026 Andolih EdTech Studios. All rights reserved.

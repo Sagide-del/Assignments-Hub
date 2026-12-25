@@ -6,6 +6,10 @@ The administrator steps, the simulated copy and the production settings are in `
 
 Read-only investigation, backup and restore plan, tests and blockers: `QUESTION_PRESERVATION.md`. In short: the live bank is very small (about 4 questions, estimated), exact counts await an approved read-only job, and the old Render-era database is not accessible. Nothing was restored.
 
+## Home page and search pages (2026-12-25)
+
+The home page leads with four audiences (learners, teachers, trainees, schools). `frontend/content/audience-pages.mjs` holds the public teacher and trainee pages; `generate-audience-pages.mjs` writes them and adds them to the sitemap on every build. Claims and prices there must match the product. Free revision now covers Grades 6 to 9 (`content/seo-practice.mjs`); a subject teacher should review those sets. The CloudFront routing file stores each page once because AWS allows 10 KB; it is now about 8.7 KB, so many more pages will need a shorter scheme. Checks: `scripts/audience-pages.test.mjs`, `homepage.browser.cjs`, `check-static-seo.mjs`.
+
 ## Trainee practice and career tools (2026-12-25)
 
 In the trainee workspace: a practice journey (plan, gather, teach, reflect, improve) with a portfolio, a microteaching studio with a timer and scores, and Interview and career (CV, four letters, interview questions, checklist). All are saved as the trainee's own private documents under existing types; the title prefix says which tool opens them. No migration and no AI call. `?layout=plain` on the document download prints a CV or letter without the platform's name. Check: `frontend/scripts/trainee-career.browser.cjs`.

@@ -2,13 +2,20 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+const audiencePaths = ['/teachers/', '/trainees/', '/free-revision/', '/teachers/schemes-of-work/', '/trainees/interview-questions/'];
+export function checkAudience(html, path) {
+  assert(html.includes(`rel="canonical" href="https://assignmenthub.co.ke${path}"`), `${path} canonical`);
+  assert.match(html, /<h1>/);
+  assert.doesNotMatch(html, /noindex/);
+}
 export function checkHome(html) {
   assert.match(html, /data-prerendered="homepage"/, 'Homepage must be statically rendered');
-  assert.match(html, /<h1\b[^>]*>[\s\S]*?Understand more. Revise with confidence.[\s\S]*?<\/h1>/, 'Homepage H1 is missing');
-  assert.match(html, /Topic practice, clear feedback/, 'Homepage subtitle is missing');
+  assert.match(html, /<h1\b[^>]*>[\s\S]*?Revise, teach and train with confidence.[\s\S]*?<\/h1>/, 'Homepage H1 is missing');
+  assert.match(html, /Practice and clear feedback for learners/, 'Homepage subtitle is missing');
   assert.match(html, /<img\b[^>]*src="\/product-previews\/respiratory.webp"/, 'Lung image is missing');
-  assert.match(html, /id="problem-heading"/);
+  assert.match(html, /id="products-heading"/);
   assert.match(html, /id="workflow-heading"/);
+  for (const path of audiencePaths) assert(html.includes(`href="${path}"`), `Homepage must link to ${path}`);
 }
 export function checkAccount(html, title) {
   assert.match(html, new RegExp(`<title>${title} \\| Assignment Hub Kenya<\\/title>`));
@@ -21,6 +28,7 @@ export async function checkStatic(dist) {
   checkHome(await read('index.html'));
   checkAccount(await read('login/index.html'), 'Login');
   checkAccount(await read('register/index.html'), 'Create Account');
+  for (const path of audiencePaths) checkAudience(await read(path.slice(1) + 'index.html'), path);
   const error = await read('404.html');
   assert.match(error, /404 · Page not found/);
   assert.match(error, /<h1/);
@@ -41,6 +49,8 @@ export async function checkLive(origin) {
     const response = await get(path); assert.equal(response.status, 404, `Missing page must return HTTP 404: ${path}`);
     assert.match(await response.text(), /404 · Page not found/);
   }
+  for (const path of audiencePaths) { const page = await get(path); assert.equal(page.status, 200, path); checkAudience(await page.text(), path); }
+  for (const path of ['/downloads/cbc-scheme-of-work-template.docx', '/downloads/cbc-lesson-plan-template.docx']) assert.equal((await get(path)).status, 200, path);
   const sitemap = await get('/sitemap.xml'); assert.equal(sitemap.status, 200);
   assert.match(sitemap.headers.get('cache-control') ?? '', /(?:^|[,\s])max-age=86400(?:$|[,\s])/);
   assert.doesNotMatch(sitemap.headers.get('cache-control') ?? '', /immutable/);

@@ -9,7 +9,7 @@ export function routeMetadata(path: string, notFound = false) {
   const login = /^\/login(?:\/|$)/.test(pathname) || /^\/school\/[^/]+\/login$/.test(pathname) || pathname === "/platform-console";
   return {
     title: register ? "Create Account | Assignment Hub Kenya" : login ? "Login | Assignment Hub Kenya" : "Workspace | Assignment Hub Kenya",
-    description: register ? "Create your Assignment Hub learner account." : login ? "Sign in to your school, independent learner or staff account." : "Your Assignment Hub learning workspace.",
+    description: register ? "Create a learner, teacher or teacher trainee account." : login ? "Sign in to your school, independent learner or staff account." : "Your Assignment Hub learning workspace.",
     robots: "noindex, nofollow",
     canonical: register ? `${origin}/register` : login ? `${origin}/login` : null,
   };

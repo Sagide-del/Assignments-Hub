@@ -40,7 +40,7 @@ export function routeRequest(request, routes) {
     }
   }
   // Keep uploaded verification documents and other static files out of SPA routing.
-  if (/\.(?:html|css|js|mjs|map|json|xml|txt|webmanifest|png|jpe?g|webp|avif|svg|ico|gif|woff2?|ttf|wasm|mp3|wav|mp4|pdf|glb|gltf|bin)$/i.test(path)) return request;
+  if (/\.(?:html|css|js|mjs|map|json|xml|txt|webmanifest|png|jpe?g|webp|avif|svg|ico|gif|woff2?|ttf|wasm|mp3|wav|mp4|pdf|docx|glb|gltf|bin)$/i.test(path)) return request;
   return {
     statusCode: 404, statusDescription: 'Not Found',
     headers: { 'content-type': { value: 'text/html; charset=utf-8' }, 'cache-control': { value: 'no-store' }, 'x-robots-tag': { value: 'noindex, nofollow' } },
@@ -72,7 +72,10 @@ export async function generateRouting(dist = fileURLToPath(new URL('../dist/', i
   };
   // The 404 needs no app bundle or hidden homepage-schema template at the edge.
   routes.notFound = routes.notFound.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/\s{2,}/g, ' ');
-  const code = `var routes=${JSON.stringify(routes)};\n${routeRequest.toString()}\nfunction handler(event){return routeRequest(event.request,routes);}`;
+  // Every file is its page plus /index.html, so the edge copy stores each page once (10 KB limit).
+  const keys = Object.keys(pages).filter(page => page !== '/').sort();
+  if (keys.some(page => pages[page] !== page + '/index.html' || /\s/.test(page))) throw Error('Unexpected public page file.');
+  const code = `var routes=${JSON.stringify({ ...routes, pages: { '/': '/index.html' } })};\n'${keys.join(' ')}'.split(' ').forEach(function(p){routes.pages[p]=p+'/index.html';});\n${routeRequest.toString()}\nfunction handler(event){return routeRequest(event.request,routes);}`;
   if (Buffer.byteLength(code) > 10000) throw Error('CloudFront routing exceeds its 10 KB limit; split the public route manifest before publishing.');
   await writeFile(join(dist, 'routing-manifest.json'), JSON.stringify(routes, null, 2));
   await writeFile(join(dist, 'cloudfront-function.js'), code);

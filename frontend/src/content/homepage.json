@@ -1,8 +1,8 @@
 {
-  "title": "Assignment Hub Kenya | CBC Revision, KCBE Mocks & AI Study Coach (Grades 1-12)",
-  "description": "Kenya's most advanced CBC learning platform. Get instant feedback on assignments, AI-generated study timetables, 3D STEM labs, and KCBE mocks for Grades 1 to 12. Start free.",
-  "heading": "Understand more. Revise with confidence.",
-  "subtitle": "Topic practice, clear feedback, and personalised study plans for Kenyan learners (Grades 1-12).",
+  "title": "CBC Revision, Schemes of Work & Trainee Tools | Assignment Hub",
+  "description": "CBC revision questions for Grades 1 to 12, schemes of work and lesson plans for teachers, and teaching practice and interview tools for trainees in Kenya.",
+  "heading": "Revise, teach and train with confidence.",
+  "subtitle": "Practice and clear feedback for learners. Schemes of work and lesson plans for teachers. Teaching practice and interview tools for trainees. All made for Kenya’s CBC.",
   "faqs": [
     {
       "question": "Which grades does Assignment Hub support?",
@@ -10,7 +10,15 @@
     },
     {
       "question": "Can I try CBC revision without paying or registering?",
-      "answer": "Yes. Our public free revision collection currently includes Grade 7 Mathematics and Integrated Science samples with questions and worked answers. No account or payment is needed for these samples. Individual workspace access costs KES 300 per month after registration."
+      "answer": "Yes. Free practice for Grades 6, 7, 8 and 9 has questions with worked answers, and needs no account or payment. The full learner workspace costs KES 300 per month after registration."
+    },
+    {
+      "question": "Can I create a CBC scheme of work here?",
+      "answer": "Yes. Choose your grade, subject, term and number of weeks to get a draft, then check and edit it. Creating and editing are free. PDF and Word downloads cost KES 199 for 30 days. Compare every draft with the current KICD curriculum design before you teach from it."
+    },
+    {
+      "question": "What is there for teacher trainees?",
+      "answer": "Diploma trainees can plan practice lessons, time and score microteaching, build a portfolio, write a CV and letters, and practise interview questions. Trainee accounts are free."
     },
     {
       "question": "How does instant marking work?",

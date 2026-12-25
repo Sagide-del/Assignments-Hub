@@ -24,20 +24,20 @@ mkdirSync(artifacts, { recursive: true });
     const response = await staticPage.goto(base + "/");
     assert((await response.text()).includes('data-prerendered="homepage"'));
     const heading = staticPage.getByRole("heading", { level: 1 });
-    assert((await heading.textContent()).includes("Understand more. Revise with confidence."));
+    assert((await heading.textContent()).includes("Revise, teach and train with confidence."));
     await staticPage
       .getByRole("heading", {
-        name: "One topic. Three clear steps.",
+        name: "Start in three steps",
         exact: true,
       })
       .waitFor();
     await staticPage
       .getByRole("heading", {
-        name: "Give every study session a clear purpose.",
+        name: "What would you like to do?",
         exact: true,
       })
       .waitFor();
-    await staticPage.getByRole('link', { name: 'Book a demo on WhatsApp', exact: true }).waitFor();
+    await staticPage.getByRole('link', { name: 'Talk to us on WhatsApp', exact: true }).waitFor();
     assert.equal(await staticPage.locator('footer nav[aria-label="Popular Guides"] a').count(), 5);
     assert.equal(await staticPage.locator('footer svg').count(), 0);
     assert.equal(await staticPage.locator('footer a[href="/blog/career-path-selection-guide/"]').count(),1);
@@ -59,7 +59,7 @@ mkdirSync(artifacts, { recursive: true });
       .click();
     await staticPage.waitForURL(/\/free-revision\/?$/);
     await staticPage
-      .getByRole("heading", { name: /A clearer way to revise/ })
+      .getByRole("heading", { name: /Free CBC revision questions/ })
       .waitFor();
     await staticPage.locator('a.subject.available[href="/revision/grade-7/mathematics/"]').click();
     await staticPage.waitForURL("**/revision/grade-7/mathematics/");
@@ -85,7 +85,9 @@ mkdirSync(artifacts, { recursive: true });
         fullPage: true,
       });
     }
-    await page.getByRole('link', { name: 'Parent guides & blog' }).waitFor({ state: 'visible' });
+    const sections = page.getByRole('group', { name: 'Choose your section' });
+    for (const [name, href] of [['Students', '/free-revision/'], ['Teachers', '/teachers/'], ['Trainees', '/trainees/'], ['Guides', '/blog/']]) assert.equal(await sections.getByRole('link', { name, exact: true }).getAttribute('href'), href);
+    for (const [name, account] of [['learner', 'independent'], ['teacher', 'teacher'], ['trainee', 'trainee']]) assert.equal(await page.locator('#products').getByRole('link', { name: `Create ${name} account`, exact: true }).getAttribute('href'), `/register?account=${account}`);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => document.fonts.ready);
     // Off-screen sections use content-visibility placeholders; measure their real layout.
@@ -94,11 +96,13 @@ mkdirSync(artifacts, { recursive: true });
       height: document.documentElement.scrollHeight,
       lungs: document.querySelector('#home-product-image').getBoundingClientRect().top + scrollY,
       practice: document.querySelector('[aria-labelledby="revision-heading"]').getBoundingClientRect().top + scrollY,
-      problem: document.querySelector('[aria-labelledby="problem-heading"]').getBoundingClientRect().top + scrollY,
+      actions: document.querySelector('.hero-actions').getBoundingClientRect().bottom + scrollY,
+      workflow: document.querySelector('[aria-labelledby="workflow-heading"]').getBoundingClientRect().top + scrollY,
     }));
     assert(mobile.height <= 844 * 8, JSON.stringify(mobile));
     assert(mobile.lungs < 844, 'Lungs must appear on the first mobile screen');
-    assert(mobile.practice < mobile.problem, 'Free practice must appear before the Problem section');
+    assert(mobile.actions < 844, 'Main actions must fit on the first mobile screen');
+    assert(mobile.practice < mobile.workflow, 'Free samples must appear before the steps');
     await page.getByRole('button', { name: 'Explore STEM Labs' }).click();
     await page.getByRole('dialog').waitFor();
     assert.equal(new URL(page.url()).pathname, '/');
@@ -133,7 +137,7 @@ mkdirSync(artifacts, { recursive: true });
     assert.equal(await page.locator('script[type="application/ld+json"]').count(), 0);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: homepage content without JavaScript, split lung hero, Problem/workflow sections, free-practice navigation, organisation schema, responsive interaction and clean staff deep links.",
+      "PASS: homepage content without JavaScript, split lung hero, products and steps sections, free-practice navigation, organisation schema, responsive interaction and clean staff deep links.",
     );
   } finally {
     await browser.close();

@@ -4,8 +4,16 @@
     "file": "free-revision/index.html"
   },
   {
+    "path": "/revision/grade-6/",
+    "file": "revision/grade-6/index.html"
+  },
+  {
     "path": "/revision/grade-7/",
     "file": "revision/grade-7/index.html"
+  },
+  {
+    "path": "/revision/grade-8/",
+    "file": "revision/grade-8/index.html"
   },
   {
     "path": "/revision/grade-9/",
@@ -28,6 +36,14 @@
     "file": "revision/grade-7-integrated-science-laboratory-safety/index.html"
   },
   {
+    "path": "/revision/grade-6/mathematics/",
+    "file": "revision/grade-6/mathematics/index.html"
+  },
+  {
+    "path": "/revision/grade-6/science-and-technology/",
+    "file": "revision/grade-6/science-and-technology/index.html"
+  },
+  {
     "path": "/revision/grade-7/english/",
     "file": "revision/grade-7/english/index.html"
   },
@@ -38,6 +54,18 @@
   {
     "path": "/revision/grade-7/mathematics/",
     "file": "revision/grade-7/mathematics/index.html"
+  },
+  {
+    "path": "/revision/grade-8/integrated-science/",
+    "file": "revision/grade-8/integrated-science/index.html"
+  },
+  {
+    "path": "/revision/grade-8/mathematics/",
+    "file": "revision/grade-8/mathematics/index.html"
+  },
+  {
+    "path": "/revision/grade-9/integrated-science/",
+    "file": "revision/grade-9/integrated-science/index.html"
   },
   {
     "path": "/revision/grade-9/mathematics/",

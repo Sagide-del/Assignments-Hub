@@ -93,7 +93,7 @@ test("sitemap lists only published pages, withdrawal removes files, repeat build
     });
     assert.equal(await readFile(join(dir, "sitemap.xml"), "utf8"), once);
     assert(once.includes("https://assignmenthub.co.ke/</loc>"));
-    assert(!once.includes("/grade-8/"));
+    assert(!once.includes("/grade-11/"));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
