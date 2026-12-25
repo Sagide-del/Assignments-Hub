@@ -153,21 +153,34 @@ export class AdminAccountService {
     await this.security.needConfirmed(actor, true);
     const { sub, email, name } = await this.google(credential, "GOOGLE_LINK", actor.sessionId), user = await this.self(actor);
     if (user.googleSub) throw new ConflictException("Disconnect the Google account that is linked now first.");
-    await this.assertFree(sub);
-    return { email, name: name ?? null, token: await this.security.issue("GOOGLE_LINK_CONFIRM", 5, { userId: user.id, sessionId: actor.sessionId, data: { sub, email } }) };
+    const other = await this.holder(sub);
+    return {
+      email, name: name ?? null, closes: other && { type: other.role === Role.TEACHER ? "teacher" : "trainee", name: other.name },
+      token: await this.security.issue("GOOGLE_LINK_CONFIRM", 5, { userId: user.id, sessionId: actor.sessionId, data: { sub, email, closes: other?.id ?? null } }),
+    };
   }
-  private async assertFree(googleSub: string) {
-    if (await this.prisma.user.findUnique({ where: { googleSub }, select: { id: true } }))
+  /** The personal account this Google identity opens now, if any. Its owner has just proven the identity, so they may close it. Any other account is refused. */
+  private async holder(googleSub: string) {
+    const other = await this.prisma.user.findUnique({ where: { googleSub } });
+    if (other && other.role !== Role.TEACHER_TRAINEE && !(other.role === Role.TEACHER && other.isIndependentTeacher))
       throw new ConflictException("This Google account already signs in to another Assignment Hub account, so it cannot be linked here. Choose a different one.");
+    return other;
   }
   /** Step two: the administrator agreed to the account they were shown. */
-  async link(actor: AuthenticatedUser, token: string, visit: Visit) {
+  async link(actor: AuthenticatedUser, token: string, visit: Visit, closeOther = false) {
     await this.security.needConfirmed(actor, true);
-    const chosen = (await this.security.take("GOOGLE_LINK_CONFIRM", token, actor.sessionId)).data as { sub: string; email: string };
-    await this.assertFree(chosen.sub);
+    const chosen = (await this.security.take("GOOGLE_LINK_CONFIRM", token, actor.sessionId)).data as { sub: string; email: string; closes: number | null };
+    const other = await this.holder(chosen.sub);
+    if (other && (!closeOther || other.id !== chosen.closes)) throw new ConflictException("This Google account already signs in to another Assignment Hub account.");
     const details = { googleEmail: chosen.email, googleLinkedAt: new Date() };
     try {
       await this.prisma.$transaction(async (tx) => {
+        if (other) {
+          // Closed, not deleted: documents and payments stay. Without its email it cannot confuse the administrator's sign-in.
+          await tx.user.update({ where: { id: other.id, googleSub: chosen.sub }, data: { googleSub: null, isActive: false, ...(other.email?.toLowerCase() === chosen.email ? { email: null } : {}) } });
+          await tx.refreshToken.updateMany({ where: { userId: other.id, revokedAt: null }, data: { revokedAt: new Date() } });
+          await tx.auditLog.create({ data: { action: "auth.google.account_closed", userId: actor.id, schoolId: other.schoolId, resource: `User:${other.id}`, ipAddress: visit.ip, metadata: { email: other.email, reason: "Google account moved to the administrator" } } });
+        }
         const { count } = await tx.user.updateMany({ where: { id: actor.id, role: Role.PLATFORM_ADMIN, isActive: true, googleSub: null }, data: { googleSub: chosen.sub } });
         if (!count) throw new ConflictException("Disconnect the Google account that is linked now first.");
         await tx.adminSecurity.upsert({ where: { userId: actor.id }, create: { userId: actor.id, ...details }, update: details });
@@ -177,7 +190,7 @@ export class AdminAccountService {
       throw e;
     }
     await this.security.notify(actor.id, "google_linked", visit);
-    return { linked: true, email: chosen.email };
+    return { linked: true, email: chosen.email, closed: !!other };
   }
   /** The password has just been confirmed, so a way to sign in always remains. */
   async unlink(actor: AuthenticatedUser, visit: Visit) {

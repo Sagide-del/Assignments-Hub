@@ -18,3 +18,8 @@ Off until these are set on the backend service. The AWS user also needs permissi
 
 `node dist/src/scripts/operations/recover-platform-admin.js` sets the password from the `PLATFORM_ADMIN_RECOVERY_*` variables, and only
 when `ALLOW_PLATFORM_ADMIN_RECOVERY=true`. Add `PLATFORM_ADMIN_RECOVERY_CLEAR_TWO_STEP=true` if the phone and the recovery codes are both lost. It does not run during deployments.
+
+## A Google account that already opens a teacher or trainee account
+
+Linking offers to close that account and move the Google account to Super Admin. The old account is deactivated and loses its Google link and matching email.
+Its documents and payments stay. The audit log records it as `auth.google.account_closed`. Accounts managed by a school are never closed this way.

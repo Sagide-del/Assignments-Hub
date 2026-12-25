@@ -1,6 +1,6 @@
 import { Body, Controller, ExecutionContext, Get, HttpCode, Injectable, Post, Req, UseGuards } from "@nestjs/common";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
-import { IsEmail, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 import { Request } from "express";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
@@ -12,6 +12,7 @@ import { AdminAccountService } from "./admin-account.service";
 
 class CredentialDto { @IsString() @MinLength(20) @MaxLength(5000) credential: string; }
 class TokenDto { @IsString() @MinLength(20) @MaxLength(200) token: string; }
+class LinkDto extends TokenDto { @IsOptional() @IsBoolean() close_other?: boolean; }
 class TwoStepDto { @IsString() @MinLength(20) @MaxLength(200) challenge: string; @IsString() @MaxLength(40) code: string; }
 class EnableDto extends TokenDto { @IsString() @MinLength(6) @MaxLength(6) code: string; }
 class RecoveryDto { @IsEmail() @MaxLength(254) email: string; }
@@ -57,7 +58,7 @@ export class AdminAccountController {
   @HttpCode(200) @Post("confirm") confirm(@Body() dto: ConfirmDto, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) { return this.account.confirm(user, dto, visit(req)); }
   @HttpCode(200) @Post("google/nonce") nonce(@Body() dto: NonceDto, @CurrentUser() user: AuthenticatedUser) { return this.account.nonce(user, dto.purpose); }
   @HttpCode(200) @Post("google/preview") preview(@Body() dto: CredentialDto, @CurrentUser() user: AuthenticatedUser) { return this.account.previewLink(user, dto.credential); }
-  @HttpCode(200) @Post("google/link") link(@Body() dto: TokenDto, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) { return this.account.link(user, dto.token, visit(req)); }
+  @HttpCode(200) @Post("google/link") link(@Body() dto: LinkDto, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) { return this.account.link(user, dto.token, visit(req), dto.close_other); }
   @HttpCode(200) @Post("google/disconnect") unlink(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) { return this.account.unlink(user, visit(req)); }
   @HttpCode(200) @Post("password") password(@Body() dto: PasswordDto, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) { return this.account.changePassword(user, dto.password, visit(req)); }
   @HttpCode(200) @Post("two-step/start") start(@CurrentUser() user: AuthenticatedUser) { return this.account.startTwoStep(user); }

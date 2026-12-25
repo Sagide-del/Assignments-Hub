@@ -143,13 +143,29 @@ suite("Administrator sign-in and account security", () => {
     expect((await call("POST", `${S}/google/link`, two, { token: early.token })).status).toBe(409);
     await expect(link(two, sub)).rejects.toThrow("already signs in to another");
     await expect(link(one, "another")).rejects.toThrow("Disconnect the Google account");
-    // A teacher's Google account cannot become the administrator's.
-    await expect(link(two, `t-${tag}`)).rejects.toThrow("already signs in to another");
     // A pending link belongs to the session that started it.
     const mine = await ok(call("POST", `${S}/google/preview`, two, { credential: token({ sub: "free", email: "f@gmail.test", nonce: await nonce(two, "LINK") }) }));
     const other = (await ok(signIn(b.email))).accessToken;
     await ok(confirm(other));
     expect((await call("POST", `${S}/google/link`, other, { token: mine.token })).status).toBe(401);
+  });
+
+  it("moves a Google account from the owner's own teacher account only when they agree to close it", async () => {
+    const sub = `own-${tag}`, email = `own-${tag}@gmail.test`, admin = await make(), teacher = await make(Role.TEACHER, { isIndependentTeacher: true, googleSub: sub });
+    await db.user.update({ where: { id: teacher.id }, data: { email } });
+    const teaching = await ok(call("POST", "auth/teacher/google", null, { credential: token({ sub, email }) })), { accessToken } = await ok(signIn(admin.email));
+    await ok(confirm(accessToken));
+    const choose = async () => ok(call("POST", `${S}/google/preview`, accessToken, { credential: token({ sub, email, nonce: await nonce(accessToken, "LINK") }) }));
+    const shown = await choose();
+    expect(shown.closes).toEqual({ type: "teacher", name: "Admin" });
+    expect((await call("POST", `${S}/google/link`, accessToken, { token: shown.token })).status).toBe(409);
+    expect((await db.user.findUniqueOrThrow({ where: { id: teacher.id } })).googleSub).toBe(sub);
+    expect(await ok(call("POST", `${S}/google/link`, accessToken, { token: (await choose()).token, close_other: true }))).toEqual({ linked: true, email, closed: true });
+    expect(await db.user.findUniqueOrThrow({ where: { id: teacher.id } })).toMatchObject({ role: "TEACHER", isActive: false, googleSub: null, email: null });
+    expect((await call("GET", "auth/me", teaching.accessToken)).status).toBe(401);
+    expect((await call("POST", "auth/refresh", null, { refreshToken: teaching.refreshToken })).status).toBe(401);
+    expect((await ok(google(sub, { email }))).user).toMatchObject({ id: admin.id, role: "PLATFORM_ADMIN" });
+    expect((await call("POST", "auth/teacher/google", null, { credential: token({ sub, email }) })).status).toBe(401);
   });
 
   it("rejects forged, expired, misdirected, unverified and replayed Google tokens", async () => {

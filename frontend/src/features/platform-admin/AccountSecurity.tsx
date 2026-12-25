@@ -26,7 +26,7 @@ function Qr({ text }: { text: string }) {
 export function AccountSecurity() {
   const cache = useQueryClient(), query = useQuery({ queryKey: ["admin-account-security"], queryFn: adminAccountApi.overview, gcTime: 0 }), d = query.data;
   const [action, setAction] = useState<Action | null>(null), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
-  const [chosen, setChosen] = useState<{ email: string; name: string | null; token: string } | null>(null), [setup, setSetup] = useState<{ token: string; secret: string; uri: string } | null>(null), [codes, setCodes] = useState<string[] | null>(null);
+  const [chosen, setChosen] = useState<{ email: string; name: string | null; closes: { type: string; name: string } | null; token: string } | null>(null), [setup, setSetup] = useState<{ token: string; secret: string; uri: string } | null>(null), [codes, setCodes] = useState<string[] | null>(null);
   const linkNonce = useCallback(() => adminAccountApi.nonce("LINK"), []);
   const reload = () => cache.invalidateQueries({ queryKey: ["admin-account-security"] });
   const close = () => { setAction(null); setReady(false); setChosen(null); setSetup(null); setError(""); };
@@ -88,9 +88,10 @@ export function AccountSecurity() {
         {askFor(["link"], chosen ? <>
           <p>Link this Google account to your administrator account?</p>
           <p className="rounded-lg border bg-white p-3"><b className="break-all">{chosen.email}</b>{chosen.name && <span className="block text-slate-500">{chosen.name}</span>}</p>
+          {chosen.closes && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><b>This Google account now opens your {chosen.closes.type} account, {chosen.closes.name}.</b> If you continue, that account is closed and this Google account opens only Super Admin. Its documents and payment records are kept, but you can no longer sign in to it.</p>}
           <p>Anyone who can open this Google account will be able to sign in as you.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={main} disabled={busy} onClick={() => run(async () => `${(await adminAccountApi.link(chosen.token)).email} is linked. You can now use Continue with Google.`)}>Yes, link this account</button>
+            <button type="button" className={main} disabled={busy} onClick={() => run(async () => `${(await adminAccountApi.link(chosen.token, !!chosen.closes)).email} is linked. You can now use Continue with Google.`)}>{chosen.closes ? `Close ${chosen.closes.type} account and link` : "Yes, link this account"}</button>
             <button type="button" className={plain} disabled={busy} onClick={() => setChosen(null)}>Choose another</button>
           </div>
         </> : <><p>Choose your Google account. You will be asked to confirm before it is linked.</p><AdminGoogleButton getNonce={linkNonce} disabled={busy} onCredential={(c) => run(async () => { setChosen(await adminAccountApi.preview(c)); })} /></>)}
