@@ -5,6 +5,7 @@ import { apiErrorMessage } from "../../api/axios";
 import { workspaceApi } from "../../api/workspace.api";
 import { useAuthStore } from "../../store/auth.store";
 import { DocumentText, PublishedDocuments } from "./PublishedDocuments";
+import { isPersonal, kindOf } from "./own-documents";
 import { GuidedWriting } from "./GuidedWriting";
 import { PageHeader } from "../../components/ui/Saas";
 
@@ -43,7 +44,7 @@ export function PersonalDocuments() {
   });
   const show = (d: Draft) => { saved.current = JSON.stringify([d.title, d.body]); setView("read"); setDraft(d); };
   const save = useMutation({ mutationFn: workspaceApi.save, onSuccess: done });
-  const download = useMutation({ mutationFn: ({ id, format, title }: { id: string; format: "pdf" | "word"; title: string }) => workspaceApi.downloadOwn(id, format, title) });
+  const download = useMutation({ mutationFn: ({ id, format, title }: { id: string; format: "pdf" | "word"; title: string }) => workspaceApi.downloadOwn(id, format, title, isPersonal(title)) });
   const source = useQuery({ queryKey: ["workspace-documents", me, draft?.id], queryFn: () => workspaceApi.document(draft!.id!), enabled: !!draft?.id, retry: false });
   const again = useMutation({
     mutationFn: () => {
@@ -160,7 +161,7 @@ export function PersonalDocuments() {
                   <div className="min-w-0">
                     <p className="break-words text-sm font-medium">{d.title}</p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {d.type?.label} · {new Date(d.updated_at).toLocaleDateString("en-KE")}
+                      {kindOf(d.title) ?? d.type?.label} · {new Date(d.updated_at).toLocaleDateString("en-KE")}
                     </p>
                   </div>
                   <button

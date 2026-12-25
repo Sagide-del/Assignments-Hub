@@ -423,9 +423,13 @@ export class LibraryDocumentService {
   }
 
   /** For printing and offline use. Teachers download with their existing subscription, as for schemes and lesson plans. */
-  async exportOwn(id: string, format: "pdf" | "word", actor: AuthenticatedUser) {
+  async exportOwn(id: string, format: "pdf" | "word", actor: AuthenticatedUser, plain = false) {
     const row = await this.workspace.getPersonal(id, actor);
     if (actor.role === Role.TEACHER && !(await this.subscriptions.getStatus(actor.id)).isActive) throw new ForbiddenException({ message: "Subscription required.", upgradeUrl: "/teacher/subscribe" });
+    if (plain) {
+      const own = { title: row.title, content_html: documentHtml(row.body) };
+      return format === "pdf" ? this.pdf.generatePersonalDocument(own) : Buffer.from(await this.pdf.personalDocumentHtml(own));
+    }
     const type = await this.db.curriculumResourceType.findUnique({ where: { code: row.type_code }, select: { label: true } });
     const data = { title: row.title, metadata: [type?.label, actor.name].filter(Boolean).join(" · "), headers: [], rows: [], entry_headers: null, entry_rows: [], note: "", content_html: documentHtml(row.body) };
     return format === "pdf" ? this.pdf.generateTeacherDocument(data) : Buffer.from(await this.pdf.teacherDocumentHtml(data));

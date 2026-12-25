@@ -6,6 +6,10 @@ The administrator steps, the simulated copy and the production settings are in `
 
 Read-only investigation, backup and restore plan, tests and blockers: `QUESTION_PRESERVATION.md`. In short: the live bank is very small (about 4 questions, estimated), exact counts await an approved read-only job, and the old Render-era database is not accessible. Nothing was restored.
 
+## Trainee practice and career tools (2026-12-25)
+
+In the trainee workspace: a practice journey (plan, gather, teach, reflect, improve) with a portfolio, a microteaching studio with a timer and scores, and Interview and career (CV, four letters, interview questions, checklist). All are saved as the trainee's own private documents under existing types; the title prefix says which tool opens them. No migration and no AI call. `?layout=plain` on the document download prints a CV or letter without the platform's name. Check: `frontend/scripts/trainee-career.browser.cjs`.
+
 ## Current state (2026-12-25)
 
 Branch: `feature/master-curriculum-database`. Production runs this work up to `6c90c1c`; the question tools after it are not deployed. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.

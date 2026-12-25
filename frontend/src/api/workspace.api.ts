@@ -85,8 +85,8 @@ export const workspaceApi = {
   documents: () => api.get<PersonalDocument[]>("/workspace/personal-resources").then((r) => r.data),
   document: (id: string) =>
     api.get<OwnDocument>(`/workspace/personal-resources/${id}`).then((r) => r.data),
-  downloadOwn: async (id: string, format: "pdf" | "word", title: string) => {
-    const { data } = await api.get(`/workspace/personal-resources/${id}/${format}`, { responseType: "blob" });
+  downloadOwn: async (id: string, format: "pdf" | "word", title: string, plain = false) => {
+    const { data } = await api.get(`/workspace/personal-resources/${id}/${format}`, { responseType: "blob", params: plain ? { layout: "plain" } : undefined });
     const url = URL.createObjectURL(data), a = document.createElement("a");
     a.href = url;
     a.download = `${title.replace(/[^\w -]+/g, "").trim().slice(0, 60) || "Document"}.${format === "pdf" ? "pdf" : "doc"}`;

@@ -23,8 +23,8 @@ export class WorkspaceLibraryController {
   @Get("personal-resources/:id") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Header("Cache-Control", "private, no-store")
   own(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser) { return this.library.getOwn(id, actor); }
   @Get("personal-resources/:id/:format(pdf|word)") @Roles(Role.TEACHER, Role.TEACHER_TRAINEE) @Throttle({ default: { limit: 10, ttl: 60000 } })
-  async download(@Param("id", ParseUUIDPipe) id: string, @Param("format") format: "pdf" | "word", @CurrentUser() actor: AuthenticatedUser, @Res() res: Response) {
-    const file = await this.library.exportOwn(id, format, actor);
+  async download(@Param("id", ParseUUIDPipe) id: string, @Param("format") format: "pdf" | "word", @Query("layout") layout: string | undefined, @CurrentUser() actor: AuthenticatedUser, @Res() res: Response) {
+    const file = await this.library.exportOwn(id, format, actor, layout === "plain");
     res.set({ "Content-Type": format === "pdf" ? "application/pdf" : "application/msword", "Content-Disposition": `attachment; filename="document-${id.slice(0, 8)}.${format === "pdf" ? "pdf" : "doc"}"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
     res.send(file);
   }

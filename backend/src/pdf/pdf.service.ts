@@ -43,7 +43,7 @@ export class PdfService {
     });
   }
   private async html(
-    name: "scheme-of-work" | "tpad-portfolio" | "teacher-document",
+    name: "scheme-of-work" | "tpad-portfolio" | "teacher-document" | "personal-document",
     data: any,
   ) {
     const template = await readFile(
@@ -73,7 +73,14 @@ export class PdfService {
   async generateTeacherDocument(data: any, landscape = false) {
     return this.render(await this.html("teacher-document", data), landscape);
   }
-  private async render(html: string, landscape: boolean) {
+  /** A person's own letter or CV: no platform name, type label or footer. */
+  personalDocumentHtml(data: { title: string; content_html: string }) {
+    return this.html("personal-document", data);
+  }
+  async generatePersonalDocument(data: { title: string; content_html: string }) {
+    return this.render(await this.personalDocumentHtml(data), false, false);
+  }
+  private async render(html: string, landscape: boolean, footer = true) {
     if (this.busy)
       throw new ServiceUnavailableException(
         "A teacher PDF is rendering. Retry shortly.",
@@ -102,7 +109,7 @@ export class PdfService {
           landscape,
           margin: { top: "14mm", bottom: "18mm", left: "12mm", right: "12mm" },
           printBackground: true,
-          displayHeaderFooter: true,
+          displayHeaderFooter: footer,
           headerTemplate: "<span></span>",
           footerTemplate:
             '<div style="font:8px Arial;width:100%;text-align:center;color:#53615b">Assignment Hub · Teacher workspace · Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
