@@ -105,14 +105,24 @@ export default function Login() {
       {...(admin ? { title: "Administrator sign in", subtitle: "For the Assignment Hub team.", registration: false } : {})}
     >
       {!fixedSchoolCode && !admin && (
-        <nav aria-label="Account type" className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-center text-sm font-medium">
-          {ACCOUNTS.map(({ key, label }) => { const to = key === "learner" ? "/login" : `/login?account=${key}`, on = key === account; return (
-            <Link key={to} to={to} replace state={location.state} onClick={() => { setError(""); setGoogleCredential(""); }} aria-current={on ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-md px-2 ${on ? "bg-white shadow-sm" : "text-slate-600"}`}>{label}</Link>
-          ); })}
-        </nav>
+        <label className="mb-6 block text-sm font-medium text-slate-700">
+          I am signing in as
+          <select
+            aria-label="Account type"
+            value={account}
+            onChange={(event) => {
+              const next = event.target.value;
+              setError("");
+              setGoogleCredential("");
+              navigate(next === "learner" ? "/login" : `/login?account=${next}`, { replace: true, state: location.state });
+            }}
+            className="mt-2 min-h-12 w-full rounded-lg border border-slate-200 bg-[#f8faf7] px-3 text-base text-[#101820] outline-none focus:border-[#647f42] focus:ring-2 focus:ring-[#647f42]/10"
+          >
+            {ACCOUNTS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
       )}
-      <form onSubmit={submit} className="space-y-5">
+      <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm font-medium text-slate-700">
           {words.identifier}
           <input
@@ -148,7 +158,9 @@ export default function Login() {
             </button>
           </div>
         </label>
-        {!trainee && <label className="block text-sm font-medium text-slate-700">
+        {!trainee && <details open={!!fixedSchoolCode || account === "school" || admin || undefined} className="group rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium text-slate-700 marker:text-slate-400">Have a school code? <span className="font-normal text-slate-500">Add it here</span></summary>
+          <label className="mt-3 block text-sm font-medium text-slate-700">
           School code{" "}
           <span className="font-normal text-slate-400">(school accounts)</span>
           <input
@@ -163,7 +175,8 @@ export default function Login() {
           <span className="mt-2 block text-xs font-normal text-slate-500">
             {words.code}
           </span>
-        </label>}
+          </label>
+        </details>}
         {error && (
           <p
             role="alert"
@@ -199,8 +212,8 @@ export default function Login() {
             <button type="button" disabled={loading || !linkPassword} onClick={() => signInWithGoogle(googleCredential, linkPassword)} className="min-h-11 w-full rounded-lg bg-[#203e30] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirm and continue with Google</button>
           </div>
         )}
-        {admin ? <p className="text-center text-xs text-slate-500"><Link className="inline-flex min-h-11 items-center font-semibold text-[#536d00] underline" to="/recover-account?account=admin">Forgot your password?</Link>{" "}<Link className="ml-3 inline-flex min-h-11 items-center underline" to="/login">Other accounts</Link></p> : <p className="text-center text-xs text-slate-500">
-          {trainee ? "Forgot your password? " : "Independent learner or teacher? "}<a className="font-semibold text-[#536d00] underline" href="/recover-account">Reset your password</a>.{!trainee && " School learner? Contact your school administrator."}
+        {admin ? <p className="text-center text-xs text-slate-500"><Link className="inline-flex min-h-11 items-center font-semibold text-[#536d00] underline" to="/recover-account?account=admin">Forgot your password?</Link>{" "}<Link className="ml-3 inline-flex min-h-11 items-center underline" to="/login">Other accounts</Link></p> : <p className="text-center text-xs leading-5 text-slate-500">
+          <a className="font-semibold text-[#536d00] underline" href="/recover-account">Forgot your password?</a>{!trainee && <span className="mt-1 block">School learners: contact your school administrator.</span>}
           {account === "school" && <Link className="mt-2 flex min-h-11 items-center justify-center underline" to="/login?account=admin" state={location.state}>Assignment Hub team? Administrator sign in</Link>}
         </p>}
       </form>
