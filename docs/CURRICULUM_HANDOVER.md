@@ -2,9 +2,13 @@
 
 The administrator steps, the simulated copy and the production settings are in `ADMIN_CONTENT_GUIDE.md`.
 
-## Current state (2026-12-24)
+## Existing questions (2026-12-25)
 
-Branch: `feature/master-curriculum-database`. Production has not received this work. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.
+Read-only investigation, backup and restore plan, tests and blockers: `QUESTION_PRESERVATION.md`. In short: the live bank is very small (about 4 questions, estimated), exact counts await an approved read-only job, and the old Render-era database is not accessible. Nothing was restored.
+
+## Current state (2026-12-25)
+
+Branch: `feature/master-curriculum-database`. Production runs this work up to `6c90c1c`; the question tools after it are not deployed. Pushing this branch deploys nothing; merging to `main` deploys both applications. The checklist is in `CURRICULUM_IMPLEMENTATION_STATUS.md`. The original Codex handover is kept at the end of this file; where it disagrees with this section, this section is current.
 
 ### Work by Codex
 
