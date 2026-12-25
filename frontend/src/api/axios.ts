@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '../store/auth.store';
+import { adoptNewer, announceRenewal, useAuthStore } from '../store/auth.store';
+import { withAccountLock } from '../store/tab-session';
 import type { TokenPair } from '../types';
 
 // CloudFront hosts the production SPA separately from the Render API. Keep the
@@ -25,25 +26,32 @@ api.interceptors.request.use((config) => {
 // single-use; firing the endpoint twice concurrently would revoke sessions).
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setSession, clearSession } = useAuthStore.getState();
-  if (!refreshToken) return null;
+async function renew(): Promise<string | null> {
+  const { user, refreshToken: held } = useAuthStore.getState();
+  if (!user) return null;
+  return withAccountLock(user.id, async () => {
+    // Another tab of this account may have renewed while this one waited.
+    adoptNewer();
+    const { accessToken, refreshToken, setSession, clearSession } = useAuthStore.getState();
+    if (refreshToken !== held) return accessToken;
+    if (!refreshToken) return null;
+    // Signed out, or signed in to another account, while the request ran.
+    const replaced = () => useAuthStore.getState().refreshToken !== refreshToken;
+    try {
+      const { data } = await axios.post<TokenPair>(`${baseURL}/auth/refresh`, { refreshToken });
+      if (replaced()) return null;
+      setSession(data);
+      announceRenewal();
+      return data.accessToken;
+    } catch {
+      if (!replaced()) clearSession();
+      return null;
+    }
+  });
+}
 
-  if (!refreshPromise) {
-    refreshPromise = axios
-      .post<TokenPair>(`${baseURL}/auth/refresh`, { refreshToken })
-      .then((res) => {
-        setSession(res.data);
-        return res.data.accessToken;
-      })
-      .catch(() => {
-        clearSession();
-        return null;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
+function refreshAccessToken(): Promise<string | null> {
+  refreshPromise ??= renew().finally(() => { refreshPromise = null; });
   return refreshPromise;
 }
 
@@ -56,7 +64,9 @@ api.interceptors.response.use(
     const signInRequest = /^\/auth\/(?:login|(?:teacher|trainee|admin)\/google|admin\/(?:google\/nonce|two-step|recovery\/confirm)|(?:student|staff|independent)\/login)$/.test(original?.url ?? '');
     if (error.response?.status === 401 && original && !original._retried && !signInRequest) {
       original._retried = true;
-      const newToken = await refreshAccessToken();
+      // Already renewed while this request was out: use that token rather than renewing again.
+      const current = useAuthStore.getState().accessToken;
+      const newToken = current && original.headers.Authorization !== `Bearer ${current}` ? current : await refreshAccessToken();
       if (newToken) {
         original.headers.Authorization = `Bearer ${newToken}`;
         return api(original);

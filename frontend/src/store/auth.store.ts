@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { AUTH_KEY, isNewer, sharedAuth, tabStorage, type StoredAuth } from './tab-session';
 import type { AuthenticatedUser, TokenPair } from '../types';
 
 interface AuthState {
@@ -15,9 +16,8 @@ interface AuthState {
   isAuthenticated: () => boolean;
 }
 
-// Persisted to localStorage so a refresh doesn't log the user out — this is
-// real app storage (not a Claude "artifact" sandbox), so localStorage is the
-// right call here. Only tokens + the user object are stored; no passwords,
+// Persisted so a page reload doesn't log the user out, separately for each tab
+// (see tab-session.ts). Only tokens + the user object are stored; no passwords,
 // no school secrets.
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -45,6 +45,31 @@ export const useAuthStore = create<AuthState>()(
 
       isAuthenticated: () => !!get().accessToken && !!get().user,
     }),
-    { name: 'assignments-hub-auth' },
+    { name: AUTH_KEY, storage: createJSONStorage(() => tabStorage) },
   ),
 );
+
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_KEY);
+
+/** Takes over a later renewal of this tab's own account. Never changes the account. */
+export function adoptNewer(candidate: StoredAuth | null = sharedAuth()): boolean {
+  const current = useAuthStore.getState();
+  if (!candidate || !isNewer(candidate, current)) return false;
+  const { accessToken, refreshToken, accessTokenExpiresAt } = candidate;
+  useAuthStore.setState({ accessToken, refreshToken, accessTokenExpiresAt });
+  return true;
+}
+
+/** Tells other tabs of the same account about a renewal. */
+export function announceRenewal() {
+  const { accessToken, refreshToken, accessTokenExpiresAt, user } = useAuthStore.getState();
+  if (user) channel?.postMessage({ accessToken, refreshToken, accessTokenExpiresAt, user: { id: user.id } });
+}
+
+if (channel) channel.onmessage = (event: MessageEvent<StoredAuth>) => { adoptNewer(event.data); };
+
+// A new tab starts with the account of the tab in use, so links open in the right workspace.
+if (typeof window !== 'undefined')
+  window.addEventListener('focus', () => {
+    if (!adoptNewer() && useAuthStore.getState().user) useAuthStore.setState({});
+  });
