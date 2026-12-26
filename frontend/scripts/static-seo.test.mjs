@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { appShell, routeMetadata } from './static-pages.mjs';
-import { spaRoutes, routeRequest, generateRouting } from './generate-routing.mjs';
+import { spaRoutes, routeRequest, generateRouting, edgeCode, assertSameRouting } from './generate-routing.mjs';
 const source = await readFile(new URL('../src/app/router/index.tsx', import.meta.url), 'utf8');
 const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const routes = { pages: {'/':'/index.html','/revision/grade-7/mathematics':'/revision/grade-7/mathematics/index.html'}, spa: spaRoutes(source), notFound:'<h1>404</h1>' };
@@ -60,4 +60,13 @@ test('sitemap publication forcibly replaces stale cache metadata', async () => {
   const publish=await readFile(new URL('../../scripts/deployment/publish-frontend.sh',import.meta.url),'utf8');
   assert.match(publish,/sitemap\.xml"[^\n]*max-age=86400[^\n]*--metadata-directive REPLACE/);
   assert.match(publish,/check-static-seo\.mjs/);
+});
+
+test('the edge program stays light and matches the routing rules', () => {
+  const patterns=spaRoutes(source),keys=Object.keys(routes.pages).filter(p=>p!=='/');
+  const code=edgeCode(keys,patterns,routes.notFound);
+  assertSameRouting(code,routes,patterns);
+  // Start-up work and building patterns per request made CloudFront refuse visitors.
+  assert.doesNotMatch(code,/new RegExp|forEach/);
+  assert.throws(()=>assertSameRouting(code.replace("return '/app.html'","return '/login/index.html'"),routes,patterns),/differs/);
 });

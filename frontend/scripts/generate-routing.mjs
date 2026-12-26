@@ -1,6 +1,7 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
+import vm from 'node:vm';
 import ts from 'typescript';
 
 export function spaRoutes(source) {
@@ -20,7 +21,8 @@ export function spaRoutes(source) {
   }));
 }
 
-// This exact function runs at CloudFront and in the local preview/tests.
+// The routing rules, as used by the local preview and tests. CloudFront runs edgeCode(),
+// which generateRouting() compares with these rules before anything is published.
 export function routeRequest(request, routes) {
   var path = request.uri;
   if (path === '/404.html' || path.indexOf('..') !== -1) return {
@@ -48,6 +50,52 @@ export function routeRequest(request, routes) {
   };
 }
 
+const FILE = /\.(?:html|css|js|mjs|map|json|xml|txt|webmanifest|png|jpe?g|webp|avif|svg|ico|gif|woff2?|ttf|wasm|mp3|wav|mp4|pdf|docx|glb|gltf|bin)$/i;
+
+// CloudFront refuses requests (503 FunctionThrottledError) when a function works too hard,
+// and it runs the whole script for every request. So: no start-up work, one text search for
+// public pages, and only the patterns that share the first part of the address.
+export function edgeCode(keys, patterns, notFound) {
+  const targets = [...new Set(patterns.map(r => r.target))], groups = new Map();
+  for (const { pattern, target } of patterns) {
+    const [, first, rest] = /^\^\/([\w-]+)(.*)\/\?\$$/.exec(pattern) ?? [];
+    if (!first || first === 'assets') throw Error('Unexpected app route: ' + pattern);
+    const group = groups.get(first) ?? groups.set(first, new Map()).get(first);
+    group.set(target, [...(group.get(target) ?? []), rest]);
+  }
+  const cases = [...groups].map(([first, group]) => `case '${first}':` + targets.filter(t => group.has(t)).map(t =>
+    `if(${new RegExp('^(?:' + group.get(t).join('|') + ')/?$')}.test(rest))return '${t}';`).join('') + 'break;').join('\n');
+  return `function missing(){return {statusCode:404,statusDescription:'Not Found',headers:{'content-type':{value:'text/html; charset=utf-8'},'cache-control':{value:'no-store'},'x-robots-tag':{value:'noindex, nofollow'}},body:{encoding:'text',data:${JSON.stringify(notFound)}}};}
+function app(first,rest){switch(first){
+${cases}
+}return '';}
+function handler(event){
+var request=event.request,path=request.uri;
+if(path==='/404.html'||path.indexOf('..')!==-1)return missing();
+var cut=path.indexOf('/',1),first=cut===-1?path.slice(1):path.slice(1,cut);
+if(first==='assets'&&${FILE}.test(path))return request;
+var page=path.slice(-11)==='/index.html'?path.slice(0,-10):path;
+while(page.length>1&&page.charAt(page.length-1)==='/')page=page.slice(0,-1);
+if(page===''||page==='/'){request.uri='/index.html';return request;}
+if(page.indexOf(' ')===-1&&' ${keys.join(' ')} '.indexOf(' '+page+' ')!==-1){request.uri=page+'/index.html';return request;}
+var target=app(first,cut===-1?'':path.slice(cut));
+if(target){request.uri=target;return request;}
+return ${FILE}.test(path)?request:missing();
+}`;
+}
+
+// Every public page and app route, plus awkward addresses, must get the same answer from both.
+export function assertSameRouting(code, routes, patterns) {
+  const context = {};
+  vm.runInNewContext(code, context);
+  const samples = patterns.map(r => r.pattern.slice(1, -3).replaceAll('[^/]+', 'a1').replaceAll('.*', 'x/y').replace(/\\(.)/g, '$1'));
+  const paths = [...Object.keys(routes.pages), ...samples, '', '/', '//', '/assets', '/assets/', '/assets/a.js', '/assets/a.exe', '/logo.webp', '/404.html', '/no-such-page', '/a b', '/x/../y', '/google9c2cc643b1b10eac.html'];
+  for (const path of paths) for (const uri of [path, path + '/', path + '//', path + '/index.html', path + '/extra', path + '/file.pdf', path + 'x', path + '.png', path.toUpperCase(), '/' + path]) {
+    const edge = JSON.stringify(context.handler({ request: { uri } })), rule = JSON.stringify(routeRequest({ uri }, routes));
+    if (edge !== rule) throw Error(`Edge routing differs from the rules for "${uri}".`);
+  }
+}
+
 export async function generateRouting(dist = fileURLToPath(new URL('../dist/', import.meta.url))) {
   const pages = {};
   async function walk(dir) {
@@ -72,10 +120,11 @@ export async function generateRouting(dist = fileURLToPath(new URL('../dist/', i
   };
   // The 404 needs no app bundle or hidden homepage-schema template at the edge.
   routes.notFound = routes.notFound.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/\s{2,}/g, ' ');
-  // Every file is its page plus /index.html, so the edge copy stores each page once (10 KB limit).
+  // Every file is its page plus /index.html, so the edge copy only lists the pages (10 KB limit).
   const keys = Object.keys(pages).filter(page => page !== '/').sort();
   if (keys.some(page => pages[page] !== page + '/index.html' || /\s/.test(page))) throw Error('Unexpected public page file.');
-  const code = `var routes=${JSON.stringify({ ...routes, pages: { '/': '/index.html' } })};\n'${keys.join(' ')}'.split(' ').forEach(function(p){routes.pages[p]=p+'/index.html';});\n${routeRequest.toString()}\nfunction handler(event){return routeRequest(event.request,routes);}`;
+  const code = edgeCode(keys, patterns, routes.notFound);
+  assertSameRouting(code, routes, patterns);
   if (Buffer.byteLength(code) > 10000) throw Error('CloudFront routing exceeds its 10 KB limit; split the public route manifest before publishing.');
   await writeFile(join(dist, 'routing-manifest.json'), JSON.stringify(routes, null, 2));
   await writeFile(join(dist, 'cloudfront-function.js'), code);

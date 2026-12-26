@@ -6,6 +6,10 @@ The administrator steps, the simulated copy and the production settings are in `
 
 Read-only investigation, backup and restore plan, tests and blockers: `QUESTION_PRESERVATION.md`. In short: the live bank is very small (about 4 questions, estimated), exact counts await an approved read-only job, and the old Render-era database is not accessible. Nothing was restored.
 
+## Lighter edge routing (2026-12-26)
+
+About 1 in 40 live requests got a 503 `FunctionThrottledError`: the CloudFront routing function did too much work per request. `edgeCode()` in `frontend/scripts/generate-routing.mjs` now writes a much lighter function. The build stops if it ever routes an address differently from `routeRequest()`.
+
 ## Study Hub practice tools (2026-12-26)
 
 - **My mistakes:** `GET /learning-coach/mistakes` and `POST /learning-coach/mistakes/answers`. A Coach question returns until its latest answer is correct. Retries are saved as sessions with mode `MISTAKES` that are never completed, so scores and plans do not change.
