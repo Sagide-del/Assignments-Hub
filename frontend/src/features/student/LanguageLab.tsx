@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Printer, RotateCcw } from "lucide-react";
 import { apiErrorMessage } from "../../api/axios";
-import { languageLabApi, LEVEL_NAMES, SKILL_NAMES, statusOf, type ActivityCard, type ActivityDetail, type Answers, type LabSubject, type Overview, type Work } from "../../api/language-lab.api";
+import { languageLabApi, SKILL_NAMES, statusOf, type ActivityCard, type ActivityDetail, type Answers, type LabSubject, type Overview, type Work } from "../../api/language-lab.api";
 import { PageHeader } from "../../components/ui/Saas";
 import { useAuthStore } from "../../store/auth.store";
 import { LanguageWorksheet, printLanguageSheet } from "./language-lab/LanguageWorksheet";
@@ -44,8 +44,8 @@ export default function LanguageLab() {
 
 const NEXT = { RESUME: "Carry on where you stopped", START: "Your next activity", AGAIN: "Worth trying again" };
 function gap(s: LabSubject, grade: number) {
-  if (s.coverage === "NO_ACTIVITIES") return ["No activities yet", `The Grade ${grade} ${s.subject} learning outcomes are approved. Activities for them are still being written and checked.`];
-  if (s.coverage === "AWAITING_REVIEW") return ["Waiting for curriculum review", `${s.subject} is in the Grade ${grade} curriculum, but its learning outcomes have not been checked yet. Activities will appear after that.`];
+  if (s.coverage === "NO_ACTIVITIES") return ["The first activities are being prepared", `Grade ${grade} ${s.subject} activities are added here automatically. Look again soon.`];
+  if (s.coverage === "AWAITING_REVIEW") return ["Not ready yet", `${s.subject} is in the Grade ${grade} curriculum, but we do not have its learning outcomes yet. Activities will appear after that.`];
   return ["Not available", `We do not hold a Grade ${grade} curriculum for ${s.subject} yet.`];
 }
 
@@ -73,7 +73,7 @@ function Home({ lab, subject, onSubject, onOpen }: { lab: Overview; subject?: La
             </section>
           ) : <section className={`${card} flex items-center gap-3`}><CheckCircle2 className="shrink-0 text-emerald-700" aria-hidden="true" /><p>You have finished every {subject.subject} activity here. You can open any of them again.</p></section>}
           <section aria-label={`${subject.subject} activities`} className="space-y-4">
-            <p className="text-sm text-slate-700">{subject.completed} of {subject.activities.length} activities finished. They cover {subject.covered} of the {subject.outcomes} approved learning outcomes for this subject.</p>
+            <p className="text-sm text-slate-700">{subject.completed} of {subject.activities.length} activities finished. They cover {subject.covered} of the {subject.outcomes} learning outcomes for this subject.</p>
             {strands.map((strand) => (
               <div key={strand} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <h2 className="border-b border-slate-200 bg-slate-50 px-5 py-3 text-sm font-semibold text-slate-800">{strand}</h2>
@@ -87,14 +87,14 @@ function Home({ lab, subject, onSubject, onOpen }: { lab: Overview; subject?: La
         <details className={card}>
           <summary className="cursor-pointer font-semibold text-[#101820]">Earlier work ({lab.earlier.length})</summary>
           <p className="mt-2 text-sm text-slate-600">Work you finished in activities that are no longer open to you.</p>
-          <ul className="mt-3 space-y-2 text-sm">{lab.earlier.map((w) => <li key={w.id}><b><bdi>{w.title}</bdi></b>, Grade {w.grade} {w.subject}{w.maxScore ? `, ${w.score} of ${w.maxScore}` : ""}{w.teacherLevel ? `, ${LEVEL_NAMES[w.teacherLevel]}` : ""}{w.teacherComment ? <span className="block text-slate-700">Teacher: {w.teacherComment}</span> : null}</li>)}</ul>
+          <ul className="mt-3 space-y-2 text-sm">{lab.earlier.map((w) => <li key={w.id}><b><bdi>{w.title}</bdi></b>, Grade {w.grade} {w.subject}{w.maxScore ? `, ${w.score} of ${w.maxScore}` : ""}</li>)}</ul>
         </details>
       ) : null}
     </>
   );
 }
 function Row({ a, onOpen }: { a: ActivityCard; onOpen: (id: string) => void }) {
-  const p = a.progress, state = [p.started ? "Started" : "", p.completed ? "Finished" : p.started ? "" : "New", p.best ? `Best ${p.best.score} of ${p.best.max}` : "", p.awaitingReview ? "With your teacher" : p.teacherLevel ? `Teacher: ${LEVEL_NAMES[p.teacherLevel]}` : ""].filter(Boolean).join(" · ");
+  const p = a.progress, state = [p.started ? "Started" : "", p.completed ? "Finished" : p.started ? "" : "New", p.best ? `Best ${p.best.score} of ${p.best.max}` : ""].filter(Boolean).join(" · ");
   return (
     <button type="button" onClick={() => onOpen(a.id)} className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-slate-50">
       <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-[#526b10]">{SKILL_NAMES[a.skill]}</span><span className="block break-words font-semibold text-[#101820]"><bdi>{a.title}</bdi></span><span className="block text-sm text-slate-600">{a.subStrand}</span><span className="block text-sm text-slate-800">{state}</span></span>
@@ -188,7 +188,7 @@ function Activity({ detail, grade, subject, onBack, onOpen, onReload }: { detail
     try { if (sheet.current) await printLanguageSheet(sheet.current, detail.title); } catch { setMessage("The print view could not open. Please try again."); }
   };
   const next = useMemo(() => subject?.next && subject.next.id !== detail.id ? subject.activities.find((a) => a.id === subject.next!.id) : undefined, [subject, detail.id]);
-  const written = shown.items.some((q) => q.type === "WRITE"), open = shown.items.some((q) => ["WRITE", "SPEAK", "SIGN"].includes(q.type));
+  const written = shown.items.some((q) => q.type === "WRITE"), spoken = shown.items.some((q) => ["SPEAK", "SIGN"].includes(q.type));
   const status = { none: "", saving: "Saving…", saved: dirty ? "Not saved yet" : "Saved", failed: "Not saved. Check your connection.", changed: "" }[saved] || (dirty ? "Not saved yet" : "");
   return (
     <article className="space-y-5">
@@ -204,14 +204,15 @@ function Activity({ detail, grade, subject, onBack, onOpen, onReload }: { detail
         <details className="mt-3 text-sm text-slate-700"><summary className="cursor-pointer font-semibold">What this practises</summary>
           <p className="mt-2 leading-6">{detail.source.outcome}</p><p className="mt-1">Strand: {detail.source.strand}. Sub-strand: {detail.source.subStrand}.</p>
           <p className="mt-1">Curriculum: {detail.source.title ?? "Curriculum design"}, version {detail.source.version}{detail.source.pages ? `, page ${detail.source.pages}` : ""}. This is practice, not an official assessment.</p>
+          {detail.source.ai ? <p className="mt-1">Written with AI and checked automatically. If something looks wrong, tell your teacher.</p> : null}
         </details>
       </header>
 
       {done ? (
         <section aria-label="Your result" role="status" className="rounded-2xl border border-slate-300 bg-slate-50 p-5">
-          <h2 className="text-xl font-semibold text-[#101820]">{done.maxScore ? `${done.score} of ${done.maxScore} correct` : "Activity finished"}</h2>
-          {open ? <p className="mt-1 text-slate-800">{done.status === "REVIEWED" ? `Your teacher read your writing: ${LEVEL_NAMES[done.teacherLevel!]}.` : done.status === "AWAITING_REVIEW" ? "Your writing is with your teacher. It is not part of the score." : `${written ? "Your writing was" : "This part was"} checked by you. It is not part of the score.`}</p> : null}
-          {done.teacherComment ? <p className="mt-2 whitespace-pre-wrap rounded-xl bg-white p-3"><b>Teacher:</b> {done.teacherComment}</p> : null}
+          <h2 className="text-xl font-semibold text-[#101820]">{done.maxScore ? `${done.score} of ${done.maxScore} marks` : "Activity finished"}</h2>
+          {written ? <p className="mt-1 text-slate-800">Writing marks are for length, the words asked for and sentences. Compare your meaning with the example.</p> : null}
+          {spoken ? <p className="mt-1 text-slate-800">You checked your own speaking or signing. It has no marks.</p> : null}
           <p className="mt-3 leading-7 text-slate-800"><b>Next step:</b> <bdi>{done.next}</bdi></p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className={next ? outline : dark} onClick={again}><RotateCcw size={16} aria-hidden="true" />Try again</button>
@@ -241,7 +242,7 @@ function Activity({ detail, grade, subject, onBack, onOpen, onReload }: { detail
 
       {done ? null : (
         <div className="space-y-3">
-          {written ? <p className="text-sm text-slate-700">{detail.teacherReview ? "Your writing goes to your teacher when you finish." : "You check your own writing with the list above."}</p> : null}
+          <p className="text-sm text-slate-700">Your marks and the answers appear as soon as you finish.</p>
           {message ? <p role="alert" className="font-semibold text-red-700">{message}</p> : null}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className={dark} disabled={busy || saved === "changed"} onClick={() => void finish()}>{busy ? "Sending…" : "Finish"}</button>

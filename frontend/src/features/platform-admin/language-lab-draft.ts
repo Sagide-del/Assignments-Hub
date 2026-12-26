@@ -1,22 +1,22 @@
 import type { FullContent, FullQuestion } from "../../api/language-lab.api";
 
 /** The editor keeps every question as plain text, one line for each choice, answer, part or pair. */
-export interface DraftQuestion { type: FullQuestion["type"]; prompt: string; hint: string; lines: string; explanation: string; words: string; extra: Partial<FullQuestion> }
+export interface DraftQuestion { type: FullQuestion["type"]; prompt: string; hint: string; lines: string; explanation: string; words: string; include: string; model: string; extra: Partial<FullQuestion> }
 export const TYPE_HELP: Record<FullQuestion["type"], [string, string]> = {
   CHOICE: ["Multiple choice", "One choice on each line. Start the correct one with *"],
   GAP: ["Short answer", "One accepted answer on each line"],
   ORDER: ["Put in order", "One part on each line, in the correct order"],
   MATCH: ["Match", "One pair on each line, like: cat = paka"],
-  WRITE: ["Writing (not scored)", "Checklist: one line for each thing to check"],
+  WRITE: ["Writing (marked for length, words used and sentences)", "Checklist: one line for each thing to check"],
   SPEAK: ["Speaking (not scored)", "Checklist: one line for each thing to check"],
   SIGN: ["Signing (not scored)", "Checklist: one line for each thing to check"],
 };
-export const blankQuestion = (type: FullQuestion["type"] = "CHOICE"): DraftQuestion => ({ type, prompt: "", hint: "", lines: "", explanation: "", words: "", extra: {} });
+export const blankQuestion = (type: FullQuestion["type"] = "CHOICE"): DraftQuestion => ({ type, prompt: "", hint: "", lines: "", explanation: "", words: "", include: "", model: "", extra: {} });
 const list = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
 export function toDraft(q: FullQuestion): DraftQuestion {
   const lines = q.type === "CHOICE" ? q.options!.map((o, i) => (i === q.answer ? `* ${o}` : o)) : q.type === "GAP" ? q.accepted! : q.type === "ORDER" ? q.parts! : q.type === "MATCH" ? q.pairs!.map((p) => p.join(" = ")) : q.checklist!;
-  return { type: q.type, prompt: q.prompt, hint: q.hint ?? "", lines: lines.join("\n"), explanation: q.explanation ?? "", words: q.words ? String(q.words) : "", extra: { also: q.also, lines: q.lines } };
+  return { type: q.type, prompt: q.prompt, hint: q.hint ?? "", lines: lines.join("\n"), explanation: q.explanation ?? "", words: q.words ? String(q.words) : "", include: (q.include ?? []).join("\n"), model: q.model ?? "", extra: { also: q.also, lines: q.lines } };
 }
 export function fromDraft(d: DraftQuestion, index: number): FullQuestion {
   const lines = list(d.lines), base = { id: `q${index + 1}`, type: d.type, prompt: d.prompt.trim(), ...(d.hint.trim() ? { hint: d.hint.trim() } : {}) };
@@ -27,7 +27,7 @@ export function fromDraft(d: DraftQuestion, index: number): FullQuestion {
     // Other correct orders are kept only while the parts stay the same.
     case "ORDER": return { ...marked, parts: lines, ...(d.extra.also?.every((o) => [...o].sort().join("\n") === [...lines].sort().join("\n")) ? { also: d.extra.also } : {}) };
     case "MATCH": return { ...marked, pairs: lines.map((l) => { const at = l.indexOf("="); return [l.slice(0, Math.max(at, 0)).trim(), at < 0 ? "" : l.slice(at + 1).trim()] as [string, string]; }) };
-    case "WRITE": return { ...base, checklist: lines, ...(Number(d.words) ? { words: Number(d.words) } : {}), ...(d.extra.lines ? { lines: d.extra.lines } : {}) };
+    case "WRITE": return { ...base, checklist: lines, ...(Number(d.words) ? { words: Number(d.words) } : {}), ...(list(d.include).length ? { include: list(d.include) } : {}), ...(d.model.trim() ? { model: d.model.trim() } : {}), ...(d.extra.lines ? { lines: d.extra.lines } : {}) };
     default: return { ...base, checklist: lines };
   }
 }

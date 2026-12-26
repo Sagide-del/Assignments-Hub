@@ -11,7 +11,7 @@ import { StudentScopeService } from "./student-scope.service";
 export const ACTIVITY_KIND = "language_activity" as const;
 const json = (v: unknown) => v as Prisma.InputJsonObject;
 const bodyOf = (v: Prisma.JsonValue) => v as unknown as Body;
-type Source = { outcome: string; strand: string; subStrand: string; version: string; title: string | null; pages: string | null };
+type Source = { outcome: string; strand: string; subStrand: string; version: string; title: string | null; pages: string | null; ai: boolean };
 
 @Injectable()
 export class LanguageLabService {
@@ -38,7 +38,7 @@ export class LanguageLabService {
     return { scope, active, subjects: this.subjects(scope) };
   }
 
-  /** Approved activities whose learning outcome is still approved and unchanged. */
+  /** Published activities whose learning outcome is still approved and unchanged. */
   async live(where: Prisma.Language_ActivityWhereInput) {
     const rows = await this.db.language_Activity.findMany({ where: { ...where, status: "APPROVED" }, orderBy: [{ created_at: "asc" }, { id: "asc" }] });
     if (!rows.length) return [];
@@ -53,8 +53,8 @@ export class LanguageLabService {
       this.curriculum.traces(ACTIVITY_KIND, ids),
     ]);
     return new Map(rows.flatMap((r) => {
-      const o = traces.get(r.resource_id)?.outcomes[0], p = r.provenance as unknown as { curriculum_version: string; sources: { title: string | null; pages: string }[] };
-      return o?.text ? [[r.resource_id, { outcome: o.text, strand: o.strand, subStrand: o.sub_strand, version: p.curriculum_version, title: p.sources[0]?.title ?? null, pages: p.sources[0]?.pages || null }] as const] : [];
+      const o = traces.get(r.resource_id)?.outcomes[0], p = r.provenance as unknown as { curriculum_version: string; generation?: object; sources: { title: string | null; pages: string }[] };
+      return o?.text ? [[r.resource_id, { outcome: o.text, strand: o.strand, subStrand: o.sub_strand, version: p.curriculum_version, title: p.sources[0]?.title ?? null, pages: p.sources[0]?.pages || null, ai: !!p.generation }] as const] : [];
     }));
   }
 
@@ -109,19 +109,12 @@ export class LanguageLabService {
     if (found.row.grade !== scope.grade || !subjects.some((s) => subjectKey(s.subject) === subjectKey(found.row.subject))) throw new ForbiddenException("This activity is not for your grade and subjects.");
     return { ...found, scope };
   }
-  /** Writing is sent to a teacher only when this learner's school has one for the subject and stream. */
-  private async hasTeacher(scope: StudentScope, subject: string) {
-    if (!scope.stream) return false;
-    const rows = await this.db.teacherAssignment.findMany({ where: { school_id: scope.school_id, stream: { school_id: scope.school_id, name: scope.stream, grade: `Grade ${scope.grade}` }, teacher: { is: { role: "TEACHER", isActive: true, schoolId: scope.school_id } } }, select: { subject: true } });
-    return rows.some((r) => subjectKey(r.subject) === subjectKey(subject));
-  }
-
   async activity(id: string, actor: AuthenticatedUser) {
-    const { row, source, scope } = await this.open(id, actor);
-    const [work, teacher] = await Promise.all([this.db.language_Work.findMany({ where: { activity_id: id, student_id: actor.id, school_id: actor.schoolId }, orderBy: { attempt: "asc" } }), this.hasTeacher(scope, row.subject)]);
+    const { row, source } = await this.open(id, actor);
+    const work = await this.db.language_Work.findMany({ where: { activity_id: id, student_id: actor.id, school_id: actor.schoolId }, orderBy: { attempt: "asc" } });
     const current = work.find((w) => w.status === "IN_PROGRESS"), last = work.filter((w) => w.status !== "IN_PROGRESS").pop();
     return {
-      ...this.head(row, source), content: forLearner(bodyOf(row.body)), teacherReview: teacher && bodyOf(row.body).items.some((q) => q.type === "WRITE"),
+      ...this.head(row, source), content: forLearner(bodyOf(row.body)),
       work: current ? this.view(current) : null, last: last ? this.view(last) : null, progress: summary(work),
     };
   }
@@ -156,8 +149,8 @@ export class LanguageLabService {
   private async mine(workId: string, actor: AuthenticatedUser) {
     const work = await this.db.language_Work.findFirst({ where: { id: workId, student_id: actor.id, school_id: actor.schoolId } });
     if (!work) throw new NotFoundException("This work was not found.");
-    const { row, scope } = await this.open(work.activity_id, actor);
-    return { work, row, scope };
+    await this.open(work.activity_id, actor);
+    return work;
   }
   private async write(work: Language_Work, revision: number, data: Prisma.Language_WorkUpdateManyMutationInput) {
     const { count } = await this.db.language_Work.updateMany({ where: { id: work.id, status: "IN_PROGRESS", revision }, data: { ...data, revision: { increment: 1 }, saved_at: new Date() } });
@@ -165,25 +158,26 @@ export class LanguageLabService {
     return this.view(await this.db.language_Work.findUniqueOrThrow({ where: { id: work.id } }));
   }
   async save(workId: string, revision: number, answers: unknown, actor: AuthenticatedUser) {
-    const { work } = await this.mine(workId, actor);
+    const work = await this.mine(workId, actor);
     return this.write(work, revision, { answers: json(cleanAnswers(bodyOf(work.snapshot), answers)) });
   }
+  /** Marked at once, on this server. */
   async submit(workId: string, revision: number, answers: unknown, actor: AuthenticatedUser) {
-    const { work, row, scope } = await this.mine(workId, actor), body = bodyOf(work.snapshot);
+    const work = await this.mine(workId, actor), body = bodyOf(work.snapshot);
     const clean = cleanAnswers(body, answers), left = unanswered(body, clean);
     if (left.length) throw new BadRequestException(`Finish question ${left.join(", ")} first.`);
-    const { score, max } = mark(body, clean), review = body.items.some((q) => q.type === "WRITE") && (await this.hasTeacher(scope, row.subject));
-    return this.write(work, revision, { answers: json(clean), status: review ? "AWAITING_REVIEW" : "COMPLETED", submitted_at: new Date(), ...(max ? { score, max_score: max } : {}) });
+    const { score, max } = mark(body, clean);
+    return this.write(work, revision, { answers: json(clean), status: "COMPLETED", submitted_at: new Date(), ...(max ? { score, max_score: max } : {}) });
   }
 }
 
-export interface Progress { started: boolean; completed: number; best: { score: number; max: number } | null; awaitingReview: boolean; teacherLevel: string | null }
+export interface Progress { started: boolean; completed: number; best: { score: number; max: number } | null; teacherLevel: string | null }
 /** Only finished attempts count. An activity with nothing to mark has no score. */
 function summary(work: Pick<Language_Work, "status" | "score" | "max_score" | "teacher_level">[]): Progress {
   const done = work.filter((w) => w.status !== "IN_PROGRESS"), marked = done.filter((w) => w.max_score);
   const best = marked.reduce<(typeof marked)[number] | null>((a, b) => (!a || b.score! / b.max_score! > a.score! / a.max_score! ? b : a), null);
   const reviewed = done.filter((w) => w.teacher_level).pop();
-  return { started: work.some((w) => w.status === "IN_PROGRESS"), completed: done.length, best: best && { score: best.score!, max: best.max_score! }, awaitingReview: done.some((w) => w.status === "AWAITING_REVIEW"), teacherLevel: reviewed?.teacher_level ?? null };
+  return { started: work.some((w) => w.status === "IN_PROGRESS"), completed: done.length, best: best && { score: best.score!, max: best.max_score! }, teacherLevel: reviewed?.teacher_level ?? null };
 }
 /** Started work first, then the next new activity in curriculum order, then one worth trying again. */
 function nextActivity(list: { id: string; progress: Progress }[]) {

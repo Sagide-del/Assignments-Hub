@@ -1,14 +1,10 @@
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
-import { LEVELS, SKILLS } from "./language-lab.engine";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
+import { SKILLS } from "./language-lab.engine";
 
 export class WorkDto {
   @IsInt() @Min(0) revision: number;
   @IsObject() answers: Record<string, unknown>;
-}
-export class TeacherReviewDto {
-  @IsIn(LEVELS) level: (typeof LEVELS)[number];
-  @IsString() @MinLength(3) @MaxLength(1500) comment: string;
 }
 export class ActivityDto {
   @IsInt() @Min(1) @Max(12) grade: number;
@@ -30,8 +26,6 @@ export class ImportDto {
 export class DecisionDto {
   @IsIn(["APPROVE", "WITHDRAW"]) action: "APPROVE" | "WITHDRAW";
   @IsInt() @Min(1) version: number;
-  @IsOptional() @IsBoolean() checked?: boolean;
-  @IsOptional() @IsString() @MaxLength(120) reviewer?: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 export class ListDto {

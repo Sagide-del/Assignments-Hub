@@ -1,4 +1,6 @@
 import { CURRICULUM_RESOURCE, CurriculumBatchService } from "./curriculum-batch.service";
+import { LANGUAGE_JOB } from "../student/language-lab.writer.policy";
+import { LanguageLabWriterService } from "./language-lab-writer.service";
 import {
   enqueueGeneration,
   generationConcurrency,
@@ -48,6 +50,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
     private readonly ai: AiProviderRouterService,
     @Optional() private readonly collections?: CollectionService,
     @Optional() private readonly curriculumBatch?: CurriculumBatchService,
+    @Optional() private readonly languages?: LanguageLabWriterService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.work(), 4000);
@@ -65,6 +68,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
         _count: { _all: true },
       }),
       this.prisma.contentLibraryJob.findMany({
+        where: { kind: { not: LANGUAGE_JOB } }, // Shown on the Language Lab page.
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
@@ -636,6 +640,9 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
       } else if (job.kind === CURRICULUM_RESOURCE) {
         if (!this.curriculumBatch) throw Error("Curriculum batch worker is unavailable.");
         result = await this.curriculumBatch.process(job, actor);
+      } else if (job.kind === LANGUAGE_JOB) {
+        if (!this.languages) throw Error("The Language Lab writer is unavailable.");
+        result = await this.languages.process(job, actor);
       } else if (job.kind === "PUBLISH_CONTENT") {
         result = await this.bank.publishContent(input, actor, job.id);
       } else if (job.kind === "IMPORT") {

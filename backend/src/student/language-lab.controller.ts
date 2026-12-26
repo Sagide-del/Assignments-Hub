@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { TeacherScopeGuard } from "../teacher-scope/teacher-scope.guard";
-import { ActivityDto, DecisionDto, EditDto, ImportDto, ListDto, TeacherReviewDto, WorkDto } from "./language-lab.dto";
+import { ActivityDto, DecisionDto, EditDto, ImportDto, ListDto, WorkDto } from "./language-lab.dto";
 import { LanguageLabStaffService } from "./language-lab-staff.service";
 import { LanguageLabService } from "./language-lab.service";
 
@@ -28,8 +28,6 @@ export class LanguageLabController {
 export class TeacherLanguageLabController {
   constructor(private readonly staff: LanguageLabStaffService) {}
   @Get() @Private() activities(@CurrentUser() a: AuthenticatedUser) { return this.staff.forTeacher(a); }
-  @Get("submissions") @Private() submissions(@CurrentUser() a: AuthenticatedUser) { return this.staff.submissions(a); }
-  @Patch("submissions/:id") review(@Id() id: string, @Body() dto: TeacherReviewDto, @CurrentUser() a: AuthenticatedUser) { return this.staff.review(id, dto, a); }
 }
 
 @Controller("platform/language-lab")
@@ -37,6 +35,7 @@ export class TeacherLanguageLabController {
 export class PlatformLanguageLabController {
   constructor(private readonly staff: LanguageLabStaffService) {}
   @Get("coverage") @Private() coverage() { return this.staff.coverage(); }
+  @Get("writer") @Private() writer() { return this.staff.writer(); }
   @Get("outcomes") @Private() outcomes(@Query() q: ListDto) { return this.staff.outcomes(q.grade, q.subject ?? ""); }
   @Get("activities") @Private() list(@Query() q: ListDto) { return this.staff.list(q.grade, q.subject); }
   @Post("preview") preview(@Body() dto: ActivityDto) { return this.staff.preview(dto); }

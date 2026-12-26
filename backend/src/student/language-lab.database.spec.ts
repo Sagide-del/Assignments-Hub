@@ -6,8 +6,10 @@ import { DESIGN_SNAPSHOT, DesignImportService } from "../curriculum-registry/des
 import { CurriculumEligibilityService } from "../curriculum-registry/eligibility.service";
 import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { CurriculumReviewService } from "../curriculum-registry/review.service";
+import { LanguageLabWriterService } from "../question-bank/language-lab-writer.service";
 import { LanguageLabStaffService } from "./language-lab-staff.service";
 import { LanguageLabService } from "./language-lab.service";
+import { LANGUAGE_JOB, languageBudget } from "./language-lab.writer.policy";
 import { StudentLabsController } from "./labs.controller";
 import { StudentLabsService } from "./labs.service";
 import { StudentScopeService } from "./student-scope.service";
@@ -19,7 +21,7 @@ jest.setTimeout(60000);
 
 suite("Language Lab on PostgreSQL", () => {
   const tag = randomUUID().slice(0, 8), fingerprint = DESIGN_SNAPSHOT, subject = "French", course = "G10-french";
-  let db: PrismaClient, reviews: CurriculumReviewService, lab: LanguageLabService, staff: LanguageLabStaffService, labs: StudentLabsController;
+  let db: PrismaClient, reviews: CurriculumReviewService, lab: LanguageLabService, staff: LanguageLabStaffService, labs: StudentLabsController, grounding: CurriculumGroundingService;
   let admin: any, teacher: any, otherTeacher: any, learner: any, classmate: any, stem: any, noFrench: any, junior: any, independent: any, trial: any, expired: any, foreign: any, unpaid: any, edition: string, outcomes: { id: string; text: string }[];
   const body = (n: string) => ({
     instructions: "Read, then answer.", passage: { text: `Fixture passage ${n}.` }, next: "Read it again aloud.",
@@ -33,14 +35,14 @@ suite("Language Lab on PostgreSQL", () => {
   const status = (p: Promise<unknown>) => p.then(() => 200, (e) => e.status ?? e.message);
   const decide = async (type: "COURSE" | "EDITION" | "CANDIDATE", id: string, action: any, extra: object = {}) =>
     reviews.decide({ type, id, action, fingerprint, expectedVersion: (await reviews.history({ type, id, fingerprint })).version, ...extra }, admin);
-  const approve = async (d: any) => { const row = await staff.create(d, admin); return staff.decide(row.id, { action: "APPROVE", version: row.version, checked: true, reviewer: "Fixture teacher" }, admin); };
+  const approve = async (d: any) => { return staff.create(d, admin); };
   const mineOf = async (who: any) => ((await lab.overview(who)).subjects as any[]).find((s) => s.subject === subject);
 
   beforeAll(async () => {
     const url = new URL(DATABASE!);
     if (url.hostname !== "127.0.0.1" || !/^\/curriculum_\w*test$/.test(url.pathname)) throw Error("Use a disposable local curriculum_*test database");
     db = new PrismaClient({ datasources: { db: { url: DATABASE! } } });
-    const grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)));
+    grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)));
     const scopes = new StudentScopeService(db as any);
     reviews = new CurriculumReviewService(db as any); lab = new LanguageLabService(db as any, scopes, grounding); staff = new LanguageLabStaffService(db as any, grounding, lab);
     labs = new StudentLabsController(new StudentLabsService(db as any, scopes), db as any, lab);
@@ -89,12 +91,8 @@ suite("Language Lab on PostgreSQL", () => {
     expect(await status(staff.create(dto("Pending outcome", { outcomeId: outcomes[2].id }), admin))).toBe(400);
   });
 
-  it("shows an activity only after a person approves it, to enrolled learners of the grade", async () => {
+  it("shows a new activity at once, to enrolled learners of the grade only", async () => {
     const draft = await staff.create(dto("First"), admin);
-    expect((await mineOf(learner))!.activities).toEqual([]);
-    expect(await status(lab.activity(draft.id, learner))).toBe(404);
-    expect(await status(staff.decide(draft.id, { action: "APPROVE", version: 1 }, admin))).toBe(400);
-    await staff.decide(draft.id, { action: "APPROVE", version: 1, checked: true, reviewer: "Fixture teacher" }, admin);
     for (const who of [learner, foreign, stem, independent]) { expect((await mineOf(who))!.activities).toHaveLength(1); expect(await status(lab.activity(draft.id, who))).toBe(200); }
     for (const who of [noFrench, junior, trial, expired, unpaid]) { expect([undefined, 0]).toContain((await mineOf(who))?.activities.length); expect(await status(lab.activity(draft.id, who))).toBe(403); expect(await status(lab.start(draft.id, who))).toBe(403); }
     const seen = await lab.activity(draft.id, learner);
@@ -118,26 +116,14 @@ suite("Language Lab on PostgreSQL", () => {
     expect((await lab.start(id, learner)).answers).toEqual({ q1: 0 });
     expect(await status(lab.submit(one.id, 1, { q1: 0 }, learner))).toBe(400);
     const done = await lab.submit(one.id, 1, { ...full, q1: 0 }, learner);
-    expect(done).toMatchObject({ status: "AWAITING_REVIEW", score: 0, maxScore: 1, results: { q1: { answer: "deux", explanation: "Secret explanation." } } });
+    expect(done).toMatchObject({ status: "COMPLETED", score: 2, maxScore: 3, results: { q1: { answer: "deux", explanation: "Secret explanation." }, q2: { points: 2, max: 2 } } });
     expect(await status(lab.save(one.id, 2, full, learner))).toBe(409);
     const again = await lab.start(id, learner);
     expect(again).toMatchObject({ attempt: 2, answers: {}, revision: 0 });
     await lab.submit(again.id, 0, full, learner);
-    expect((await mineOf(learner))!.activities[0].progress).toMatchObject({ completed: 2, best: { score: 1, max: 1 }, awaitingReview: true });
-    expect(await db.language_Work.findUnique({ where: { id: one.id } })).toMatchObject({ score: 0, attempt: 1 });
+    expect((await mineOf(learner))!.activities[0].progress).toMatchObject({ completed: 2, best: { score: 3, max: 3 } });
+    expect(await db.language_Work.findUnique({ where: { id: one.id } })).toMatchObject({ score: 2, attempt: 1 });
     expect((await mineOf(foreign))!.activities[0].progress.completed).toBe(0);
-  });
-
-  it("sends writing to the learner's own subject teacher, and to no one when there is none", async () => {
-    const { id } = (await mineOf(learner))!.activities[0];
-    for (const who of [classmate, independent]) { expect((await lab.activity(id, who)).teacherReview).toBe(false); const w = await lab.start(id, who); expect((await lab.submit(w.id, 0, full, who)).status).toBe("COMPLETED"); }
-    const [row] = await staff.submissions(teacher);
-    expect(row).toMatchObject({ learner: "Learner", writing: [{ text: "Je lis. Tu lis." }] });
-    expect((await staff.submissions(teacher)).every((r) => r.learner === "Learner")).toBe(true);
-    expect(await staff.submissions(otherTeacher)).toEqual([]);
-    expect(await status(staff.review(row.id, { level: "MEETING", comment: "Good verbs." }, otherTeacher))).toBe(403);
-    await staff.review(row.id, { level: "MEETING", comment: "Good verbs." }, teacher);
-    expect((await mineOf(learner))!.activities[0].progress.teacherLevel).toBe("MEETING");
   });
 
   it("gives answers to teachers of that grade and subject only", async () => {
@@ -147,33 +133,93 @@ suite("Language Lab on PostgreSQL", () => {
     expect(await status(staff.forTeacher(maths as any))).toBe(403);
   });
 
-  it("imports a file once, as drafts, and explains what it refused", async () => {
+  it("imports a file once and explains what it refused", async () => {
     const rows = [dto("Imported", { outcomeId: undefined, outcome: outcomes[1].text.toUpperCase() }), dto("Invented", { outcomeId: undefined, outcome: "an outcome nobody approved" }), dto("Broken", { body: {} })];
     expect((await staff.importAll(rows, admin)).results.map((r) => r.added)).toEqual([true, false, false]);
     expect((await staff.importAll(rows, admin)).results[0]).toMatchObject({ added: false, reason: "Already here." });
-    expect((await staff.list(10, subject)).find((r) => r.title.startsWith("Imported"))).toMatchObject({ status: "DRAFT", outdated: false });
+    expect((await staff.list(10, subject)).find((r) => r.title === `Imported ${tag}`)).toMatchObject({ status: "APPROVED", outdated: false });
   });
 
-  it("hides an edited activity until it is approved again, and keeps earlier results", async () => {
+  it("shows an edit at once, keeps earlier results, and lets an administrator hide and show an activity", async () => {
     const row = await approve(dto("Edited")), w = await lab.start(row.id, foreign);
     await lab.submit(w.id, 0, full, foreign);
-    const edited = await staff.update(row.id, 1, dto("Edited", { body: { ...body("new"), next: "Changed next step." } }), admin);
-    expect(edited).toMatchObject({ status: "DRAFT", version: 2, reviewed_by: null });
+    expect(await staff.update(row.id, 1, dto("Edited", { body: { ...body("new"), next: "Changed next step." } }), admin)).toMatchObject({ status: "APPROVED", version: 2 });
     expect(await status(staff.update(row.id, 1, dto("Edited"), admin))).toBe(409);
-    expect(await status(lab.activity(row.id, foreign))).toBe(404);
-    expect((await lab.overview(foreign)).earlier).toMatchObject([{ title: `Edited ${tag}`, score: 1, maxScore: 1 }]);
-    await staff.decide(row.id, { action: "APPROVE", version: 2, checked: true, reviewer: "Fixture teacher" }, admin);
     expect((await lab.activity(row.id, foreign)).last?.next).toBe("Read it again aloud.");
+    await staff.decide(row.id, { action: "WITHDRAW", version: 2 }, admin);
+    expect(await status(lab.activity(row.id, foreign))).toBe(404);
+    expect((await lab.overview(foreign)).earlier).toMatchObject([{ title: `Edited ${tag}`, score: 3, maxScore: 3 }]);
+    await staff.decide(row.id, { action: "APPROVE", version: 2 }, admin);
+    expect(await status(lab.activity(row.id, foreign))).toBe(200);
+  });
+
+  describe("the automatic writer", () => {
+    const choice = (n: number, right: string) => ({ type: "CHOICE", prompt: `Question ${n} ${tag}`, options: [right, "wrong a", "wrong b"], answer: right, explanation: "Because it fits." });
+    const written = (title: string) => ({ title: `${title} ${tag}`, skill: "GRAMMAR", body: { instructions: "Choose the right answer.", next: "Say the answers aloud.", items: [1, 2, 3, 4, 5].map((n) => choice(n, `right ${n}`)) } });
+    const prompts: string[] = [], costs: any[] = [];
+    // The checker answers from the options alone, and gets `misses` wrong.
+    const writer = (answer: () => unknown, misses = 0) => new LanguageLabWriterService(db as any, grounding, { generateAssignment: async (prompt: string, context: any) => {
+      prompts.push(prompt); costs.push(context.cost);
+      const usage = { promptTokens: 1000, completionTokens: 1000, totalTokens: 2000 };
+      if (!prompt.startsWith("You are checking")) return { content: answer(), model: "fake", usage };
+      const { questions } = JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1));
+      return { content: { answers: Object.fromEntries(questions.map((q: any, i: number) => [q.id, i < misses ? "wrong a" : q.options.find((o: string) => o.startsWith("right"))])) }, model: "fake", usage };
+    } } as any);
+    const job = () => ({ id: randomUUID(), input: { grade: 10, subject, outcome: outcomes[1].id } });
+    const saved = process.env.CURRICULUM_GENERATION_ENABLED, limit = process.env.LANGUAGE_LAB_MONTHLY_USD;
+    beforeAll(() => { process.env.CURRICULUM_GENERATION_ENABLED = "true"; });
+    afterAll(async () => { for (const [k, v] of [["CURRICULUM_GENERATION_ENABLED", saved], ["LANGUAGE_LAB_MONTHLY_USD", limit]] as const) if (v === undefined) delete process.env[k]; else process.env[k] = v; await db.contentLibraryJob.deleteMany({ where: { kind: LANGUAGE_JOB } }); });
+
+    it("publishes at once what the second reader agrees with, and leaves out what it does not", async () => {
+      const made = await writer(() => written("Written"), 1).process(job(), admin);
+      expect(made).toMatchObject({ questions: 4, dropped: 1, attempts: 1 });
+      const seen = await lab.activity(made.activityId, learner);
+      expect(seen).toMatchObject({ title: `Written ${tag}`, source: { outcome: outcomes[1].text, ai: true }, content: { items: { length: 4 } } });
+      expect(costs[0]).toMatchObject({ purpose: "LANGUAGE_LAB", budget: { key: languageBudget(), limit_usd: 5 } });
+      const check = prompts.find((p) => p.startsWith("You are checking"))!;
+      expect(check).not.toMatch(/Because it fits|"answer":"right|explanation/);
+      expect(prompts.join()).not.toMatch(/Learner|Je lis/);
+    });
+    it("publishes nothing after two unusable attempts", async () => {
+      const before = await db.language_Activity.count();
+      expect(await status(writer(() => written("Disputed"), 3).process(job(), admin))).toBe(422);
+      expect(await status(writer(() => ({ title: "x" })).process(job(), admin))).toBe(422);
+      expect(await status(writer(() => written("Written")).process(job(), admin))).toBe(422); // The title is taken.
+      expect(await db.language_Activity.count()).toBe(before);
+    });
+    it("queues only outcomes without an activity, once, and stops when switched off or out of budget", async () => {
+      const w = writer(() => written("Queued")), mine = async () => (await db.contentLibraryJob.findMany({ where: { kind: LANGUAGE_JOB, status: "QUEUED" } })).map((j) => j.input as any).filter((i) => i.subject === subject && i.grade === 10);
+      process.env.LANGUAGE_LAB_MONTHLY_USD = "0"; expect(await w.plan()).toBe(0);
+      process.env.LANGUAGE_LAB_MONTHLY_USD = "0.001"; expect(await w.plan()).toBe(0);
+      delete process.env.LANGUAGE_LAB_MONTHLY_USD;
+      await w.plan(); expect(await mine()).toEqual([]); // Its one sub-strand is covered.
+      await db.contentLibraryJob.deleteMany({ where: { kind: LANGUAGE_JOB } });
+      const kept = await db.curriculumResourceProvenance.findMany({ where: { kind: "language_activity", subject } });
+      await db.curriculumResourceProvenance.deleteMany({ where: { kind: "language_activity", subject } });
+      const [a, b] = await Promise.all([w.plan(), w.plan()]);
+      expect(Math.min(a, b)).toBe(0); expect(await mine()).toHaveLength(1);
+      expect(await w.plan()).toBe(0);
+      await db.curriculumResourceProvenance.createMany({ data: kept as any });
+      expect(await staff.writer()).toMatchObject({ on: true, limit_usd: 5, waiting: Math.max(a, b) });
+    });
+    it("publishes drafts that were waiting for a person", async () => {
+      const row = await staff.create(dto("Was waiting"), admin);
+      await db.language_Activity.update({ where: { id: row.id }, data: { status: "DRAFT" } });
+      await writer(() => null).release();
+      expect(await status(lab.activity(row.id, learner))).toBe(200);
+    });
   });
 
   it("removes activities at once when their outcome is withdrawn, without deleting any work", async () => {
     const before = await db.language_Work.count({ where: { student_id: learner.id } }), { id } = (await mineOf(learner))!.activities[0], w = await lab.start(id, learner);
     await decide("CANDIDATE", outcomes[0].id, "WITHDRAW", { reason: "Fixture withdrawn" });
-    expect(await mineOf(learner)).toMatchObject({ activities: [], coverage: "NO_ACTIVITIES", outcomes: 1 });
+    expect((await mineOf(learner))!.activities.map((a: any) => a.id)).not.toContain(id);
     for (const act of [() => lab.activity(id, learner), () => lab.start(id, learner), () => lab.save(w.id, 0, full, learner)]) expect(await status(act())).toBe(404);
-    expect(await status(staff.decide(id, { action: "APPROVE", version: 1, checked: true, reviewer: "Fixture teacher" }, admin))).not.toBe(200);
+    expect(await status(staff.decide(id, { action: "APPROVE", version: 1 }, admin))).not.toBe(200);
     expect(await db.language_Work.count({ where: { student_id: learner.id } })).toBe(before + 1);
     expect((await lab.overview(learner)).earlier.length).toBe(2);
+    await decide("CANDIDATE", outcomes[1].id, "WITHDRAW", { reason: "Fixture withdrawn" });
+    expect(await mineOf(learner)).toMatchObject({ activities: [] });
     expect(await labs.config(stem)).not.toHaveProperty("more");
   });
 });

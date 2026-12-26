@@ -83,6 +83,7 @@ export function QuestionCard({ question: q, number, tag, value, onChange, result
 
       {q.type === "WRITE" ? (
         <>
+          {q.include?.length ? <p className="mt-3 text-base text-slate-800">Use: {q.include.map((w, i) => <span key={w}>{i ? ", " : ""}<bdi lang={lang} className="font-semibold">{w}</bdi></span>)}</p> : null}
           <textarea aria-label={`Answer to question ${number}`} lang={lang} dir={dir} maxLength={6000} rows={Math.min(q.lines ?? 6, 14)} readOnly={finished} value={value?.text ?? ""} onChange={(e) => onChange({ ...value, text: e.target.value })} className={`${field} leading-8`} />
           {/^zh/.test(tag ?? "") ? null : <p className="mt-1 text-sm text-slate-600">{wordCount(value?.text ?? "")} words{q.words ? `, aim for about ${q.words}` : ""}</p>}
           {checklist}
@@ -102,10 +103,11 @@ export function QuestionCard({ question: q, number, tag, value, onChange, result
       {missing ? <p className="mt-3 text-sm font-semibold text-red-700">Answer this question.</p> : null}
       {result ? (
         <div className={`mt-4 rounded-xl p-4 leading-7 text-slate-900 ${result.correct ? "bg-emerald-50" : "bg-amber-50"}`}>
-          <p className="flex items-center gap-2 font-semibold">{result.correct ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}{result.correct ? "Correct" : result.points ? `${result.points} of ${result.max} correct` : "Not yet"}</p>
+          <p className="flex items-center gap-2 font-semibold">{result.correct ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}{result.correct ? (q.type === "WRITE" ? `${result.max} of ${result.max} marks` : "Correct") : result.points ? `${result.points} of ${result.max} ${q.type === "WRITE" ? "marks" : "correct"}` : "Not yet"}</p>
           {result.note ? <p>{result.note}</p> : null}
-          {result.correct ? null : <p>Answer: <bdi className="font-semibold">{result.answer}</bdi></p>}
+          {q.type === "WRITE" || result.correct ? null : <p>Answer: <bdi className="font-semibold">{result.answer}</bdi></p>}
           <p dir="auto">{result.explanation}</p>
+          {q.type === "WRITE" && result.answer ? <div className="mt-2"><p className="font-semibold">Example</p><p lang={lang} dir={dir} className="whitespace-pre-wrap">{result.answer}</p></div> : null}
         </div>
       ) : null}
     </section>

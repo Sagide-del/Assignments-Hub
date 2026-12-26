@@ -58,7 +58,7 @@ test("the administrator's editor keeps an activity unchanged when nothing is edi
   const body = { languageName: "Dholuo", languageTag: "luo", instructions: "Read.", next: "Go on.", passage: { title: "T", text: "P", source: "S" }, listening: { text: "L" }, video: { url: "https://x.test/v", description: "D" }, items: [
     { id: "q1", type: "CHOICE", prompt: "a", hint: "h", explanation: "e", options: ["x", "y"], answer: 1 }, { id: "q2", type: "GAP", prompt: "b", explanation: "e", accepted: ["m", "n"] },
     { id: "q3", type: "ORDER", prompt: "c", explanation: "e", parts: ["1", "2", "3"], also: [["2", "1", "3"]] }, { id: "q4", type: "MATCH", prompt: "d", explanation: "e", pairs: [["cat", "paka"], ["2", "1 + 1 = 2"]] },
-    { id: "q5", type: "WRITE", prompt: "e", checklist: ["c"], words: 50, lines: 8 }, { id: "q6", type: "SIGN", prompt: "f", checklist: ["c"] }] };
+    { id: "q5", type: "WRITE", prompt: "e", checklist: ["c"], words: 50, lines: 8, include: ["m", "n"], model: "One.\nTwo." }, { id: "q6", type: "SIGN", prompt: "f", checklist: ["c"] }] };
   assert.deepEqual(draftToBody(bodyToDraft(body)), body);
 });
 test("a choice question without exactly one starred answer is refused by the server", () => {

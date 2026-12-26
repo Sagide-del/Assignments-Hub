@@ -2,13 +2,13 @@ import { subjectKey } from "./student-scope.policy";
 
 /**
  * The Language Lab activity engine. Pure rules, no database: what an activity may contain, what a
- * learner is shown before finishing, and how answers are marked. Only closed answers are marked.
- * Writing is read by a teacher or checked by the learner; speaking and signing are checked by the
- * learner, because nothing here listens to or watches a performance.
+ * learner is shown before finishing, and how answers are marked. Closed answers are marked exactly.
+ * Writing is checked at once for what a rule can see: length, the words asked for, and sentences.
+ * Nothing a learner writes leaves this server. Speaking and signing are checked by the learner,
+ * because nothing here listens to or watches a performance.
  */
 export const SKILLS = ["READING", "VOCABULARY", "GRAMMAR", "WRITING", "LISTENING", "SPEAKING", "SIGNING", "LITERATURE"] as const;
 export type Skill = (typeof SKILLS)[number];
-export const LEVELS = ["EXCEEDING", "MEETING", "APPROACHING", "BELOW"] as const;
 
 /** Language subjects by key. The curriculum decides which of them a grade has; this only names their language. */
 export const LANGUAGE_SUBJECTS: Record<string, { tag: string | null; name: string | null; everyone?: boolean }> = {
@@ -32,7 +32,7 @@ export type Item =
   | (Base & { type: "GAP"; accepted: string[]; explanation: string })
   | (Base & { type: "ORDER"; parts: string[]; also?: string[][]; explanation: string })
   | (Base & { type: "MATCH"; pairs: [string, string][]; explanation: string })
-  | (Base & { type: "WRITE"; words?: number; lines?: number; checklist: string[] })
+  | (Base & { type: "WRITE"; words?: number; lines?: number; include?: string[]; model?: string; checklist: string[] })
   | (Base & { type: "SPEAK" | "SIGN"; checklist: string[] });
 export interface Body {
   /** For subjects that cover several languages. */
@@ -47,8 +47,9 @@ export interface Body {
   next: string;
 }
 export type Answers = Record<string, unknown>;
-const MARKED = ["CHOICE", "GAP", "ORDER", "MATCH"];
-export const isMarked = (item: { type: string }) => MARKED.includes(item.type);
+const CLOSED = ["CHOICE", "GAP", "ORDER", "MATCH"];
+/** Has one right answer. */
+export const isClosed = (item: { type: string }) => CLOSED.includes(item.type);
 
 const text = (v: unknown, max: number, min = 1): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
 const texts = (v: unknown, min: number, max: number, length = 300): v is string[] => Array.isArray(v) && v.length >= min && v.length <= max && v.every((x) => text(x, length));
@@ -91,7 +92,7 @@ export function problems(grade: number, subject: string, skill: string, body: un
     bad(!/^[a-z0-9-]{1,40}$/.test(String(q.id)) || ids.has(q.id), "its id is missing or repeated."); ids.add(q.id);
     bad(!text(q.prompt, 1000), "write the question.");
     bad(q.hint !== undefined && !text(q.hint, 400), "the hint is not valid.");
-    if (isMarked(q)) bad(!text((q as { explanation?: string }).explanation, 800, 5), "explain the answer.");
+    if (isClosed(q)) bad(!text((q as { explanation?: string }).explanation, 800, 5), "explain the answer.");
     if (q.type === "CHOICE") {
       if (!texts(q.options, 2, 6)) return out.push(at("give 2 to 6 choices."));
       // Capitals count here: a punctuation question may differ in nothing else.
@@ -110,6 +111,9 @@ export function problems(grade: number, subject: string, skill: string, body: un
       bad(!texts(q.checklist, 1, 8), "give a checklist.");
       bad(q.words !== undefined && (!Number.isInteger(q.words) || q.words < 1 || q.words > 600), "the number of words is not valid.");
       bad(q.lines !== undefined && (!Number.isInteger(q.lines) || q.lines < 1 || q.lines > 30), "the number of lines is not valid.");
+      bad(q.include !== undefined && !texts(q.include, 1, 8, 60), "the words to use are not valid.");
+      bad(q.model !== undefined && !text(q.model, 4000), "the example answer is not valid.");
+      if (q.model && !out.length) { const m = checkWriting(q, q.model, subject); bad(!m.correct, `the example answer does not pass its own checks: ${m.explanation}`); }
     } else if (q.type === "SPEAK" || q.type === "SIGN") bad(!texts(q.checklist, 1, 8), "give a checklist.");
     else out.push(at("its type is not known."));
   });
@@ -144,7 +148,7 @@ export function forLearner(body: Body) {
       if (q.type === "CHOICE") return { ...base, options: q.options };
       if (q.type === "ORDER") return { ...base, parts: mixed(q.parts, q.id + q.prompt) };
       if (q.type === "MATCH") return { ...base, left: q.pairs.map((p) => p[0]), right: mixed(q.pairs.map((p) => p[1]), q.id + q.prompt) };
-      if (q.type === "WRITE") return { ...base, words: q.words, lines: q.lines, checklist: q.checklist };
+      if (q.type === "WRITE") return { ...base, words: q.words, lines: q.lines, include: q.include, checklist: q.checklist };
       if (q.type === "SPEAK" || q.type === "SIGN") return { ...base, checklist: q.checklist };
       return base;
     }),
@@ -177,7 +181,22 @@ export function unanswered(body: Body, answers: Answers): number[] {
 }
 
 export interface ItemResult { correct: boolean; points: number; max: number; answer: string; explanation: string; note?: string }
-/** Marks closed questions only. Open ones are left out of the score. */
+/** Words, or characters where a language is written without spaces. */
+export const writtenLength = (s: string) => (s.match(/\p{Script=Han}/gu)?.length ?? 0) + (s.replace(/\p{Script=Han}/gu, " ").match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu)?.length ?? 0);
+/** One point for each thing asked for that is there. It says what was looked at, and never claims to judge meaning or grammar. */
+export function checkWriting(q: Extract<Item, { type: "WRITE" }>, written: string, subject = ""): ItemResult {
+  const least = q.words ? Math.max(1, Math.round(q.words * 0.6)) : 3, long = writtenLength(written), unit = subjectKey(subject) === "mandarin" || /\p{Script=Han}/u.test(q.model ?? written) ? "characters" : "words";
+  const plainText = same(written), has = (w: string) => { const at = same(w); return at.length > 0 && (/\p{Script=Han}|\p{Script=Arabic}/u.test(at) ? plainText.includes(at) : new RegExp(`(?<![\\p{L}\\p{N}])${at.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(plainText)); };
+  const lines = written.trim(), latin = /^["'“‘«(¿¡\s]*\p{Script=Latin}/u.test(lines);
+  const checks: [boolean, string, string][] = [
+    [long >= least, `long enough (${long} ${unit})`, `write at least ${least} ${unit}; you have ${long}`],
+    ...(q.include ?? []).map((w): [boolean, string, string] => [has(w), `uses “${w}”`, `use “${w}”`]),
+    [/[.!?。！？؟…]["'”’»)]*$/u.test(lines) && (!latin || /^["'“‘«(¿¡\s]*\p{Lu}/u.test(lines)), "starts and ends like a sentence", latin ? "start with a capital letter and end with a full stop" : "end your last sentence with a full stop"],
+  ];
+  const ok = checks.filter((c) => c[0]), left = checks.filter((c) => !c[0]);
+  return result(ok.length, checks.length, q.model ?? "", [ok.length ? `Good: ${ok.map((c) => c[1]).join("; ")}.` : "", left.length ? `To improve: ${left.map((c) => c[2]).join("; ")}.` : "", q.model ? "Compare your meaning and grammar with the example." : "Read it again to check your meaning and grammar."].filter(Boolean).join(" "));
+}
+/** Marks everything a rule can mark. Speaking and signing are left out of the score. */
 export function mark(body: Body, answers: Answers) {
   const items: Record<string, ItemResult> = {};
   for (const q of body.items) {
@@ -193,6 +212,7 @@ export function mark(body: Body, answers: Answers) {
       items[q.id] = result(ok ? 1 : 0, 1, q.parts.join(" "), q.explanation);
     }
     if (q.type === "MATCH") items[q.id] = result(q.pairs.filter((p, i) => Array.isArray(v) && v[i] === p[1]).length, q.pairs.length, q.pairs.map((p) => p.join(" – ")).join("; "), q.explanation);
+    if (q.type === "WRITE") items[q.id] = checkWriting(q, typeof v?.text === "string" ? v.text : "");
   }
   const all = Object.values(items), sum = (k: "points" | "max") => all.reduce((n, r) => n + r[k], 0);
   return { items, score: sum("points"), max: sum("max") };

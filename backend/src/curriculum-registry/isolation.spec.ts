@@ -44,7 +44,7 @@ describe("Curriculum registry isolation", () => {
     // Extend this list on purpose (docs/alignment/8-ai-generation.md).
     expect(users.sort()).toEqual([
       "ai-content/ai-publish.service.ts", "ai-content/ai-topic-assignment.service.ts", "ai/ai.service.ts", "assignments/assignments.service.ts", "career/pathway-evidence.service.ts", "cms/cms.service.ts", "csl/csl-tagging.service.ts", "early-years/early-years.service.ts",
-      "kjsea/kjsea.service.ts", "learning-coach/lesson.service.ts", "mnemonic-cards/mnemonic-cards.service.ts", "question-bank/collection.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/quality.service.ts", "question-bank/question-bank.service.ts",
+      "kjsea/kjsea.service.ts", "learning-coach/lesson.service.ts", "mnemonic-cards/mnemonic-cards.service.ts", "question-bank/collection.service.ts", "question-bank/curriculum-batch.service.ts", "question-bank/language-lab-writer.service.ts", "question-bank/quality.service.ts", "question-bank/question-bank.service.ts",
       "report-book/report-book.service.ts", "skills/skills.service.ts", "student/language-lab-staff.service.ts", "student/language-lab.service.ts", "study-hub/timetable.service.ts",
       "teacher/editable.service.ts", "teacher/sow.service.ts", "workspace/coverage.service.ts", "workspace/explorer.service.ts", "workspace/learning.service.ts", "workspace/library.service.ts", "workspace/trainee-coach.service.ts",
     ]);

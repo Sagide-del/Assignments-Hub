@@ -3,6 +3,7 @@ import { GitHubCurriculumController } from "./github-curriculum.controller";
 import { DocumentWriterService } from "../curriculum-registry/document-writer.service";
 import { QuestionQualityController, QuestionQualityService } from "./quality.service";
 import { CurriculumBatchController, CurriculumBatchService } from "./curriculum-batch.service";
+import { LanguageLabWriterService } from "./language-lab-writer.service";
 import { CollectionService } from "./collection.service";
 import { CollectionController } from "./collection.controller";
 import { UploadsModule } from "../uploads/uploads.module";
@@ -42,6 +43,7 @@ import { DocumentOcrModule } from "../document-processing/document-ocr.module";
     QuestionQualityService,
     CurriculumBatchService,
     DocumentWriterService,
+    LanguageLabWriterService,
     CollectionService,
     GitHubCurriculumService,
     PracticeService,

@@ -1,6 +1,19 @@
 # Language Lab handover
 
-Branch: `feature/language-lab`, started from `main` at `e01d537`. **Not released.** The migration has not been applied to production. Ask the owner before any production migration or deployment.
+## Phase 6: no approvals (26 December 2026)
+
+The owner asked for a lab that fills itself, with no approval and no teacher review. Where this section and an older one below disagree, this section is right. No migration was needed.
+
+- **Publishing.** An activity goes live as soon as it passes the rules in `language-lab.engine.ts` and its learning outcome is current. This covers activities by AI, by hand and by file. At start-up, drafts that pass are published. An administrator can hide, show and edit; nobody has to.
+- **AI writer** (`question-bank/language-lab-writer.service.ts`, rules in `student/language-lab.writer.policy.ts`). Every five minutes it queues up to 12 activities on the content library's worker, as jobs of kind `LANGUAGE_ACTIVITY`. Subjects with fewer than three activities come first, then grades with learners. Each activity takes one outcome from a sub-strand that has none.
+- **Automatic check.** A second AI request answers the questions without seeing the answers. A question it answers differently is left out. With too few left (4, or 3 in Grades 1 to 3), the activity is written once more, and then given up. This finds wrong keys and unclear questions. It is not a language teacher, and some mistakes will get through.
+- **Cost.** `LANGUAGE_LAB_MONTHLY_USD` is the limit for a calendar month: 5 if unset, 0 stops the writer. Spending is recorded under the budget key `language-lab:YYYY-MM`, and the AI router refuses a request that could pass the limit. The administrator page shows it. `CURRICULUM_GENERATION_ENABLED` must also be on.
+- **Marking.** Finishing always gives marks at once. Writing earns a mark each for length, each word asked for, and starting and ending like a sentence; then an example is shown. It does not judge meaning or grammar, and the page says so. Speaking is self-checked and has no marks.
+- **Privacy.** Requests hold the grade, subject, outcome and earlier activity titles only. Learners' names, answers and writing are never sent.
+- **Limits.** Nothing is written for Kenyan Sign Language, which needs video of a fluent signer. Indigenous Languages activities are in English with a task in the learner's own language, because AI is unreliable in those languages.
+- **Teachers** keep the worksheets and answer pages. The review page and its two endpoints are gone; the old columns stay, so earlier comments are not lost.
+
+Branch: `feature/language-lab`, started from `main` at `e01d537`. The first version was released on 26 December 2026. Ask the owner before any production migration or deployment.
 
 The commits `72517b6` and `fcaedb3` and the branch `codex/language-lab` were not in this repository, on GitHub or on a reachable computer on 26 December 2026. This work was written fresh, with the same file names where possible. If that branch is pushed later, compare it before merging anything from it.
 
