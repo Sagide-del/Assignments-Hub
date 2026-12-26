@@ -193,6 +193,7 @@ export default function StudentLibrary() {
                 <TheoryCheatsheet
                   value={detail.data.theory_cheatsheet}
                   title={detail.data.topic}
+                  subject={detail.data.subject}
                 />
               ) : (
                 <div className="rounded-xl border bg-white p-6">

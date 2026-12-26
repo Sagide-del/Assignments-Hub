@@ -297,6 +297,7 @@ export default function CmsReviewPage() {
               <TheoryCheatsheet
                 value={module.theory_cheatsheet}
                 title={module.topic}
+                subject={module.subject}
               />
             ) : (
               <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">

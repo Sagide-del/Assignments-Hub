@@ -5,6 +5,7 @@ import chromium from "@sparticuz/chromium";
 import * as Handlebars from "handlebars";
 import { readFile } from "fs/promises";
 import { join } from "path";
+import { documentCss, PATTERN, sheetAccent } from "./sheet-theme";
 import { validateWeeks } from "../teacher/sow.service";
 @Injectable()
 export class PdfService {
@@ -58,6 +59,9 @@ export class PdfService {
       document_title: data.document_title || data.title || "Teacher document",
       school_name: data.school_name || "",
       content_html: data.content_html || "",
+      name_line: !!data.name_line,
+      theme_css: documentCss(sheetAccent(data.subject || data.title)),
+      pattern: PATTERN,
       brand: "data:image/png;base64," + logo.toString("base64"),
     });
   }
@@ -112,7 +116,7 @@ export class PdfService {
           displayHeaderFooter: footer,
           headerTemplate: "<span></span>",
           footerTemplate:
-            '<div style="font:8px Arial;width:100%;text-align:center;color:#53615b">Assignment Hub · Teacher workspace · Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+            '<div style="font:8px Arial;width:100%;text-align:center;color:#475569"><b style="color:#101820">Assignment Hub</b> · assignmenthub.co.ke · Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
           timeout: 30000,
         }),
       );

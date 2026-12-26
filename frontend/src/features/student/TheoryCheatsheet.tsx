@@ -5,13 +5,14 @@ import "katex/dist/katex.min.css";
 import { RichContent } from "../../components/ui/RichContent";
 import { useId, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { LIME, sheetAccent, tint } from "../../components/print/sheet-theme";
 import { Printer, BookOpenCheck } from "lucide-react";
 import {
   validateTheoryCheatsheet,
   parseConceptMap,
 } from "../../../../backend/src/cms/theory-cheatsheet";
 import { MathText } from "../../components/ExamDiagrams/MathText";
-function PrintCheatsheet({ value, title }: { value: unknown; title: string }) {
+function PrintCheatsheet({ value, title, subject }: { value: unknown; title: string; subject: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -60,7 +61,7 @@ function PrintCheatsheet({ value, title }: { value: unknown; title: string }) {
       <style>{`
 .print-only-cheatsheet{display:block;position:fixed;left:-10000px;top:0;width:186mm;background:white;font:13px/1.45 Arial,sans-serif}
 .print-only-cheatsheet .cheatsheet-card{padding:0;border:0;border-radius:0}
-.print-only-cheatsheet header{margin-bottom:8px;padding-bottom:8px}
+.print-only-cheatsheet header{margin-bottom:8px;padding:8px 14px!important}
 .print-only-cheatsheet h2{font-size:25px;line-height:1.15}
 .print-only-cheatsheet h3{font-size:12px}
 .print-only-cheatsheet .text-sm{font-size:inherit;line-height:1.45}
@@ -77,7 +78,7 @@ function PrintCheatsheet({ value, title }: { value: unknown; title: string }) {
 `}</style>
       <button
         disabled={open}
-        className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-medium"
+        className="flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-xs font-semibold text-[#101820]"
         onClick={() => {
           setError("");
           setOpen(true);
@@ -87,14 +88,14 @@ function PrintCheatsheet({ value, title }: { value: unknown; title: string }) {
         Print cheat sheet
       </button>
       {error && (
-        <p role="alert" className="text-xs text-red-800">
+        <p role="alert" className="rounded bg-white px-2 py-1 text-xs text-red-800">
           {error}
         </p>
       )}
       {open &&
         createPortal(
           <div className="print-only-cheatsheet">
-            <TheoryCheatsheet value={value} title={title} printable={false} />
+            <TheoryCheatsheet value={value} title={title} subject={subject} printable={false} />
           </div>,
           document.body,
         )}
@@ -104,15 +105,19 @@ function PrintCheatsheet({ value, title }: { value: unknown; title: string }) {
 export function TheoryCheatsheet({
   value,
   title = "Topic cheat sheet",
+  subject = "",
   printable = true,
 }: {
   value: unknown;
   title?: string;
+  /** Chooses the colour. */
+  subject?: string;
   printable?: boolean;
 }) {
   const [visualFailed, setVisualFailed] = useState(false);
   useEffect(() => setVisualFailed(false), [title]);
   const visual = resolveCheatsheetVisual(title);
+  const accent = sheetAccent(`${subject} ${title}`);
   const marker = useId().replace(/:/g, "");
   let sheet;
   try {
@@ -135,16 +140,16 @@ export function TheoryCheatsheet({
       className="cheatsheet-card min-w-0 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 print:border-0"
       aria-label="Topic cheat sheet"
     >
-      <style>{`.cheatsheet-card{color:#111!important}.cheatsheet-card header{border-color:#111}.cheatsheet-card header p{color:#111}.cheatsheet-card figure{background:white}.cheatsheet-card>p{color:#444}.cheatsheet-card h2{font-size:1.65rem;line-height:1.2}.cheatsheet-card h3{text-transform:uppercase;letter-spacing:.06em}.cheatsheet-card section{background:white!important;border-color:#999!important;color:#111!important}.cheatsheet-card section ul,.cheatsheet-card section h3,.cheatsheet-card section>div{color:#222!important}.cheatsheet-card svg{filter:grayscale(1)}.generated-cheatsheet-diagram svg{display:block;width:100%;height:auto}.cheatsheet-card figure img{filter:grayscale(1) contrast(1.06);object-fit:contain}.cheatsheet-card li{overflow-wrap:anywhere}`}</style>
+      <style>{`.cheatsheet-card{color:#101820!important}.cheatsheet-card>header{background:${accent};color:#fff;border:0;border-radius:12px;padding:14px 18px;border-bottom:5px solid ${LIME}}.cheatsheet-card>header p,.cheatsheet-card>header h2{color:#fff}.cheatsheet-card figure{background:white}.cheatsheet-card figure:has(>img){background:${tint(accent, 0.08)};border:0;border-radius:12px;padding:8px}.cheatsheet-card>p{color:#475569}.cheatsheet-card h2{font-size:1.65rem;line-height:1.2}.cheatsheet-card h3{color:${accent}!important}.cheatsheet-card section{background:${tint(accent, 0.08)}!important;border-color:transparent!important;border-radius:12px;color:#101820!important}.cheatsheet-card section.cheatsheet-concepts{background:white!important}.cheatsheet-card section.cheatsheet-mistakes{background:#fdeceb!important}.cheatsheet-card section.cheatsheet-mistakes h3{color:#a3211a!important}.cheatsheet-card section ul,.cheatsheet-card section>div{color:#1f2933!important}.cheatsheet-card li::marker{color:${accent}}.generated-cheatsheet-diagram svg{display:block;width:100%;height:auto}.cheatsheet-card figure img{object-fit:contain;mix-blend-mode:multiply}.cheatsheet-card li{overflow-wrap:anywhere}`}</style>
       <header className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold text-[#71851b]">
+          <p className="flex items-center gap-2 text-xs font-semibold ">
             <BookOpenCheck size={16} />
             Assignment Hub · Visual revision guide
           </p>
           <h2 className="mt-2 text-lg font-semibold text-slate-900">{title}</h2>
         </div>
-        {printable && <PrintCheatsheet value={sheet} title={title} />}
+        {printable && <PrintCheatsheet value={sheet} title={title} subject={subject} />}
       </header>
       {visual && !visualFailed ? (
         <figure className="my-4 border-b border-neutral-300 pb-3">
@@ -156,7 +161,7 @@ export function TheoryCheatsheet({
           />
           <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[10px] font-semibold sm:text-xs">
             {visual.labels.map((label) => (
-              <span className="border-t-2 border-black pt-2" key={label}>
+              <span className="border-t-2 pt-2" style={{ borderColor: accent }} key={label}>
                 {label}
               </span>
             ))}
@@ -300,7 +305,7 @@ export function TheoryCheatsheet({
           </div>
         </section>
       )}
-      <section className="mt-5 rounded-lg border border-red-100 bg-red-50/60 p-4">
+      <section className="cheatsheet-mistakes mt-5 rounded-lg border border-red-100 bg-red-50/60 p-4">
         <h3 className="text-sm font-semibold text-red-950">Common mistakes</h3>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
           {sheet.common_mistakes.map((s) => (

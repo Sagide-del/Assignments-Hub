@@ -431,7 +431,8 @@ export class LibraryDocumentService {
       return format === "pdf" ? this.pdf.generatePersonalDocument(own) : Buffer.from(await this.pdf.personalDocumentHtml(own));
     }
     const type = await this.db.curriculumResourceType.findUnique({ where: { code: row.type_code }, select: { label: true } });
-    const data = { title: row.title, metadata: [type?.label, actor.name].filter(Boolean).join(" · "), headers: [], rows: [], entry_headers: null, entry_rows: [], note: "", content_html: documentHtml(row.body) };
+    const learners = ["WORKSHEETS", "PRACTICE_QUESTIONS", "ASSIGNMENTS", "PRACTICAL_ACTIVITY", "EXAMINATIONS", "MOCK_EXAMINATIONS"].includes(row.type_code) && !/\bname\b[^\n]{0,12}_{3}/i.test(row.body), subject = (await this.curriculum.provenanceOf("document", id))?.subject;
+    const data = { subject, name_line: learners, title: row.title, metadata: [type?.label, actor.name].filter(Boolean).join(" · "), headers: [], rows: [], entry_headers: null, entry_rows: [], note: "", content_html: documentHtml(row.body) };
     return format === "pdf" ? this.pdf.generateTeacherDocument(data) : Buffer.from(await this.pdf.teacherDocumentHtml(data));
   }
 

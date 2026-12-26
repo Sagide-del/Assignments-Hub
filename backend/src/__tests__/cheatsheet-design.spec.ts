@@ -50,7 +50,7 @@ describe("Visual cheat-sheet standard", () => {
   });
   it("adds explanatory image labels and escapes module metadata", () => {
     const html = librarySheetHtml(
-      { ...moduleData("Sports Skills"), subject: '<img onerror="bad">' },
+      { ...moduleData("Sports Skills"), subject: 'Mathematics <img onerror="bad">' },
       sheet(),
       "data:image/png;base64,AA",
       "",
@@ -59,7 +59,8 @@ describe("Visual cheat-sheet standard", () => {
     expect(html).toContain("Locomotor · run, jump, hop");
     expect(html).toContain("Realistic illustrations");
     expect(html).not.toContain('<img onerror="bad">');
-    expect(html).toContain("filter:grayscale(1)");
+    expect(html).not.toContain("grayscale");
+    expect(html).toContain("#1d4ed8"); // A Mathematics topic is printed in the Mathematics colour.
   });
   it("bundles every curated illustration for offline PDFs", () => {
     for (const topic of [

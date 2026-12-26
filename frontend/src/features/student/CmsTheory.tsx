@@ -6,9 +6,11 @@ import { RichContent } from "../../components/ui/RichContent";
 export function CmsTheory({
   content,
   title,
+  subject,
 }: {
   content: unknown;
   title?: string;
+  subject?: string;
 }) {
   const view = cmsLearningContent(content);
   const sheet =
@@ -33,7 +35,7 @@ export function CmsTheory({
         </details>
       )}
       {sheet && typeof sheet === "object" && Object.keys(sheet).length > 0 ? (
-        <TheoryCheatsheet value={sheet} title={title} />
+        <TheoryCheatsheet value={sheet} title={title} subject={subject} />
       ) : (
         view.theory && (
           <details className="rounded-lg border border-slate-200 bg-white p-4">

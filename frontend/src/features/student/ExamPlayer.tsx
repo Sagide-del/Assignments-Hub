@@ -891,6 +891,7 @@ function ExamWorkspace() {
           <CmsTheory
             content={assignment.rawJson?.cms_content}
             title={assignment.title}
+            subject={assignment.subject}
           />
           {assignment.description && (
             <details className="rounded-lg border border-slate-200 bg-white px-4 py-3">
