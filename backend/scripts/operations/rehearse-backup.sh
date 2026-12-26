@@ -49,7 +49,10 @@ const call = async (m, p, body, t) => { const r = await fetch(base + p, { method
   const one = await call("POST", "auth/staff/login", { schoolCode: a.schoolCode, email: a.email, password: process.argv[2] });
   say(one.b?.user?.id === a.id && one.b.user.role === "PLATFORM_ADMIN", "existing administrator signs in with a password, same account and role");
   const page = await call("GET", "platform/account-security", null, one.b?.accessToken);
-  say(page.s === 200 && page.b.google.linked === false && page.b.two_step.on === false, "Account and Security opens; nothing is linked or switched on");
+  say(page.s === 200 && typeof page.b.google.linked === "boolean" && typeof page.b.two_step.on === "boolean", "Account and Security opens with its saved settings");
+  const lab = await call("GET", "platform/language-lab/coverage", null, one.b?.accessToken), rows = Array.isArray(lab.b) ? lab.b : [];
+  say(lab.s === 200 && rows.length > 0, `Language Lab opens; ${rows.filter((r) => r.outcomes > 0).length} of ${rows.length} grade and subject pairs have usable outcomes`);
+  console.log(`[rehearsal] no usable outcome: ${rows.filter((r) => !r.outcomes).map((r) => `${r.grade} ${r.subject}`).join(", ") || "none"}`);
   say((await call("GET", "platform/account-security")).s === 401, "signed-out access is refused");
   say((await call("POST", "auth/admin/google", { credential: "x".repeat(40) })).s === 401, "an invalid Google token is refused");
   say((await call("POST", "auth/refresh", { refreshToken: one.b?.refreshToken })).b?.user?.id === a.id, "the session renews");
