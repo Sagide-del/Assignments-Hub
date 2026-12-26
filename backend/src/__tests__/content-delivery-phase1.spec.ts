@@ -16,6 +16,7 @@ import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { StudentModule } from "../student/student.module";
+import { CurriculumRegistryModule } from "../curriculum-registry/registry.module";
 import { CmsService } from "../cms/cms.service";
 import {
   CHEATSHEET_PROMPT,
@@ -258,7 +259,7 @@ integration("Phase 1 migrated PostgreSQL and authenticated rotation", () => {
     })
     class DbModule {}
     @Module({
-      imports: [DbModule, PassportModule, StudentModule],
+      imports: [DbModule, PassportModule, StudentModule, CurriculumRegistryModule],
       providers: [
         JwtStrategy,
         {

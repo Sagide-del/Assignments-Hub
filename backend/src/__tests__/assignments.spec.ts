@@ -17,6 +17,7 @@ import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { StudentModule } from "../student/student.module";
+import { CurriculumRegistryModule } from "../curriculum-registry/registry.module";
 import { StudentCurriculumGuard } from "../student/student-curriculum.guard";
 import { StudentCurriculumInterceptor } from "../student/student-curriculum.interceptor";
 import { SubjectEnrollmentService } from "../student/subject-enrollment.service";
@@ -279,7 +280,7 @@ integration("Authenticated subject-enrolled assignments", () => {
     })
     class DbModule {}
     @Module({
-      imports: [DbModule, PassportModule, StudentModule],
+      imports: [DbModule, PassportModule, StudentModule, CurriculumRegistryModule],
       controllers: [CmsController, PracticeController],
       providers: [
         JwtStrategy,

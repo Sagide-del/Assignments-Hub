@@ -22,6 +22,7 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { TeacherScopeGuard } from "../teacher-scope/teacher-scope.guard";
 import { StudentModule } from "../student/student.module";
+import { CurriculumRegistryModule } from "../curriculum-registry/registry.module";
 import { StudentScopeService } from "../student/student-scope.service";
 import {
   StudentCurriculumGuard,
@@ -562,7 +563,7 @@ integration(
       })
       class DbModule {}
       @Module({
-        imports: [DbModule, PassportModule, StudentModule],
+        imports: [DbModule, PassportModule, StudentModule, CurriculumRegistryModule],
         controllers: [
           PracticeController,
           AssignmentsController,

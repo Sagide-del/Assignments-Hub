@@ -11,6 +11,7 @@ import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { StudentModule } from "../student/student.module";
+import { CurriculumRegistryModule } from "../curriculum-registry/registry.module";
 import { librarySheetHtml } from "../student/library-pdf.service";
 const sheet = () => ({
   key_concepts: [
@@ -173,7 +174,7 @@ integration("Authenticated student library and PDF delivery", () => {
     })
     class DbModule {}
     @Module({
-      imports: [DbModule, PassportModule, StudentModule],
+      imports: [DbModule, PassportModule, StudentModule, CurriculumRegistryModule],
       providers: [
         JwtStrategy,
         {
