@@ -46,7 +46,14 @@ const a = JSON.parse(require("fs").readFileSync(process.argv[3])), base = "http:
 const call = async (m, p, body, t) => { const r = await fetch(base + p, { method: m, body: body && JSON.stringify(body), headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); return { s: r.status, b: await r.json().catch(() => null) }; };
 (async () => {
   for (let i = 0; i < 90; i++) { try { await call("GET", "academic/levels"); break; } catch { await new Promise((r) => setTimeout(r, 1000)); } }
-  const one = await call("POST", "auth/staff/login", { schoolCode: a.schoolCode, email: a.email, password: process.argv[2] });
+  const signIn = () => call("POST", "auth/staff/login", { schoolCode: a.schoolCode, email: a.email, password: process.argv[2] });
+  let one = await signIn();
+  if (one.b?.two_step) { // On for the real account. Switched off in this private copy only, to reach the other pages.
+    say(!one.b.accessToken, "the password is accepted and two-step sign-in then asks for a code, with no session before it");
+    require("child_process").execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", process.env.DATABASE_URL, "-c", `UPDATE admin_security SET totp_secret=NULL, totp_enabled_at=NULL WHERE user_id=${Number(a.id)}`]);
+    one = await signIn();
+  }
+  if (!one.b?.accessToken) console.log(`[rehearsal] sign-in answered ${one.s}: ${String(one.b?.message ?? "no message").slice(0, 80)}`);
   say(one.b?.user?.id === a.id && one.b.user.role === "PLATFORM_ADMIN", "existing administrator signs in with a password, same account and role");
   const page = await call("GET", "platform/account-security", null, one.b?.accessToken);
   say(page.s === 200 && typeof page.b.google.linked === "boolean" && typeof page.b.two_step.on === "boolean", "Account and Security opens with its saved settings");
