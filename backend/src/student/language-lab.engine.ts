@@ -94,7 +94,8 @@ export function problems(grade: number, subject: string, skill: string, body: un
     if (isMarked(q)) bad(!text((q as { explanation?: string }).explanation, 800, 5), "explain the answer.");
     if (q.type === "CHOICE") {
       if (!texts(q.options, 2, 6)) return out.push(at("give 2 to 6 choices."));
-      bad(new Set(q.options.map((o) => plain(o))).size !== q.options.length, "two choices are the same.");
+      // Capitals count here: a punctuation question may differ in nothing else.
+      bad(new Set(q.options.map((o) => o.normalize("NFC").trim().replace(/\s+/g, " "))).size !== q.options.length, "two choices are the same.");
       bad(!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length, "mark the correct choice.");
     } else if (q.type === "GAP") bad(!texts(q.accepted, 1, 12, 200), "give the accepted answers.");
     else if (q.type === "ORDER") {

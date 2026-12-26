@@ -54,7 +54,8 @@ describe("Language Lab engine", () => {
     expect(check({ video: { url: "http://x.test/a", description: "A fixture video." } })).toMatch(/https/);
     expect(check({}, 2, "English")).toMatch(/write on paper/);
     expect(check({ items: [{ ...body.items[0], answer: 5 }] })).toMatch(/correct choice/);
-    expect(check({ items: [{ ...body.items[0], options: ["Two", "two "] }] })).toMatch(/same/);
+    expect(check({ items: [{ ...body.items[0], options: ["two", "two "] }] })).toMatch(/same/);
+    expect(check({ items: [{ ...body.items[0], options: ["juma anaishi.", "Juma anaishi."] }] })).toBe("");
     expect(check({ items: [body.items[0], body.items[0]] })).toMatch(/repeated/);
     expect(check({ script: "x" })).toMatch(/Unknown part/);
     for (const bad of [null, [], "x", { items: [null] }, { ...body, items: [{ id: "q", type: "MATCH", pairs: 3 }] }]) expect(problems(8, "French", "READING", bad).length).toBeGreaterThan(0);
