@@ -1,0 +1,38 @@
+# Language Lab handover
+
+Branch: `feature/language-lab`, started from `main` at `e01d537`. **Not released.** The migration has not been applied to production. Ask the owner before any production migration or deployment.
+
+The commits `72517b6` and `fcaedb3` and the branch `codex/language-lab` were not in this repository, on GitHub or on a reachable computer on 26 December 2026. This work was written fresh, with the same file names where possible. If that branch is pushed later, compare it before merging anything from it.
+
+## Plan
+
+1. **Server**: activities, marking, learner attempts, teacher review, administrator review, database tests.
+2. **Learner pages**: a Language Lab beside the learner's existing lab, saving, results, unsaved-work warning.
+3. **Worksheets** printed from the same reviewed activities; teacher page with answers and learners' writing.
+4. **Administrator page**: coverage, writing, import as drafts, approval, withdrawal.
+5. **Checks**: full regression, phone, keyboard and screen-reader checks; draft content for language teachers to review (kept out of this public repository).
+
+## How it works
+
+- **Who sees what.** The subjects come from the learner's stored grade and enrolment, never from a pathway. An activity is shown only when it is approved, its learning outcome is still approved and unchanged in the curriculum registry, the grade and subject match, and the school (or independent learner) has an active subscription. Grades 1 to 9 have no record of which optional language a learner takes, so those are listed as optional.
+- **Missing content is stated.** Each subject is `READY`, `NO_ACTIVITIES` (outcomes approved, nothing written yet), `AWAITING_REVIEW` (in the curriculum, no approved outcome) or `NOT_LISTED`.
+- **One engine.** `language-lab.engine.ts` holds all rules. Items are `CHOICE`, `GAP`, `ORDER`, `MATCH` (marked by fixed answers) and `WRITE`, `SPEAK`, `SIGN` (never scored). A new language needs data, not code.
+- **Open work.** Writing goes to the learner's own subject teacher when their stream has one; otherwise the learner checks it against a list. Speaking and signing are always self-checked. Nothing is recorded, uploaded or sent to an AI service.
+- **Listening** uses the device's own voice when it has one for the language. The words can always be read instead.
+- **Answers** leave the server only after a learner finishes an attempt, or for a teacher of that grade and subject.
+- **Attempts** keep a copy of the activity as it was. A finished attempt never changes. Saving uses a revision number, so a second tab cannot overwrite newer work.
+- **Editing** an approved activity makes it a draft again.
+- **Grades 1 to 3** have shorter activities and no typed writing.
+
+| Part | Where |
+| --- | --- |
+| Rules | `backend/src/student/language-lab.engine.ts` |
+| Learner | `backend/src/student/language-lab.service.ts` |
+| Teacher and administrator | `backend/src/student/language-lab-staff.service.ts` |
+| Routes | `backend/src/student/language-lab.controller.ts` |
+| Tables | `language_activity`, `language_work` in `20270102010000_language_lab` (additive; it also lets the curriculum link accept `language_activity`) |
+| Extra lab in the menu | `more` in `GET /student/lab-config`; the learner's own lab is unchanged |
+
+## Status
+
+- Phase 1, server: done. Tests: `npx jest src/student/language-lab`. The database test needs `CURRICULUM_REVIEW_TEST_DATABASE_URL` pointing to a disposable local `curriculum_*test` database with all migrations applied; without it, that file is skipped.

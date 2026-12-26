@@ -16,6 +16,8 @@ const config = (
   category,
   ...(category === "ARTS_MUSIC" ? { icon: "Music" as const } : {}),
 });
+/** Open to any learner with a language subject, beside the lab of their pathway. */
+export const LANGUAGE_LAB = config("Language Lab", "languages", "SOCIAL_LANGUAGES");
 export function labConfigFor(student: {
   grade: number;
   pathway: string | null;
@@ -52,7 +54,7 @@ export function labConfigFor(student: {
     if (track === "humanities")
       return config("Humanities Lab", "humanities", "SOCIAL_HUMANITIES");
     if (["languages", "languagesandliterature"].includes(track))
-      return config("Language Lab", "languages", "SOCIAL_LANGUAGES");
+      return LANGUAGE_LAB;
   }
   if (
     [

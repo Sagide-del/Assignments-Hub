@@ -1,3 +1,6 @@
+import { LanguageLabController, PlatformLanguageLabController, TeacherLanguageLabController } from "./language-lab.controller";
+import { LanguageLabStaffService } from "./language-lab-staff.service";
+import { LanguageLabService } from "./language-lab.service";
 import { SportsLabService } from "./sports/sports.service";
 import { SportsLabController } from "./sports/sports.controller";
 import { MusicProductionService } from "./music-production/production.service";
@@ -31,6 +34,8 @@ import {
 @Module({
   imports: [ConfigModule],
   providers: [
+    LanguageLabService,
+    LanguageLabStaffService,
     SportsLabService,
     MusicProductionService,
     MusicStudioService,
@@ -45,6 +50,9 @@ import {
   ],
   exports: [StudentScopeService, SubjectEnrollmentService],
   controllers: [
+    LanguageLabController,
+    TeacherLanguageLabController,
+    PlatformLanguageLabController,
     SportsLabController,
     MusicProductionController,
     MusicStudioController,

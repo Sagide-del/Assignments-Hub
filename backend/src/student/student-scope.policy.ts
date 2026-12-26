@@ -85,6 +85,7 @@ export function subjectKey(v: unknown) {
         buildingandconstruction: "buildingconstruction",
         fineart: "finearts",
         indigenouslanguage: "indigenouslanguages",
+        mandarinchinese: "mandarin",
         mandarinechinese: "mandarin",
         marineandfisheries: "marineandfisheriestechnology",
       } as Record<string, string>

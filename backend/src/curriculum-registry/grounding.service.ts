@@ -4,14 +4,14 @@ import { Prisma, WorkspaceProfile } from "@prisma/client";
 import { spendOf } from "../ai/ai-cost";
 import { AiGenerationResult } from "../ai/interfaces/ai-provider.interface";
 import { PrismaService } from "../prisma/prisma.service";
-import { CurriculumProvenance, guidanceGaps, unsuitable } from "./alignment.policy";
+import { CurriculumProvenance, GENERATION_CONTRACT, guidanceGaps, unsuitable } from "./alignment.policy";
 import { CurriculumAlignmentService, CurriculumCoverageError } from "./alignment.service";
 import { TEACHER_EDUCATION_LEVEL } from "./eligibility.service";
 import { Destination } from "./destinations";
 import { bySubStrand, curriculumBlock, selectOutcomes } from "./grounding.policy";
 
 export type GeneratedKind = "question" | "module" | "scheme" | "lesson_plan" | "lesson" | "ai_artifact" | "early_years_activity" | "document" | "form_question" | "assignment_question"
-  | "recall_card" | "skill_course" | "csl_log" | "report_remark";
+  | "language_activity" | "recall_card" | "skill_course" | "csl_log" | "report_remark";
 export interface GroundingRequest {
   /** A number, "Grade 10", "G10", "PP1" or "DTE". */
   grade: string | number;
@@ -97,6 +97,19 @@ export class CurriculumGroundingService {
       if (e instanceof CurriculumCoverageError) return { level, subject, version: null, source: null, sub_strands: [] };
       throw e;
     }
+  }
+
+  /** One approved outcome as the source of a person's own activity. No guidance is needed, because nothing is generated. */
+  async source(level: string, subject: string, outcomeId: string, resourceType: string, profile: WorkspaceProfile) {
+    const c = await this.alignment.context({ audience: "SCHOOL", level, subject }), o = c.outcomes.find((x) => x.id === outcomeId);
+    if (!o) throw new CurriculumCoverageError("OUTCOME_NOT_AVAILABLE", [outcomeId]);
+    const provenance: CurriculumProvenance = {
+      contract: GENERATION_CONTRACT, audience: c.audience, level: c.level, subject: c.subject, pathway: c.pathway, track: c.track, curriculum_version: c.version,
+      outcomes: [{ fingerprint: o.fingerprint, id: o.id, version: o.version, strand: o.strand, sub_strand: o.subStrand }],
+      sources: [{ edition: o.source.edition, title: o.source.title, url: o.source.url, pages: o.source.page ? String(o.source.page) : "" }],
+      resource_type: resourceType, intended_profile: profile, generation_version: "written-by-a-person", academic_review_status: "DRAFT", publication_status: "UNPUBLISHED",
+    };
+    return { provenance };
   }
 
   /** The approved sub-strands a batch request covers, each with what still prevents generation. */

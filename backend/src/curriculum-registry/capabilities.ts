@@ -34,7 +34,7 @@ export const CAPABILITIES: readonly Capability[] = [
   shell("visual", "Design Canvas"),
   { key: "lab.sports", area: "Labs", label: "Sports Lab", does: "Skeleton, muscle, energy, breathing and reflex simulations with checked answers.", status: "WORKING", role: "USES", evidence: [`${F}pages/student/labs/sports.tsx`, `${B}student/sports/sports-engine.ts`] },
   shell("humanities", "Humanities Lab"),
-  shell("languages", "Language Lab"),
+  { key: "lab.languages", area: "Labs", label: "Language Lab", does: "Reviewed reading, vocabulary, grammar, writing, listening, speaking and literature activities for a learner's own language subjects.", status: "WORKING", role: "USES", evidence: [`${F}features/student/LanguageLab.tsx`, `${B}student/language-lab.service.ts`] },
   shell("culinary", "Virtual Kitchen"),
   shell("trades", "Skills Lab"),
 

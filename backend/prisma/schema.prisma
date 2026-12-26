@@ -319,6 +319,7 @@ enum InstitutionType {
 }
 
 model School {
+  languageWork            Language_Work[]
   reportBookClassTeachers ClassTeacherAssignment[]
   reportBookPolicies      ReportBookPolicy[]
   reportBookPeriods       ReportBookPeriod[]
@@ -393,6 +394,7 @@ model School {
 }
 
 model User {
+  languageWork              Language_Work[]
   isIndependentTeacher      Boolean                    @default(false)
   independentTeacherProfile IndependentTeacherProfile?
   productivityTimetables    Teacher_Timetable[]
@@ -1097,19 +1099,19 @@ model RefreshToken {
 
 /// How a platform administrator signs in, besides the password and Google identity kept on User.
 model AdminSecurity {
-  userId              Int       @id @map("user_id")
-  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            Int       @id @map("user_id")
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   // For display only. User.googleSub is what identifies the Google account.
-  googleEmail         String?   @map("google_email")
-  googleLinkedAt      DateTime? @map("google_linked_at")
-  totpSecret          String?   @map("totp_secret") // encrypted
-  totpEnabledAt       DateTime? @map("totp_enabled_at")
-  totpLastStep        Int       @default(0) @map("totp_last_step")
-  recoveryCodes       String[]  @default([]) @map("recovery_codes") // hashes
-  codeFailures        Int       @default(0) @map("code_failures")
-  codePausedUntil     DateTime? @map("code_paused_until")
-  passwordChangedAt   DateTime? @map("password_changed_at")
-  alertsSeenAt        DateTime? @map("alerts_seen_at")
+  googleEmail       String?   @map("google_email")
+  googleLinkedAt    DateTime? @map("google_linked_at")
+  totpSecret        String?   @map("totp_secret") // encrypted
+  totpEnabledAt     DateTime? @map("totp_enabled_at")
+  totpLastStep      Int       @default(0) @map("totp_last_step")
+  recoveryCodes     String[]  @default([]) @map("recovery_codes") // hashes
+  codeFailures      Int       @default(0) @map("code_failures")
+  codePausedUntil   DateTime? @map("code_paused_until")
+  passwordChangedAt DateTime? @map("password_changed_at")
+  alertsSeenAt      DateTime? @map("alerts_seen_at")
 
   @@map("admin_security")
 }
@@ -4473,4 +4475,58 @@ model AiGenerationCost {
   @@index([item_key])
   @@index([created_at])
   @@map("ai_generation_cost")
+}
+
+/// One Language Lab activity. Learners see it only while it is APPROVED and the outcome behind it is still approved.
+model Language_Activity {
+  id               String          @id @default(uuid())
+  grade            Int
+  subject          String
+  skill            String
+  title            String
+  body             Json
+  status           String          @default("DRAFT")
+  version          Int             @default(1)
+  created_by       Int?
+  reviewed_by      Int?
+  reviewed_by_name String?
+  reviewed_at      DateTime?
+  review_note      String?
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
+  work             Language_Work[]
+
+  @@index([grade, status])
+  @@map("language_activity")
+}
+
+/// One attempt by one learner. It keeps the content as it was, so later edits never change finished work.
+model Language_Work {
+  id               String            @id @default(uuid())
+  activity_id      String
+  student_id       Int
+  school_id        Int
+  attempt          Int
+  activity_version Int
+  snapshot         Json
+  answers          Json              @default("{}")
+  revision         Int               @default(0)
+  status           String            @default("IN_PROGRESS")
+  score            Int?
+  max_score        Int?
+  teacher_level    String?
+  teacher_comment  String?
+  reviewed_by      Int?
+  reviewed_at      DateTime?
+  started_at       DateTime          @default(now())
+  saved_at         DateTime?
+  submitted_at     DateTime?
+  activity         Language_Activity @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+  student          User              @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  school           School            @relation(fields: [school_id], references: [id], onDelete: Cascade)
+
+  @@unique([activity_id, student_id, attempt])
+  @@index([student_id])
+  @@index([school_id, status])
+  @@map("language_work")
 }
