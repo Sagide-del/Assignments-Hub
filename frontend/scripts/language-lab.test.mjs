@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 const { SaveQueue, ChangedElsewhere } = await loadTypeScript(new URL("../src/features/student/language-lab/save-queue.ts", import.meta.url));
-const { directionOf, firstUnanswered, lettersFor, remaining, wordCount } = await loadTypeScript(new URL("../src/features/student/language-lab/language.ts", import.meta.url));
+const { directionOf, firstUnanswered, isAnswered, lettersFor, remaining, wordCount } = await loadTypeScript(new URL("../src/features/student/language-lab/language.ts", import.meta.url));
 
 /** A small stand-in for the server, with the same revision rule. */
 function server(over = {}) {
@@ -64,4 +64,8 @@ test("the administrator's editor keeps an activity unchanged when nothing is edi
 test("a choice question without exactly one starred answer is refused by the server", () => {
   const with_ = (lines) => draftToBody({ ...blankBody(), items: [{ type: "CHOICE", prompt: "a", hint: "", explanation: "e", words: "", extra: {}, lines }] }).items[0].answer;
   assert.deepEqual([with_("a\n* b"), with_("a\nb"), with_("* a\n* b")], [1, -1, -1]);
+});
+test("knows which kinds of question are answered", () => {
+  const cases = [[{ type: "CHOICE" }, 0, undefined], [{ type: "GAP" }, "va", "  "], [{ type: "ORDER", parts: ["a", "b"] }, ["a", "b"], ["a"]], [{ type: "MATCH" }, ["x", "y"], ["x", null]], [{ type: "WRITE" }, { text: "Oui" }, { checks: [0] }], [{ type: "SPEAK" }, { done: true }, { checks: [0] }]];
+  for (const [q, yes, no] of cases) assert.deepEqual([isAnswered(q, yes), isAnswered(q, no)], [true, false], q.type);
 });

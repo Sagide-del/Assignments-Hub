@@ -60,11 +60,17 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
   await nav.getByRole('link',{name:'Language Lab'}).first().click();await page.getByRole('heading',{name:'Language Lab',level:1}).waitFor();
   // French is chosen because it has something to do; the others say what is missing.
   await page.getByText('Your next activity').waitFor();await page.getByText('1 of the 12 learning outcomes',{exact:false}).waitFor();await accessible(page,'home');await fits(page,'home');
+  // Status and skill filters narrow the real list, and one press brings everything back.
+  const list=page.getByRole('region',{name:'French activities'}).getByRole('listitem');assert.equal(await list.count(),2);
+  await page.getByRole('button',{name:/^Finished 0/}).click();await page.getByText('No activities match').waitFor();await page.getByRole('button',{name:'Show all of them'}).click();assert.equal(await list.count(),2);
+  await page.getByRole('button',{name:/^Vocabulary: 0 of 1 finished/}).click();assert.equal(await list.count(),1);await page.getByRole('button',{name:'Show every skill'}).click();assert.equal(await list.count(),2);
   await page.getByRole('button',{name:'English'}).click();await page.getByText('The first activities are being prepared').waitFor();await page.getByRole('button',{name:'Kiswahili'}).click();await page.getByText('Not ready yet').waitFor();await fits(page,'waiting');
   await page.getByRole('button',{name:'French'}).click();await page.getByRole('button',{name:'Open',exact:true}).click();
   await page.getByRole('heading',{name:'Au marché',level:1}).waitFor();assert.equal(await page.evaluate(()=>document.activeElement.tagName),'H1','focus moves to the activity');
   const html=await page.content();assert(!html.includes('The verb is acheter')&&!html.includes('means to the market')&&!html.includes('avec ma mère'),'no answers before finishing');
   await accessible(page,'activity');await fits(page,'activity');
+  // The numbered steps go to a question and say whether it is answered.
+  await page.getByText('0 of 6 answered').waitFor();await page.getByRole('button',{name:'Question 4, not answered'}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),'question-q4');
   await page.getByRole('button',{name:'Play',exact:true}).click();await page.getByRole('button',{name:'Play slowly'}).click();assert.deepEqual(await page.evaluate(()=>window.spoken.map(x=>[x[0],Math.round(x[2]*10)])),[['Bonjour, Awa.',9],['Bonjour, Awa.',6]]);
   await page.getByRole('button',{name:'Show the words'}).click();await page.getByText('Bonjour, Awa.').first().waitFor();
   await page.getByRole('button',{name:'Print worksheet'}).click();const blank=await printed(page,'learner-blank');assert(!/acheter|Answers<|means to the market/.test(blank.html)&&blank.html.includes('Learning outcome'),'blank sheet has no answers');
@@ -83,7 +89,7 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
   s.mode='offline';await q(page,5).getByRole('textbox').fill('Je vais au marché.');await page.getByText('Not saved. Check your connection.').waitFor();
   let asked=0;page.once('dialog',d=>{asked++;void d.dismiss();});await page.getByRole('button',{name:'All activities'}).click();await page.waitForFunction(()=>document.querySelector('textarea')?.value==='Je vais au marché.');assert.equal(asked,1,'asks before leaving unsaved work');
   await q(page,6).getByRole('checkbox',{name:'I said it aloud'}).check();await page.getByRole('button',{name:'Finish'}).click();await page.getByRole('alert').waitFor();assert.equal(s.done,0);
-  s.mode='ok';await page.getByRole('button',{name:'Finish'}).click();await page.getByRole('heading',{name:'6 of 8 marks'}).waitFor();
+  s.mode='ok';await page.getByRole('button',{name:'Finish'}).click();await page.getByRole('heading',{name:'6 of 8 marks'}).waitFor();await page.getByRole('button',{name:'Question 1, correct'}).waitFor();
   await page.getByText('Writing marks are for length',{exact:false}).waitFor();await page.getByText('2 of 3 marks').waitFor();await page.getByText('Je vais au marché avec ma mère.').first().waitFor();assert(!/your teacher (when|read)|with your teacher/i.test(await page.locator('main').innerText()));await page.getByText('Almost: check the accents or special letters.').waitFor();await page.getByText('Read the passage aloud to a friend.').waitFor();
   await accessible(page,'result');await fits(page,'result');await page.getByRole('button',{name:'Print with answers'}).click();const key=await printed(page,'learner-answers');assert(key.html.includes('The verb is acheter')&&key.html.includes('Example:'));
   // Another attempt starts empty and the special letters work.

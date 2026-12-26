@@ -7,19 +7,20 @@ export const lettersFor = (tag?: string | null): string[] => {
   return language === "fr" ? [..."éèêëàâçîïôùûœ"] : language === "de" ? [..."äöüßÄÖÜ"] : [];
 };
 
+export function isAnswered(q: Question, value: unknown): boolean {
+  const v = value as any;
+  switch (q.type) {
+    case "CHOICE": return v !== undefined;
+    case "GAP": return !!v?.trim();
+    case "ORDER": return v?.length === q.parts!.length;
+    case "MATCH": return !!v && !v.some((x: unknown) => !x);
+    case "WRITE": return !!v?.text?.trim();
+    default: return v?.done === true;
+  }
+}
 /** The first question still to answer, or null. The server checks the same thing before it accepts work. */
 export function firstUnanswered(items: Question[], answers: Answers): number | null {
-  const at = items.findIndex((q) => {
-    const v = answers[q.id] as any;
-    switch (q.type) {
-      case "CHOICE": return v === undefined;
-      case "GAP": return !v?.trim();
-      case "ORDER": return v?.length !== q.parts!.length;
-      case "MATCH": return !v || v.some((x: unknown) => !x);
-      case "WRITE": return !v?.text?.trim();
-      default: return v?.done !== true;
-    }
-  });
+  const at = items.findIndex((q) => !isAnswered(q, answers[q.id]));
   return at < 0 ? null : at;
 }
 export const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;

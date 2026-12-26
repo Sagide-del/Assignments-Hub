@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { Square, Volume2 } from "lucide-react";
 import { directionOf } from "./language";
 
-const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 disabled:opacity-50";
+const button = "inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 disabled:opacity-50";
 const speech = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
 const find = (tag: string) => speech()?.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().split("-")[0] === tag.toLowerCase().split("-")[0]) ?? null;
 
@@ -31,7 +31,7 @@ export function Listening({ text, tag, languageName }: { text: string; tag: stri
   };
   const missing = checked && !voice;
   return (
-    <section aria-label="Listen" className="rounded-2xl border border-slate-200 bg-white p-5">
+    <section aria-label="Listen" className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="font-semibold text-[#101820]">Listen</h2>
       {voice ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -43,7 +43,7 @@ export function Listening({ text, tag, languageName }: { text: string; tag: stri
       {voice ? <p className="mt-2 text-xs text-slate-600">This is a computer voice, so some sounds may differ from a real speaker.</p> : null}
       {failed ? <p role="alert" className="mt-2 text-sm text-red-700">The voice could not play. Read the words instead.</p> : null}
       {missing ? null : <button type="button" className={`${button} mt-3`} aria-expanded={shown} aria-controls={id} onClick={() => setShown(!shown)}>{shown ? "Hide the words" : "Show the words"}</button>}
-      <p id={id} hidden={!shown && !missing} lang={tag ?? undefined} dir={directionOf(tag)} className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 leading-8 text-[#101820]">{text}</p>
+      <p id={id} hidden={!shown && !missing} lang={tag ?? undefined} dir={directionOf(tag)} className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-4 leading-8 text-[#101820]">{text}</p>
     </section>
   );
 }
@@ -51,9 +51,9 @@ export function Listening({ text, tag, languageName }: { text: string; tag: stri
 export function SignVideo({ url, description }: { url: string; description: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <section aria-label="Watch" className="rounded-2xl border border-slate-200 bg-white p-5">
+    <section aria-label="Watch" className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="font-semibold text-[#101820]">Watch</h2>
-      {failed ? <p role="alert" className="mt-2 text-sm text-red-700">The video could not play on this device. Use the description below.</p> : <video controls playsInline preload="metadata" src={url} onError={() => setFailed(true)} aria-label={description} className="mt-3 w-full rounded-xl bg-black" />}
+      {failed ? <p role="alert" className="mt-2 text-sm text-red-700">The video could not play on this device. Use the description below.</p> : <video controls playsInline preload="metadata" src={url} onError={() => setFailed(true)} aria-label={description} className="mt-3 w-full rounded-lg bg-black" />}
       <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{description}</p>
     </section>
   );
