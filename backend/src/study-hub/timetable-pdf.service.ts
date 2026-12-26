@@ -1,7 +1,6 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import puppeteer from "puppeteer-core";
-import chromium from "@sparticuz/chromium";
+import { launchPdfBrowser } from "../pdf/browser";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { CslPhotoService } from "../csl/csl-photo.service";
@@ -86,14 +85,7 @@ export class TimetablePdfService {
         "data:image/png;base64," + logo.toString("base64"),
         schoolLogo,
       );
-      browser = await puppeteer.launch({
-        executablePath:
-          this.config.get<string>("TIMETABLE_CHROMIUM_EXECUTABLE") ||
-          (await chromium.executablePath()),
-        args: chromium.args,
-        headless: true,
-        timeout: 30000,
-      });
+      browser = await launchPdfBrowser(this.config.get<string>("TIMETABLE_CHROMIUM_EXECUTABLE"));
       const page = await browser.newPage();
       await page.setJavaScriptEnabled(false);
       await page.setRequestInterception(true);

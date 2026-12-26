@@ -4,8 +4,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import puppeteer from "puppeteer-core";
-import chromium from "@sparticuz/chromium";
+import { launchPdfBrowser } from "../pdf/browser";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { bannerCss, LIME, PATTERN, tint } from "../pdf/sheet-theme";
@@ -52,14 +51,7 @@ export class SkillWorkbookService {
         title,
         "data:image/png;base64," + logo.toString("base64"),
       );
-      browser = await puppeteer.launch({
-        executablePath:
-          this.config.get<string>("SKILLS_CHROMIUM_EXECUTABLE") ||
-          (await chromium.executablePath()),
-        args: chromium.args,
-        headless: true,
-        timeout: 30000,
-      });
+      browser = await launchPdfBrowser(this.config.get<string>("SKILLS_CHROMIUM_EXECUTABLE"));
       const page = await browser.newPage();
       await page.setJavaScriptEnabled(false);
       await page.setRequestInterception(true);

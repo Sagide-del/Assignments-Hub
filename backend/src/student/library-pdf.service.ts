@@ -5,8 +5,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import puppeteer from "puppeteer-core";
-import chromium from "@sparticuz/chromium";
+import { launchPdfBrowser } from "../pdf/browser";
 import { readFile } from "fs/promises";
 import { dirname, join } from "path";
 import { LIME, sheetAccent, tint } from "../pdf/sheet-theme";
@@ -129,14 +128,7 @@ export class LibraryPdfService {
         css,
         illustration,
       );
-      browser = await puppeteer.launch({
-        executablePath:
-          this.config.get<string>("LIBRARY_CHROMIUM_EXECUTABLE") ||
-          (await chromium.executablePath()),
-        args: chromium.args,
-        headless: true,
-        timeout: 30000,
-      });
+      browser = await launchPdfBrowser(this.config.get<string>("LIBRARY_CHROMIUM_EXECUTABLE"));
       const page = await browser.newPage();
       await page.setJavaScriptEnabled(false);
       await page.setRequestInterception(true);

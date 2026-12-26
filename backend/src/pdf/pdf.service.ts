@@ -1,7 +1,6 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import puppeteer from "puppeteer-core";
-import chromium from "@sparticuz/chromium";
+import { launchPdfBrowser } from "./browser";
 import * as Handlebars from "handlebars";
 import { readFile } from "fs/promises";
 import { join } from "path";
@@ -92,14 +91,7 @@ export class PdfService {
     this.busy = true;
     let browser;
     try {
-      browser = await puppeteer.launch({
-        executablePath:
-          this.config.get<string>("TEACHER_PDF_CHROMIUM_EXECUTABLE") ||
-          (await chromium.executablePath()),
-        args: chromium.args,
-        headless: true,
-        timeout: 30000,
-      });
+      browser = await launchPdfBrowser(this.config.get<string>("TEACHER_PDF_CHROMIUM_EXECUTABLE"));
       const page = await browser.newPage();
       await page.setJavaScriptEnabled(false);
       await page.setRequestInterception(true);
