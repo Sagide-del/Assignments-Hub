@@ -39,17 +39,15 @@ The commits `72517b6` and `fcaedb3` and the branch `codex/language-lab` were not
 - Phases 2 to 4, pages: done. Learner `/student/labs/languages` (`features/student/LanguageLab.tsx`, `language-lab/`), teacher `/teacher/language-lab`, administrator `/platform/language-lab`. Tests: `npm run test:language-lab` and `scripts/language-lab.browser.cjs` (a stand-in server, all four roles). Menu, dashboard and lab router keep the learner's own lab first.
 - Phase 5, checks: done on 26 December 2026. All 17 frontend groups, 709 backend tests and 35 database tests passed; 13 existing lab, dashboard, teacher and administrator browser checks passed. A run against the real server and a throwaway database with the full curriculum also passed: import, approval, learner work, teacher review, withdrawal. 280 backend tests were skipped without their own databases; the release workflow runs most of them.
 
-## Coverage (local copy of the curriculum package, approved with the app's own rule)
+## Coverage (production, read from a restored backup on 26 December 2026)
 
-The production log shows no Grade 1 to 12 outcome waiting for approval. That approval was the owner's automatic rule, not a subject teacher's check.
+77 of the 78 grade and language combinations have usable outcomes. Only Grade 9 Arabic has none. The outcomes were approved by the owner's automatic rule, not by a subject teacher. A local copy of the curriculum package shows only 54, because production holds extra supplied designs.
 
-- Usable outcomes: English and Kiswahili in every grade; French in 4, 5, 6, 8 and 10 to 12; German in 4 and 10 to 12; Mandarin in 5 and 10 to 12; Arabic in 10 (three outcomes) and 12; Indigenous Languages in 1 to 4 and 10 to 12; Literature in English and Fasihi ya Kiswahili in 10 to 12.
-- In the curriculum with no usable outcome (24 combinations): Arabic 4 to 9 and 11; French 7 and 9; German 5 to 9; Mandarin 4 and 6 to 9; Indigenous Languages 5 to 9. These need their outcomes read from the designs and reviewed.
-- Kenyan Sign Language has no school-level design in the registry. The signing activity type exists but has no content.
+Kenyan Sign Language has no school-level design in the registry. The signing activity type exists but has no content.
 
 ## Before release
 
-1. A tested production backup, then the owner's approval of the migration and the release.
+1. Backup: done on 26 December 2026 (encrypted, folder `before-language-lab`). It was restored privately and this branch's migration was applied to the copy: 101,266 original records in 167 tables, none changed. Take a new one if the release is delayed. The owner's approval of the migration and the release is still needed.
 2. Language teachers check the 17 drafts. The file is private and must not be committed here.
 3. Listen on real phones: which languages have a voice depends on the device. Screen-reader names, keyboard use and contrast were checked by script, not with a real screen reader.
 
