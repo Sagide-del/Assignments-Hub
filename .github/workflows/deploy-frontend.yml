@@ -91,7 +91,7 @@ jobs:
       - name: Test public routing and cache configuration
         run: python3 -m unittest discover -s scripts/deployment -p frontend_edge_test.py -v
       - name: Verify learning activities
-        run: npm run test:sports && npm run test:music && npm run test:static-seo && npm run test:math-readiness && npm run test:library && npm run test:cheatsheet && npm run test:student-scope && npm run test:exam-diagrams && npm run test:cms && npm run test:kjsea && npm run test:curriculum && npm run test:stem && npm run test:skills && npm run test:recall && npm run test:assignments && npm run test:revision
+        run: npm run test:sports && npm run test:music && npm run test:static-seo && npm run test:math-readiness && npm run test:library && npm run test:cheatsheet && npm run test:student-scope && npm run test:exam-diagrams && npm run test:cms && npm run test:kjsea && npm run test:curriculum && npm run test:stem && npm run test:skills && npm run test:recall && npm run test:language-lab && npm run test:assignments && npm run test:revision
         working-directory: frontend
       - name: Type check frontend
         run: npx tsc -b

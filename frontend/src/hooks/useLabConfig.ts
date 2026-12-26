@@ -7,6 +7,8 @@ export interface LabConfig {
   route: string;
   category: string | null;
   icon?: "Music";
+  /** Labs open to this learner beside their own one. */
+  more?: LabConfig[];
 }
 export function useLabConfig() {
   const user = useAuthStore((s) => s.user);

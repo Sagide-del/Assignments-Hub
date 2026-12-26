@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+const LanguageLab = lazy(() => import("./LanguageLab"));
 const SportsLab = lazy(() => import("../../pages/student/labs/sports"));
 const MusicProduction = lazy(
   () => import("../../pages/student/labs/music/studio"),
@@ -75,6 +76,14 @@ export default function StudentLabRouter() {
   const lab = config.labConfig;
   if (location.pathname === "/student/labs" && lab.route !== location.pathname)
     return <Navigate to={lab.route} replace />;
+  // Every learner has language subjects, so this lab does not depend on the pathway.
+  const languages = location.pathname === "/student/labs/languages";
+  if (languages && lab.category !== "SOCIAL_LANGUAGES")
+    return (
+      <Suspense fallback={<p role="status">Loading the Language Lab…</p>}>
+        <LanguageLab />
+      </Suspense>
+    );
   const productionRoute =
     ["ARTS_MUSIC", "ARTS_SPORTS"].includes(lab.category ?? "") &&
     location.pathname.startsWith(lab.route + "/");
@@ -139,7 +148,13 @@ export default function StudentLabRouter() {
     (!lab.category && lab.label === "Junior Science Lab");
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <PageHeader title={lab.label} />
+      {languages ? (
+        <Suspense fallback={<p role="status">Loading the Language Lab…</p>}>
+          <LanguageLab />
+        </Suspense>
+      ) : (
+        <PageHeader title={lab.label} />
+      )}
       {modules.isError ? (
         <div
           role="alert"
@@ -175,7 +190,7 @@ export default function StudentLabRouter() {
             </Link>
           ))}
         </section>
-      ) : !legacy && !activities.length ? (
+      ) : !legacy && !languages && !activities.length ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
           <FlaskConical className="mx-auto mb-4 h-8 w-8 text-slate-400" />
           <h2 className="font-semibold">No activities published yet</h2>

@@ -36,3 +36,4 @@ The commits `72517b6` and `fcaedb3` and the branch `codex/language-lab` were not
 ## Status
 
 - Phase 1, server: done. Tests: `npx jest src/student/language-lab`. The database test needs `CURRICULUM_REVIEW_TEST_DATABASE_URL` pointing to a disposable local `curriculum_*test` database with all migrations applied; without it, that file is skipped.
+- Phases 2 to 4, pages: done. Learner `/student/labs/languages` (`features/student/LanguageLab.tsx`, `language-lab/`), teacher `/teacher/language-lab`, administrator `/platform/language-lab`. Tests: `npm run test:language-lab` and `scripts/language-lab.browser.cjs` (a stand-in server, all four roles). Menu, dashboard and lab router keep the learner's own lab first.

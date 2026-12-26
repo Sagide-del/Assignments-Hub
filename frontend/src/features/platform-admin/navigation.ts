@@ -18,7 +18,7 @@ const groups: [string, [string, string][]][] = [
     ["Question bank", "/platform/question-bank"], ["All documents", registry("documents", "&stage=")],
     ["Study notes", registry("documents", "&stage=&type=LEARNER_NOTES")], ["Revision exercises", registry("documents", "&stage=&type=REVISION_LOOPS")], ["Examinations", registry("documents", "&stage=&type=EXAMINATIONS")],
     ["Marking schemes", registry("documents", "&stage=&type=MARKING_GUIDES")], ["Lesson plans", registry("documents", "&stage=&type=LESSON_PLANS")], ["Schemes of work", registry("documents", "&stage=&type=SCHEMES_OF_WORK")],
-    ["Assignments", "/platform/independent-assignments"], ["Laboratory activities", "/platform/stem-content"], ["Skills activities", "/platform/skill-studio"], ["Early years", "/platform/early-years"],
+    ["Assignments", "/platform/independent-assignments"], ["Laboratory activities", "/platform/stem-content"], ["Skills activities", "/platform/skill-studio"], ["Language Lab", "/platform/language-lab"], ["Early years", "/platform/early-years"],
     ["Teacher education", registry("documents", "&stage=&level=DTE")], ["Articles & lessons", "/platform/cms"], ["Resource marketplace", "/platform/resources"],
   ]],
   ["Publishing", [

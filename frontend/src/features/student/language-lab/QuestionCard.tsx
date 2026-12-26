@@ -1,0 +1,113 @@
+import { useId, useRef } from "react";
+import { ArrowLeft, Check, X } from "lucide-react";
+import type { ItemResult, Question } from "../../../api/language-lab.api";
+import { directionOf, lettersFor, remaining, wordCount } from "./language";
+
+const chip = "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-medium text-[#101820] hover:border-slate-500";
+const field = "mt-3 w-full rounded-xl border border-slate-400 bg-white p-3 text-base text-[#101820]";
+
+export function QuestionCard({ question: q, number, tag, value, onChange, result, finished, missing }: {
+  question: Question; number: number; tag: string | null; value: any; onChange: (value: unknown) => void; result?: ItemResult; finished: boolean; missing: boolean;
+}) {
+  const id = useId(), input = useRef<HTMLInputElement>(null), dir = directionOf(tag), lang = tag ?? undefined;
+  const checks: number[] = value?.checks ?? [];
+  const checklist = (
+    <fieldset className="mt-4" disabled={finished}>
+      <legend className="text-sm font-semibold text-[#101820]">Check your own work</legend>
+      <p className="text-sm text-slate-600">{q.type === "WRITE" ? "Read it again, then tick what is true." : "The page cannot hear or see you, so be honest with yourself."}</p>
+      {q.checklist?.map((line, i) => (
+        <label key={line} className="flex min-h-11 items-center gap-3 text-base text-slate-800">
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#526b10]" checked={checks.includes(i)} onChange={(e) => onChange({ ...value, checks: e.target.checked ? [...checks, i] : checks.filter((c) => c !== i) })} />
+          <span dir="auto">{line}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <section id={`question-${q.id}`} tabIndex={-1} role="group" aria-labelledby={`${id}-p`} className={`rounded-2xl border bg-white p-5 outline-none focus-visible:ring-2 focus-visible:ring-[#101820] ${missing ? "border-red-400" : "border-slate-200"}`}>
+      <p id={`${id}-p`} className="whitespace-pre-wrap text-lg font-semibold leading-8 text-[#101820]"><span className="mr-2 text-slate-500">{number}.</span><bdi>{q.prompt}</bdi></p>
+      {q.hint && !finished ? <details className="mt-2 text-sm text-slate-700"><summary className="min-h-8 cursor-pointer font-semibold text-[#526b10]">Hint</summary><p dir="auto" className="mt-1 leading-6">{q.hint}</p></details> : null}
+
+      {q.type === "CHOICE" ? (
+        <div role="radiogroup" aria-labelledby={`${id}-p`} className="mt-4 grid gap-2">
+          {q.options!.map((option, i) => (
+            <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 text-base ${value === i ? "border-[#101820] bg-slate-100" : "border-slate-300"} ${finished ? "cursor-default" : ""}`}>
+              <input type="radio" name={id} className="h-5 w-5 shrink-0 accent-[#101820]" disabled={finished} checked={value === i} onChange={() => onChange(i)} />
+              <span dir="auto" className="text-[#101820]">{option}</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+
+      {q.type === "GAP" ? (
+        <>
+          <input ref={input} aria-label={`Answer to question ${number}`} lang={lang} dir={dir} maxLength={200} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={finished} value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={field} />
+          {!finished && lettersFor(tag).length ? (
+            <div role="group" aria-label="Special letters" className="mt-2 flex flex-wrap gap-1.5">
+              {lettersFor(tag).map((letter) => (
+                <button key={letter} type="button" lang={lang} className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white text-base" onClick={() => {
+                  const el = input.current, text = value ?? "", at = el?.selectionStart ?? text.length, to = el?.selectionEnd ?? at;
+                  onChange((text.slice(0, at) + letter + text.slice(to)).slice(0, 200));
+                  requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(at + 1, at + 1); });
+                }}>{letter}</button>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      {q.type === "ORDER" ? (
+        <>
+          <p className="mt-3 text-sm text-slate-600">{finished ? "Your answer" : "Choose the parts in the correct order."}</p>
+          <div role="group" aria-label="Your sentence" aria-live="polite" dir={dir} lang={lang} className="mt-2 flex min-h-14 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-2">
+            {(value ?? []).map((part: string, i: number) => finished ? <span key={i} className="px-1 text-lg">{part}</span> : <button key={i} type="button" className={chip} aria-label={`Take out ${part}`} onClick={() => onChange(value.filter((_: string, x: number) => x !== i))}>{part}</button>)}
+          </div>
+          {finished ? null : <div role="group" aria-label="Parts to use" dir={dir} lang={lang} className="mt-3 flex flex-wrap gap-2">{remaining(q.parts!, value ?? []).map((part, i) => <button key={part + i} type="button" className={chip} onClick={() => onChange([...(value ?? []), part])}>{part}</button>)}</div>}
+          {!finished && value?.length ? <button type="button" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline" onClick={() => onChange(value.slice(0, -1))}><ArrowLeft size={14} aria-hidden="true" />Undo last</button> : null}
+        </>
+      ) : null}
+
+      {q.type === "MATCH" ? (
+        <div className="mt-4 grid gap-3">
+          {q.left!.map((left, i) => (
+            <label key={left} className="grid items-center gap-1 sm:grid-cols-2 sm:gap-4">
+              <span dir="auto" className="text-base text-[#101820]">{left}</span>
+              <select disabled={finished} value={value?.[i] ?? ""} onChange={(e) => onChange(q.left!.map((_, x) => (x === i ? e.target.value || null : value?.[x] ?? null)))} className="min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-[#101820]">
+                <option value="">Choose a match</option>
+                {q.right!.map((right) => <option key={right} value={right}>{right}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+      ) : null}
+
+      {q.type === "WRITE" ? (
+        <>
+          <textarea aria-label={`Answer to question ${number}`} lang={lang} dir={dir} maxLength={6000} rows={Math.min(q.lines ?? 6, 14)} readOnly={finished} value={value?.text ?? ""} onChange={(e) => onChange({ ...value, text: e.target.value })} className={`${field} leading-8`} />
+          {/^zh/.test(tag ?? "") ? null : <p className="mt-1 text-sm text-slate-600">{wordCount(value?.text ?? "")} words{q.words ? `, aim for about ${q.words}` : ""}</p>}
+          {checklist}
+        </>
+      ) : null}
+
+      {q.type === "SPEAK" || q.type === "SIGN" ? (
+        <>
+          <label className="mt-4 flex min-h-12 items-center gap-3 rounded-xl border border-slate-300 px-4 text-base font-medium text-[#101820]">
+            <input type="checkbox" className="h-5 w-5 accent-[#526b10]" disabled={finished} checked={value?.done === true} onChange={(e) => onChange({ ...value, done: e.target.checked })} />
+            {q.type === "SPEAK" ? "I said it aloud" : "I signed it"}
+          </label>
+          {checklist}
+        </>
+      ) : null}
+
+      {missing ? <p className="mt-3 text-sm font-semibold text-red-700">Answer this question.</p> : null}
+      {result ? (
+        <div className={`mt-4 rounded-xl p-4 leading-7 text-slate-900 ${result.correct ? "bg-emerald-50" : "bg-amber-50"}`}>
+          <p className="flex items-center gap-2 font-semibold">{result.correct ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}{result.correct ? "Correct" : result.points ? `${result.points} of ${result.max} correct` : "Not yet"}</p>
+          {result.note ? <p>{result.note}</p> : null}
+          {result.correct ? null : <p>Answer: <bdi className="font-semibold">{result.answer}</bdi></p>}
+          <p dir="auto">{result.explanation}</p>
+        </div>
+      ) : null}
+    </section>
+  );
+}

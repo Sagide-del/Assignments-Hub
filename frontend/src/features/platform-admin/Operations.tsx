@@ -207,6 +207,7 @@ const tools = [
   ["Question bank", "/platform/question-bank"],
   ["Curriculum registry", "/platform/curriculum-registry"],
   ["Early years", "/platform/early-years"],
+  ["Language Lab", "/platform/language-lab"],
   ["STEM content", "/platform/stem-content"],
   ["Skill content", "/platform/skill-studio"],
   ["Resources", "/platform/resources"],

@@ -27,6 +27,7 @@ import {
   Compass,
   FileCheck2,
   FlaskConical,
+  Languages,
   Music2,
   Dumbbell,
   LibraryBig,
@@ -558,7 +559,7 @@ export function StudentDashboard() {
               if (tool.href === '/student/kjsea-mock-test') return isKjseaGrade(contentScope.data?.grade ? `Grade ${contentScope.data.grade}` : user?.grade);
               if (tool.href === '/student/my-pathway') return isPathwayGuidanceGrade(contentScope.data?.grade ? `Grade ${contentScope.data.grade}` : user?.grade);
               return true;
-            }).map(tool => tool.href === "/student/stem-labs" && labConfig ? {...tool, href: labConfig.route, title: labConfig.label, Icon: labConfig.category === "ARTS_MUSIC" ? Music2 : labConfig.category === "ARTS_SPORTS" ? Dumbbell : tool.Icon} : tool)).map(
+            }).flatMap(tool => tool.href === "/student/stem-labs" && labConfig ? [{...tool, href: labConfig.route, title: labConfig.label, Icon: labConfig.category === "ARTS_MUSIC" ? Music2 : labConfig.category === "ARTS_SPORTS" ? Dumbbell : tool.Icon} , ...(labConfig.more ?? []).map((more) => ({ ...tool, href: more.route, title: more.label, Icon: Languages }))] : [tool])).map(
               ({ title, href, Icon }) => (
                 <Link
                   key={href}

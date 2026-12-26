@@ -10,6 +10,8 @@ const TeacherProductivity = lazy(() => import('../../pages/teacher/productivity'
 const TeacherSubscribe = lazy(() => import('../../pages/teacher/subscribe'));
 
 function LegacyLessonRedirect(){const {subject,topic}=useParams();const p=new URLSearchParams();if(subject)p.set('focus',subject);if(topic){p.set('topic',topic);p.set('lesson','1');}return <Navigate replace to={'/student/learning-coach'+(p.size?'?'+p:'')}/>;}
+const TeacherLanguageLab = lazy(() => import("../../pages/teacher/language-lab"));
+const LanguageLabStudio = lazy(() => import("../../features/platform-admin/LanguageLabStudio").then(m=>({default:m.LanguageLabStudio})));
 const MusicAssessment = lazy(() => import("../../pages/teacher/MusicAssessment"));
 const StudentLabRouter = lazy(() => import("../../features/student/StudentLabRouter"));
 
@@ -186,6 +188,7 @@ const teacherNav = [
   { to: "/teacher/report-book", label: "Report Book" },
   {to:"/teacher/worksheets",label:"Worksheets"},
   {to:"/teacher/music",label:"Music submissions"},
+  {to:"/teacher/language-lab",label:"Language Lab"},
   { to: "/teacher/sba", label: "SBA scorebook" },
   {
     to: '/teacher',
@@ -471,6 +474,7 @@ export const router = createBrowserRouter([
           {path:'/teacher/report-book',element:<ReportBook/>},
           {path:'/teacher/worksheets',element:<TeacherWorksheets/>},
           {path:'/teacher/music',element:<MusicAssessment/>},
+          {path:'/teacher/language-lab',element:<TeacherLanguageLab/>},
           {
             path: '/teacher',
             element: <TeacherDashboard />,
@@ -704,6 +708,7 @@ export const router = createBrowserRouter([
             path: '/platform/question-bank',
             element: <QuestionBankManagement />,
           },
+          { path: '/platform/language-lab', element: <LanguageLabStudio /> },
           {
             path: '/platform/early-years',
             element: <EarlyYearsStudio />,

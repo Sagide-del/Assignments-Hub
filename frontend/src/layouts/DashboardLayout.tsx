@@ -21,6 +21,7 @@ import {
   CreditCard,
   FileChartColumn,
   FileText,
+  Languages,
   FlaskConical,
   Music2,
   Dumbbell,
@@ -108,6 +109,7 @@ function iconForNavigation(path: string): LucideIcon {
   if (path.includes("learning-coach")) return BrainCircuit;
   if (path === "/teacher/worksheets") return Palette;
   if (path === "/teacher/music") return Music2;
+  if (path.includes("/labs/languages") || path.endsWith("/language-lab")) return Languages;
   if (path.startsWith("/student/labs/music")) return Music2;
   if (path.startsWith("/student/labs/sports")) return Dumbbell;
   if (path.includes("stem") || path.startsWith("/student/labs")) return FlaskConical;
@@ -144,6 +146,8 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
   const { labConfig } = useLabConfig();
   const musicClasses = useQuery({queryKey:["teaching-classes",user?.id,user?.schoolId],queryFn:teacherApi.classes,enabled:user?.role==="TEACHER"&&!user?.isIndependentTeacher,staleTime:30000});
   const teachesMusic = musicClasses.data?.some(c=>["music","musicanddance"].includes(c.subject.toLowerCase().replace(/&/g,"and").replace(/[^a-z]/g,"")))??false;
+  const LANGUAGE_CLASSES=["english","kiswahili","literatureinenglish","fasihiyakiswahili","french","german","arabic","mandarin","mandarinchinese","mandarinechinese","indigenouslanguage","indigenouslanguages","kenyansignlanguage"];
+  const teachesLanguages = musicClasses.data?.some(c=>LANGUAGE_CLASSES.includes(c.subject.toLowerCase().replace(/[^a-z]/g,"")))??false;
   const queryCache=useQueryClient();
   const scopeIdentity=contentScope.data ? JSON.stringify([contentScope.data.grade,contentScope.data.pathway,contentScope.data.track]) : '';
   useEffect(()=>{
@@ -214,6 +218,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
     ? (studentGrade ?? "Grade not set")
     : user?.role.replace("_", " ");
   const isStudentPortal = nav.some((item) => item.to.startsWith("/student"));
+  const moreLabs: NavItem[] = (labConfig?.more ?? []).map(({ route, label }) => ({ to: route, label }));
   const gradeScopedNav = isStudent
     ? nav.filter((item) => {
         if (item.to === "/student/stem-labs") return !!labConfig;
@@ -224,8 +229,9 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         if (item.to === '/student/kjsea-mock-test') return isKjseaGrade(studentGrade);
         if (item.to === '/student/my-pathway') return isPathwayGuidanceGrade(studentGrade) || gradeTier(studentGrade) === 'senior';
         return true;
-      }).map(item => item.to === "/student/stem-labs" && labConfig ? {...item, to: labConfig.route, label: labConfig.label} : item)
-    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/curriculum","/teacher/subscribe","/teacher/documents","/teacher/worksheets"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
+      }).flatMap(item => item.to === "/student/stem-labs" && labConfig ? [{...item, to: labConfig.route, label: labConfig.label}, ...moreLabs] : [item])
+      .concat(isEarlyYearsGrade(studentGrade) ? moreLabs : [])
+    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/curriculum","/teacher/subscribe","/teacher/documents","/teacher/worksheets"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic) && (item.to!=="/teacher/language-lab" || teachesLanguages));
   const visibleNav =
     isStudent && user?.isIndependentTrial
       ? [
