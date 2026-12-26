@@ -175,6 +175,29 @@ run(
         ),
       ).rejects.toThrow("not found");
     });
+    test("mistakes return until corrected, stay private and never change scores", async () => {
+      const before = await db.learningCoachPlan.findFirstOrThrow({ where: { studentId: student.id, topic } });
+      const signals = (await recovery.load(actor)).signalCount;
+      const list = await coach.mistakes(actor);
+      expect(list.total).toBe(3);
+      expect(JSON.stringify(list)).not.toMatch(/correctAnswer|acceptedValue|reviewed worked example/);
+      const [first] = list.questions;
+      const wrong = await coach.retryMistake({ questionId: first.id, answer: "9" }, actor);
+      expect(wrong).toMatchObject({ isCorrect: false });
+      const reordered = await coach.mistakes(actor);
+      expect(reordered.total).toBe(3);
+      expect(reordered.questions.at(-1)!.id).toBe(first.id);
+      expect(await coach.retryMistake({ questionId: first.id, answer: "4" }, actor)).toMatchObject({ isCorrect: true });
+      expect((await coach.mistakes(actor)).questions.map((q) => q.id)).not.toContain(first.id);
+      await expect(coach.retryMistake({ questionId: first.id, answer: "4" }, actor)).rejects.toThrow("no longer in your mistakes");
+      const stranger = { ...actor, id: other.id, schoolId: otherSchool.id };
+      expect((await coach.mistakes(stranger)).total).toBe(0);
+      await expect(coach.retryMistake({ questionId: list.questions[1].id, answer: "4" }, stranger)).rejects.toThrow("no longer");
+      const retry = await db.learningCoachSession.findFirstOrThrow({ where: { studentId: student.id, mode: "MISTAKES" } });
+      await expect(coach.answer(retry.id, { questionId: first.id, answer: "4" }, actor)).rejects.toThrow("not found");
+      expect(await db.learningCoachPlan.findUniqueOrThrow({ where: { id: before.id } })).toEqual(before);
+      expect((await recovery.load(actor)).signalCount).toBe(signals);
+    });
     test("a completed quiz creates a new weakness without needing an uploaded report", async () => {
       const result = await recovery.load(actor),
         math = result.queue.find((s) => s.subject === "Core Mathematics");

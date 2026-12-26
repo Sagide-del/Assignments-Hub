@@ -106,6 +106,7 @@ function iconForNavigation(path: string): LucideIcon {
   if (path.includes("kcse-papers") || path.includes("kjsea-mock-test"))
     return FileText;
   if (path.includes("learning-coach")) return BrainCircuit;
+  if (path === "/teacher/worksheets") return Palette;
   if (path === "/teacher/music") return Music2;
   if (path.startsWith("/student/labs/music")) return Music2;
   if (path.startsWith("/student/labs/sports")) return Dumbbell;
@@ -224,7 +225,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         if (item.to === '/student/my-pathway') return isPathwayGuidanceGrade(studentGrade) || gradeTier(studentGrade) === 'senior';
         return true;
       }).map(item => item.to === "/student/stem-labs" && labConfig ? {...item, to: labConfig.route, label: labConfig.label} : item)
-    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/curriculum","/teacher/subscribe","/teacher/documents"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
+    : nav.filter(item=>user?.isIndependentTeacher ? ["/teacher/productivity","/teacher/curriculum","/teacher/subscribe","/teacher/documents","/teacher/worksheets"].includes(item.to) : item.to!=="/teacher/documents" && (item.to!=="/teacher/music" || teachesMusic));
   const visibleNav =
     isStudent && user?.isIndependentTrial
       ? [

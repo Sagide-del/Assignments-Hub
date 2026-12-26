@@ -6,6 +6,12 @@ The administrator steps, the simulated copy and the production settings are in `
 
 Read-only investigation, backup and restore plan, tests and blockers: `QUESTION_PRESERVATION.md`. In short: the live bank is very small (about 4 questions, estimated), exact counts await an approved read-only job, and the old Render-era database is not accessible. Nothing was restored.
 
+## Study Hub practice tools (2026-12-26)
+
+- **My mistakes:** `GET /learning-coach/mistakes` and `POST /learning-coach/mistakes/answers`. A Coach question returns until its latest answer is correct. Retries are saved as sessions with mode `MISTAKES` that are never completed, so scores and plans do not change.
+- **Revision cards:** the published picture cards, now open to learners.
+- **Worksheets:** eight music and dance sheets in `frontend/src/features/student/worksheets`. Learners in Grades 4–9 and senior music learners see them; teachers also print answers at `/teacher/worksheets`. A teacher should review the cultural facts.
+
 ## Guides (blog) design (2026-12-25)
 
 All guide, lab preview and CSL planner pages share `frontend/public/blog/assets/blog.css`. `guideGroups` in `generate-public-blog.mjs` decides which topic a guide appears under; posts from the content editor are placed by their category and title.

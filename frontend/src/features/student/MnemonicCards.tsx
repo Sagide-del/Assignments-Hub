@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { mnemonicCardsApi } from "../../api/mnemonic-cards.api";
 import { apiErrorMessage } from "../../api/axios";
 import { resolveUploadUrl } from "../../api/uploads.api";
-import { EmptyState, PageHeader } from "../../components/ui/Saas";
+import { EmptyState } from "../../components/ui/Saas";
 
 function formatFileSize(size: number | null) {
   if (!size) return "PDF";
@@ -12,7 +12,8 @@ function formatFileSize(size: number | null) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function MnemonicCardsPage() {
+/** Published picture cards for the learner's grade and subjects. */
+export function RevisionCards() {
   const [subject, setSubject] = useState("ALL");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search.trim().toLowerCase());
@@ -45,12 +46,10 @@ export function MnemonicCardsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Mnemonic Cards" />
-
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px]">
           <label className="relative block">
-            <span className="sr-only">Search mnemonic cards</span>
+            <span className="sr-only">Search revision cards</span>
             <SearchIcon />
             <input
               value={search}
@@ -60,6 +59,7 @@ export function MnemonicCardsPage() {
             />
           </label>
           <select
+            aria-label="Subject"
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-[#101820] outline-none focus:border-[#101820]"
@@ -75,12 +75,12 @@ export function MnemonicCardsPage() {
       </section>
 
       {cardsQuery.isLoading ? (
-        <EmptyState title="Loading mnemonic cards..." />
+        <EmptyState title="Loading revision cards..." />
       ) : cardsQuery.error ? (
         <EmptyState
           title={apiErrorMessage(
             cardsQuery.error,
-            "Could not load mnemonic cards",
+            "Could not load revision cards",
           )}
         />
       ) : visibleCards.length === 0 ? (
@@ -88,7 +88,7 @@ export function MnemonicCardsPage() {
           title={
             cards.length
               ? "No cards match your filters"
-              : "No mnemonic cards are available yet"
+              : "No revision cards for your grade yet"
           }
         />
       ) : (

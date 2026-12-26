@@ -24,6 +24,9 @@ const PRACTICE_TYPES = [
   QuestionType.SHORT_ANSWER,
 ];
 
+/** Retries of earlier mistakes. Never completed, so they do not count as quiz scores or change a plan. */
+const MISTAKES_MODE = "MISTAKES";
+
 type QuestionConfig = {
   numeric?: { acceptedValue?: number; tolerance?: number };
   shortAnswer?: { keywords?: string[]; passThreshold?: number };
@@ -250,7 +253,8 @@ export class LearningCoachService {
         where: { id: sessionId, schoolId: actor.schoolId, studentId: actor.id },
         include: { plan: true },
       });
-      if (!session) throw new NotFoundException("Learning session not found");
+      if (!session || session.mode === MISTAKES_MODE)
+        throw new NotFoundException("Learning session not found");
       const existing = await tx.learningCoachResponse.findUnique({
         where: {
           sessionId_questionBankId: {
@@ -301,7 +305,7 @@ export class LearningCoachService {
         existing?.feedback ??
         (isCorrect
           ? `Correct. ${question.explanation?.trim() || "Explain why this answer works before moving on."}`
-          : `Not quite. Correct answer: ${question.correctAnswer}. ${question.explanation?.trim() || "Review the key idea, then try a related question."}`);
+          : this.correction(question.correctAnswer, question.explanation));
 
       if (!existing)
         await tx.learningCoachResponse.create({
@@ -352,6 +356,99 @@ export class LearningCoachService {
           : undefined,
       };
     });
+  }
+
+  /** Coach questions whose most recent answer was wrong, longest-waiting first. */
+  async mistakes(actor: AuthenticatedUser) {
+    const open = await this.openMistakes(actor);
+    return {
+      total: open.length,
+      questions: open.slice(0, 20).map(({ question }) => ({
+        ...this.forStudent(question),
+        subject: question.subject,
+        topic: question.topic,
+      })),
+    };
+  }
+
+  async retryMistake(dto: SubmitLearningAnswerDto, actor: AuthenticatedUser) {
+    const answer = dto.answer.trim();
+    if (!answer) throw new BadRequestException("Write an answer first.");
+    const mistake = (await this.openMistakes(actor)).find(
+      (row) => row.question.id === dto.questionId,
+    );
+    if (!mistake)
+      throw new NotFoundException(
+        "This question is no longer in your mistakes. Refresh to see what is left.",
+      );
+    const { question, planId } = mistake;
+    const isCorrect = this.isCorrect(
+      question.questionType,
+      answer,
+      question.correctAnswer!,
+      question.config,
+    );
+    const feedback = isCorrect
+      ? `Correct. ${question.explanation?.trim() || "Say why this answer works."}`
+      : this.correction(question.correctAnswer!, question.explanation);
+    const owner = { schoolId: actor.schoolId, studentId: actor.id };
+    await this.prisma.learningCoachSession.create({
+      data: {
+        ...owner,
+        planId,
+        mode: MISTAKES_MODE,
+        questionIds: [question.id],
+        total: 1,
+        responses: {
+          create: {
+            ...owner,
+            questionBankId: question.id,
+            answer,
+            isCorrect,
+            feedback,
+          },
+        },
+      },
+    });
+    return { isCorrect, feedback };
+  }
+
+  private async openMistakes(actor: AuthenticatedUser) {
+    this.assertStudent(actor);
+    this.assertCbcLearner(actor);
+    const scope = await this.scopes.getStudentScope(actor.id, actor.schoolId);
+    const latest = await this.prisma.learningCoachResponse.findMany({
+      where: {
+        studentId: actor.id,
+        schoolId: actor.schoolId,
+        questionBank: {
+          isGlobal: true,
+          status: QuestionBankStatus.APPROVED,
+          grade: `Grade ${scope.grade}`,
+          questionType: { in: PRACTICE_TYPES },
+          correctAnswer: { not: null },
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      distinct: ["questionBankId"],
+      select: {
+        isCorrect: true,
+        session: { select: { planId: true } },
+        questionBank: { include: { sourceDocument: { select: { title: true } } } },
+      },
+    });
+    return latest
+      .filter(
+        (row) =>
+          !row.isCorrect &&
+          allowedAssignmentSubject(scope, row.questionBank.subject),
+      )
+      .reverse()
+      .map((row) => ({ question: row.questionBank, planId: row.session.planId }));
+  }
+
+  private correction(correctAnswer: string, explanation: string | null) {
+    return `Not quite. Correct answer: ${correctAnswer}. ${explanation?.trim() || "Review the key idea, then try a related question."}`;
   }
 
   private async completeSession(

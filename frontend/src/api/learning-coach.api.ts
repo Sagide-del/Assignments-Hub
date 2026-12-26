@@ -50,6 +50,11 @@ export interface LearningQuestion {
   sourceTitle: string | null;
 }
 
+export interface LearningMistake extends LearningQuestion {
+  subject: string;
+  topic: string;
+}
+
 export interface LearningSession {
   session: { id: number; mode: LearningCoachMode; total: number };
   plan: LearningPlan;
@@ -128,6 +133,14 @@ export const learningCoachApi = {
   catalog: () =>
     api
       .get<LearningTopic[]>("/learning-coach/catalog")
+      .then((response) => response.data),
+  mistakes: () =>
+    api
+      .get<{ total: number; questions: LearningMistake[] }>("/learning-coach/mistakes")
+      .then((response) => response.data),
+  retryMistake: (input: { questionId: number; answer: string }) =>
+    api
+      .post<{ isCorrect: boolean; feedback: string }>("/learning-coach/mistakes/answers", input)
       .then((response) => response.data),
   plans: () =>
     api

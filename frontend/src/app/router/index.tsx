@@ -126,6 +126,7 @@ const SkillStudio = lazy(() =>
   import('../../features/platform-admin/SkillStudio').then((module) => ({ default: module.SkillStudio })),
 );
 
+const TeacherWorksheets = lazy(() => import("../../features/student/worksheets/Worksheets").then(m=>({default:m.TeacherWorksheetsPage})));
 const WeeklyTimetable = lazy(() => import("../../pages/study-hub/timetable"));
 const TimetableRecall = lazy(() => import("../../pages/study-hub/recall"));
 const PreviousStudyPlans = lazy(() => import("../../features/student/StudentStudyPlan").then(m=>({default:m.StudentStudyPlan})));
@@ -183,6 +184,7 @@ const teacherNav = [
   { to: "/teacher/curriculum", label: "Curriculum" },
   { to: "/teacher/documents", label: "My documents" },
   { to: "/teacher/report-book", label: "Report Book" },
+  {to:"/teacher/worksheets",label:"Worksheets"},
   {to:"/teacher/music",label:"Music submissions"},
   { to: "/teacher/sba", label: "SBA scorebook" },
   {
@@ -467,6 +469,7 @@ export const router = createBrowserRouter([
           { path: '/teacher/curriculum', element: <CurriculumExplorer /> },
           {path:'/teacher/subscribe',element:<TeacherSubscribe/>},
           {path:'/teacher/report-book',element:<ReportBook/>},
+          {path:'/teacher/worksheets',element:<TeacherWorksheets/>},
           {path:'/teacher/music',element:<MusicAssessment/>},
           {
             path: '/teacher',

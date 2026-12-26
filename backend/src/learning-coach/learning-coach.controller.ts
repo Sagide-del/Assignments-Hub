@@ -54,6 +54,23 @@ export class LearningCoachController {
     return this.learningCoach.plans(actor);
   }
 
+  @Get("mistakes")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "List Coach questions this learner has not yet corrected" })
+  mistakes(@CurrentUser() actor: AuthenticatedUser) {
+    return this.learningCoach.mistakes(actor);
+  }
+
+  @Post("mistakes/answers")
+  @AuditAction("learning_coach.mistake_retried")
+  @ApiOperation({ summary: "Retry one earlier mistake" })
+  retryMistake(
+    @Body() dto: SubmitLearningAnswerDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.learningCoach.retryMistake(dto, actor);
+  }
+
   @Get("lessons/topics")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "List curriculum topics available for guided Socratic lessons" })

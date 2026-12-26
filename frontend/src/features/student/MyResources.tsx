@@ -11,7 +11,10 @@ import {
   CalendarDays,
   Download,
   LibraryBig,
+  Layers3,
   Package,
+  Palette,
+  RotateCcw,
   Search,
   ShoppingBag,
   X,
@@ -24,7 +27,16 @@ import {
   type ResourceListingType,
 } from '../../api/resources.api';
 import { EmptyState, PageHeader } from '../../components/ui/Saas';
+import { RevisionCards } from './MnemonicCards';
+import { MyMistakes } from './MyMistakes';
+import { Worksheets } from './worksheets/Worksheets';
+import { worksheetsAvailable } from './worksheets/worksheet-data';
+import { useStudentContentScope } from '../../hooks/useStudentContentScope';
+import { gradeNumber } from '../../utils/gradeTier';
 import WeeklyTimetable from '../../pages/study-hub/timetable';
+
+const VIEWS=['REVIEW','STUDY_PLAN','MISTAKES','CARDS','WORKSHEETS','REPORTS','MARKETPLACE','LIBRARY'] as const;
+type View=typeof VIEWS[number];
 
 const TYPES: Array<{ value: ResourceListingType | 'ALL'; label: string }> = [
   { value: 'ALL', label: 'All' },
@@ -46,7 +58,10 @@ export function MyResourcesPage() {
   const queryClient = useQueryClient();
   const [params,setParams]=useSearchParams();
   const section=params.get('section');
-  const view=['REVIEW','MARKETPLACE','LIBRARY','STUDY_PLAN','REPORTS'].includes(section??'') ? section as 'REVIEW'|'MARKETPLACE'|'LIBRARY'|'STUDY_PLAN'|'REPORTS' : 'REVIEW';
+  const scope=useStudentContentScope();
+  const grade=useAuthStore(s=>s.user?.grade);
+  const worksheets=worksheetsAvailable(scope.data?.grade??gradeNumber(grade),scope.data?[...scope.data.subjects,...(scope.data.assignment_subjects??[])]:undefined);
+  const view:View=VIEWS.includes(section as View)&&(section!=='WORKSHEETS'||worksheets) ? section as View : 'REVIEW';
   const setView=(value:string)=>setParams({section:value});
   const userId=useAuthStore(s=>s.user?.id);
   const [type, setType] = useState<ResourceListingType | 'ALL'>('ALL');
@@ -100,15 +115,21 @@ export function MyResourcesPage() {
     <div className="min-w-0 space-y-4 pb-12 sm:space-y-5">
       <PageHeader title="My Study Hub" meta={view === 'MARKETPLACE' ? `${listings.length} available` : view === 'LIBRARY' ? `${ownedIds.size} in your library` : view === 'REVIEW' ? 'Your next best study step' : undefined} />
 
+      {/* An open worksheet gets the whole page. */}
+      {view==='WORKSHEETS'&&params.get('sheet') ? null : <>
       <Link to="/student/study-hub/library" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-900"><span className="flex items-center gap-3"><BookOpenCheck size={19} className="text-[#71851b]" />Learning library</span><span className="text-xs font-normal text-slate-500">Topics & cheat sheets →</span></Link>
 
-      <nav aria-label="Study Hub sections" className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,32,0.04)] sm:grid-cols-5">
+      <nav aria-label="Study Hub sections" className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,32,0.04)] sm:grid-cols-4">
           <ViewButton active={view === 'REVIEW'} onClick={() => setView('REVIEW')} icon={BrainCircuit} label="Review plan" />
           <ViewButton active={view === 'STUDY_PLAN'} onClick={() => setView('STUDY_PLAN')} icon={CalendarDays} label="Timetable" />
+          <ViewButton active={view === 'MISTAKES'} onClick={() => setView('MISTAKES')} icon={RotateCcw} label="My mistakes" />
+          <ViewButton active={view === 'CARDS'} onClick={() => setView('CARDS')} icon={Layers3} label="Revision cards" />
+          {worksheets ? <ViewButton active={view === 'WORKSHEETS'} onClick={() => setView('WORKSHEETS')} icon={Palette} label="Worksheets" /> : null}
           <ViewButton active={view === 'REPORTS'} onClick={() => setView('REPORTS')} icon={BarChart3} label="Reports" />
           <ViewButton active={view === 'MARKETPLACE'} onClick={() => setView('MARKETPLACE')} icon={ShoppingBag} label="Marketplace" />
           <ViewButton active={view === 'LIBRARY'} onClick={() => setView('LIBRARY')} icon={LibraryBig} label="My library" />
       </nav>
+      </>}
 
       {(view === 'MARKETPLACE'||view === 'LIBRARY') ? <label className="flex min-h-12 min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-[0_8px_24px_rgba(16,24,32,0.03)] sm:ml-auto sm:w-80">
           <Search className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.8} />
@@ -125,7 +146,7 @@ export function MyResourcesPage() {
 
       {status && (view==='MARKETPLACE'||view==='LIBRARY') ? <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{status}</p> : null}
 
-      {view === 'REVIEW' ? <LearningRecovery /> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
+      {view === 'REVIEW' ? <LearningRecovery /> : view === 'MISTAKES' ? <MyMistakes /> : view === 'CARDS' ? <RevisionCards /> : view === 'WORKSHEETS' ? <Worksheets /> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
         <EmptyState title="Loading resources..." />
       ) : listingsQuery.isError || purchasesQuery.isError ? (
         <EmptyState title="Resources are temporarily unavailable." />
