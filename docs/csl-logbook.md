@@ -2,11 +2,22 @@
 
 ## Where to find it
 
-- Senior learner (Grades 10–12): **My CSL Impact** (`/student/csl`). Submit an activity, date, reflection and hours, optionally with a photo. Only approved hours count toward the 135-hour school tracking target. Download the school logbook PDF once that target is reached.
-- Teacher: **CSL Approvals** (`/teacher/csl`). Only learners in persisted assigned grade/stream pairs appear. Approve or reject with a required comment. Earlier activity-review records remain available through **Previous activity reviews**; their hours are not invented or automatically converted.
+- Senior learner (Grades 10–12): **Community Service** (`/student/csl`). Submit an activity, date, reflection and hours, optionally with a photo. Only approved hours count toward the 135-hour school tracking target. The logbook PDF can be downloaded after the first approved activity; it is headed "Progress copy" until the target is reached. The page has three tabs: Activity log, My project and Curriculum.
+- Teacher: **Community Service** (`/teacher/csl`), with one queue for activities and one for projects. Only learners in persisted assigned grade/stream pairs appear. Approve or reject with a required comment. Earlier activity-review records remain available through **Previous activity reviews**; their hours are not invented or automatically converted.
 - School Admin: **School assessments** shows CSL hours, the senior-school completion rate and **Students below 50 CSL hours**. The intervention filter also applies to CSV export. CSL hours do not alter the academic projection formula.
 
 135 hours is a platform tracking target for this release, not a verified KICD/KNEC policy or an automatic examination eligibility decision. Research-project signoff remains separate. PDFs are school logbooks, not official KICD certificates.
+
+## Curriculum and projects (version 2)
+
+Strand and sub-strand names and page numbers come from the KICD Community Service Learning designs for Grades 10 to 12 (`backend/src/csl/csl-design.ts`). Outcome wording is not in the repository: it is read from approved curriculum records and left out when there are none. An activity can be linked to one sub-strand.
+
+Each learner has one project a year (`CSL_Project`): plan, teacher approval, work, report, teacher approval. A teacher sends a project back only with a comment. A learner without an assigned teacher can write and print the project but cannot send it.
+
+- `GET /csl/curriculum`, `GET|PUT /csl/project`, `POST /csl/project/send`: learner.
+- `GET /csl/projects/waiting`, `PATCH /csl/projects/:id/accept|return`: teacher, assigned classes only.
+
+Migration `20270103010000_csl_projects` adds one nullable column and one table. The release check waits for `cslVersion` 2, so the site is not published before the API.
 
 ## Records, safeguards and API
 
@@ -16,7 +27,7 @@
 - `GET /csl/my-hours`: approved/pending hours, target, completion and full personal history.
 - `GET /csl/pending`: teacher's assigned streams only, oldest 200 pending entries. Reviewing refreshes the next group.
 - `PATCH /csl/:id/approve`; `PATCH /csl/:id/reject` with `{comment}`: teacher-only, scope rechecked inside the transaction, row locking, immutable reviewed outcome, audit trail. Repeated approval does not double-count hours. Rejected work can be logged again as a corrected activity.
-- `GET /csl/:student_id/logbook-pdf`: owner, assigned teacher, own-school admin or platform admin; approved entries only, target enforced, date order, photo evidence, school letterhead and coordinator signature block. No marks, signatures or examination eligibility are invented.
+- `GET /csl/:student_id/logbook-pdf`: owner, assigned teacher, own-school admin or platform admin; approved entries only, at least one approved entry, date order, photo evidence, school letterhead and coordinator signature block. No marks, signatures or examination eligibility are invented.
 
 ## Private photo storage and PDF runtime
 

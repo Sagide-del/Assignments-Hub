@@ -1,3 +1,4 @@
+import { useAuthStore } from "../../../store/auth.store";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Printer } from "lucide-react";
@@ -17,6 +18,7 @@ export function ProjectView({ view, queryKey, onDirty }: { view: CslProjectView;
   const cache = useQueryClient(), { project, steps } = view, status = project?.status ?? "PLANNING";
   const [title, setTitle] = useState(project?.title ?? ""), [answers, setAnswers] = useState(project?.answers ?? {}), [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState<"" | "save" | "send">(""), [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
+  const learner = useAuthStore((s) => s.user);
   const part = status === "PLANNING" ? "PLAN" : status === "ACTIVE" ? "REPORT" : null;
   const filled = (s: CslStep) => (answers[s.key]?.trim().length ?? 0) >= LEAST;
   const mine = steps.filter((s) => s.part === part), ready = title.trim().length >= 3 && mine.every(filled);
@@ -41,6 +43,7 @@ export function ProjectView({ view, queryKey, onDirty }: { view: CslProjectView;
   }
   return (
     <div className="csl-project space-y-4">
+      <p className="hidden text-sm text-[#101820] print:block"><b className="font-semibold">{learner?.name}</b> · {learner?.grade} · Community Service Learning project{title ? `: ${title}` : ""}</p>
       <section aria-label="Project progress" className={`${panel} p-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="font-semibold text-[#101820]">Grade {view.grade} community project</h2><p className="mt-0.5 text-sm text-slate-700">{PROJECT_STATUS[status]}{project?.sent_at && !part ? ` · sent ${dayText(project.sent_at)}` : ""}</p></div>
@@ -54,7 +57,7 @@ export function ProjectView({ view, queryKey, onDirty }: { view: CslProjectView;
         {part && !view.has_reviewer ? <p className="mt-3 border-l-4 border-l-amber-500 pl-3 text-sm leading-6 text-slate-800">No teacher is linked to your class yet, so you cannot send this for approval. You can still write it, save it and print it. Agree the plan with a teacher or parent before you start.</p> : null}
       </section>
       <section className={panel}>
-        <label className="block p-4 text-sm font-semibold text-[#101820]">Project title
+        <label className="block p-4 text-sm font-semibold text-[#101820] print:hidden">Project title
           <input maxLength={120} disabled={part !== "PLAN" || !!busy} value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} placeholder="Example: Clean water at our school tap" className={field} /></label>
         {steps.map((s, i) => {
           const locked = s.part !== part, value = answers[s.key] ?? "";

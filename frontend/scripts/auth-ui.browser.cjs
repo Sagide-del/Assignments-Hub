@@ -157,6 +157,7 @@ let browser;
       fullPage: true,
     });
   }
+  await page.getByRole("checkbox", { name: /my parent or guardian agrees/ }).check();
   await page
     .getByRole("button", { name: "Create account & continue", exact: true })
     .click();
