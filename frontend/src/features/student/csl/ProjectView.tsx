@@ -44,7 +44,7 @@ export function ProjectView({ view, queryKey, onDirty }: { view: CslProjectView;
   return (
     <div className="csl-project space-y-4">
       <p className="hidden text-sm text-[#101820] print:block"><b className="font-semibold">{learner?.name}</b> · {learner?.grade} · Community Service Learning project{title ? `: ${title}` : ""}</p>
-      <section aria-label="Project progress" className={`${panel} p-4`}>
+      <section aria-label="Project progress" className={`${panel} !mt-0 p-4 print:!mt-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="font-semibold text-[#101820]">Grade {view.grade} community project</h2><p className="mt-0.5 text-sm text-slate-700">{PROJECT_STATUS[status]}{project?.sent_at && !part ? ` · sent ${dayText(project.sent_at)}` : ""}</p></div>
           {project ? <button type="button" onClick={() => window.print()} className={`${outline} print:hidden`}><Printer size={16} aria-hidden="true" />Print</button> : null}
