@@ -1,166 +1,87 @@
-import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, CheckCircle2, HeartHandshake } from "lucide-react";
 import { Link } from "react-router-dom";
-import { cslLogbookApi } from "../../api/csl-logbook.api";
-import { useAuthStore } from "../../store/auth.store";
+import { Check } from "lucide-react";
 import { apiErrorMessage } from "../../api/axios";
-import { CompetencyBadges } from "../student/csl";
+import { cslLogbookApi, type CslLog, type WaitingCslProject } from "../../api/csl-logbook.api";
+import { Competencies, dark, dayText, field, hoursText, outline, panel } from "../../features/student/csl/shared";
+import { PublishedDocuments } from "../../features/trainee/PublishedDocuments";
+import { useAuthStore } from "../../store/auth.store";
+
+type Item = { id: string; student: NonNullable<CslLog["student"]>; title: string; meta: string } & ({ kind: "log"; log: CslLog } | { kind: "project"; project: WaitingCslProject });
+const classOf = (s: Item["student"]) => [s.grade, s.studentProfile?.stream].filter(Boolean).join(" ");
+
 export default function TeacherCsl() {
-  const actor = useAuthStore((s) => s.user),
-    report = useQuery({
-      queryKey: ["csl-pending", actor?.id, actor?.schoolId],
-      queryFn: cslLogbookApi.pending,
-      retry: false,
-    refetchInterval: 30000,
-    });
-  const [comments, setComments] = useState<Record<string, string>>({}),
-    [busy, setBusy] = useState(""),
-    [error, setError] = useState(""),
-    [message, setMessage] = useState("");
-  async function review(id: string, approve: boolean) {
-    setBusy(id);
-    setError("");
-    setMessage("");
+  const actor = useAuthStore((s) => s.user), who = [actor?.id, actor?.schoolId];
+  const logs = useQuery({ queryKey: ["csl-pending", ...who], queryFn: cslLogbookApi.pending, retry: false, refetchInterval: 30000 });
+  const projects = useQuery({ queryKey: ["csl-projects-waiting", ...who], queryFn: cslLogbookApi.waitingProjects, retry: false, refetchInterval: 30000 });
+  const [tab, setTab] = useState<"log" | "project">("log"), [group, setGroup] = useState(""), [picked, setPicked] = useState<string | null>(null), [comments, setComments] = useState<Record<string, string>>({}),
+    [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
+  const all: Record<"log" | "project", Item[]> = {
+    log: (logs.data?.logs ?? []).filter((l) => l.student).map((l) => ({ kind: "log", id: l.id, student: l.student!, title: l.activity_name, meta: `${hoursText(l.hours_logged)} hours · ${dayText(l.activity_date)}`, log: l })),
+    project: (projects.data?.projects ?? []).map((p) => ({ kind: "project", id: p.id, student: p.student, title: p.title, meta: p.status === "PLAN_SENT" ? "Plan to approve" : "Report to accept", project: p })),
+  };
+  const query = tab === "log" ? logs : projects, classes = [...new Set([...all.log, ...all.project].map((i) => classOf(i.student)))].sort();
+  const items = all[tab].filter((i) => !group || classOf(i.student) === group), item = items.find((i) => i.id === picked) ?? items[0], note = item ? comments[item.id] ?? "" : "";
+  async function review(i: Item, yes: boolean) {
+    setBusy(true); setMessage(null);
     try {
-      if (approve) await cslLogbookApi.approve(id);
-      else await cslLogbookApi.reject(id, comments[id]?.trim() ?? "");
-      setMessage(
-        approve
-          ? "Activity approved. Hours added to the learner’s logbook."
-          : "Activity rejected with your comment.",
-      );
-      await report.refetch();
-    } catch (e) {
-      setError(apiErrorMessage(e, "Could not review activity."));
-    } finally {
-      setBusy("");
-    }
+      if (i.kind === "log") await (yes ? cslLogbookApi.approve(i.id) : cslLogbookApi.reject(i.id, note.trim()));
+      else await (yes ? cslLogbookApi.acceptProject(i.id, note.trim()) : cslLogbookApi.returnProject(i.id, note.trim()));
+      setMessage({ bad: false, text: !yes ? `Sent back to ${i.student.name} with your comment.` : i.kind === "log" ? `Approved. The hours are now in ${i.student.name}’s logbook.` : i.project.status === "PLAN_SENT" ? `Plan approved. ${i.student.name} can start the work.` : "Report accepted. The project is finished." });
+      setPicked(null); await query.refetch();
+    } catch (e) { setMessage({ bad: true, text: apiErrorMessage(e, "Could not save your review. Try again.") }); } finally { setBusy(false); }
   }
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">CSL Approvals</h1>
-        <span className="text-xs text-slate-500">Assigned streams only</span>
-      </header>
-      {(error || report.error) && (
-        <p
-          role="alert"
-          className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900"
-        >
-          {error ||
-            apiErrorMessage(
-              report.error,
-              "You have no assigned classes. Contact your School Admin.",
-            )}{" "}
-          <button onClick={() => void report.refetch()} className="underline">
-            Retry
-          </button>
-        </p>
-      )}
-      {message && (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
-        >
-          <CheckCircle2 size={16} />
-          {message}
-        </p>
-      )}
-      {report.isLoading ? (
-        <p role="status" className="p-5 text-sm text-slate-500">
-          Loading submissions…
-        </p>
-      ) : !report.data?.logs.length ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-          <HeartHandshake className="mx-auto mb-3 text-slate-400" size={30} />
-          <p className="text-sm text-slate-600">
-            No pending activities in your assigned streams.
-          </p>
+    <div className="mx-auto max-w-6xl space-y-5">
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#101820]">Community Service Learning</h1>
+          {classes.length > 1 ? <label className="flex items-center gap-2 text-sm text-slate-700">Class<select value={group} onChange={(e) => setGroup(e.target.value)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#101820]"><option value="">All my classes</option>{classes.map((c) => <option key={c}>{c}</option>)}</select></label> : null}
         </div>
+        <nav aria-label="Waiting for you" className="flex gap-6 border-b border-slate-300">
+          {([["log", "Activities"], ["project", "Projects"]] as const).map(([id, label]) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { setTab(id); setPicked(null); setMessage(null); }} className={`-mb-px flex min-h-12 items-center gap-2 border-b-2 text-sm font-semibold ${tab === id ? "border-[#101820] text-[#101820]" : "border-transparent text-slate-600 hover:text-[#101820]"}`}>{label}<span className={`rounded-md px-1.5 py-0.5 text-xs tabular-nums ${tab === id ? "bg-[#101820] text-white" : "bg-slate-200 text-slate-800"}`}>{all[id].length}</span></button>)}
+        </nav>
+      </header>
+      {message ? <p role={message.bad ? "alert" : "status"} className={`text-sm font-semibold ${message.bad ? "text-red-700" : "text-emerald-800"}`}>{message.text}</p> : null}
+      {query.isPending ? <p role="status" className={`${panel} p-5 text-sm text-slate-700`}>Loading…</p> : query.error ? (
+        <section className={`${panel} p-5`}><p role="alert" className="text-slate-800">{apiErrorMessage(query.error, "You have no assigned classes. Ask your School Admin.")}</p><button type="button" className={`${outline} mt-3`} onClick={() => void query.refetch()}>Try again</button></section>
+      ) : !item ? (
+        <section className={`${panel} px-5 py-12 text-center`}><h2 className="font-semibold text-[#101820]">Nothing is waiting for you</h2><p className="mt-1 text-sm text-slate-700">{tab === "log" ? "Activities appear here when learners in your classes send them." : "Project plans and reports appear here when learners in your classes send them."}</p></section>
       ) : (
-        report.data.logs.map((log) => (
-          <article
-            key={log.id}
-            className="rounded-xl border border-slate-200 bg-white p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="font-semibold [overflow-wrap:anywhere]">{log.activity_name}</h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  {log.student?.name} · {log.student?.admissionNumber} ·{" "}
-                  {log.student?.grade} / {log.student?.studentProfile?.stream}
-                </p>
+        <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <ul aria-label="Waiting list" className={`${panel} max-h-72 divide-y divide-slate-100 overflow-y-auto lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]`}>
+            {items.map((i) => <li key={i.id}><button type="button" aria-current={i === item ? "true" : undefined} onClick={() => setPicked(i.id)} className={`w-full border-l-4 px-4 py-3 text-left ${i === item ? "border-l-[#a3bd12] bg-slate-50" : "border-l-transparent hover:bg-slate-50"}`}><span className="block font-semibold leading-snug text-[#101820]">{i.student.name}</span><span className="block truncate text-sm text-slate-700">{i.title}</span><span className="block text-xs text-slate-600">{classOf(i.student)} · {i.meta}</span></button></li>)}
+          </ul>
+          <article className={panel}>
+            <header className="border-b border-slate-200 p-4 sm:px-5">
+              <p className="text-sm text-slate-700">{item.student.name}{item.student.admissionNumber ? ` · ${item.student.admissionNumber}` : ""} · {classOf(item.student)}</p>
+              <h2 className="mt-0.5 text-lg font-semibold leading-snug text-[#101820] [overflow-wrap:anywhere]">{item.title}</h2>
+              <p className="text-sm text-slate-700">{item.meta}{item.kind === "log" && item.log.sub_strand ? ` · Curriculum topic ${item.log.sub_strand}` : ""}</p>
+            </header>
+            <div className="space-y-4 p-4 sm:px-5">
+              {item.kind === "log" ? <>
+                <p className="max-w-3xl whitespace-pre-wrap leading-7 text-slate-800 [overflow-wrap:anywhere]">{item.log.description}</p>
+                {item.log.photo_url ? <img src={item.log.photo_url} alt={`Evidence for ${item.title}`} loading="lazy" className="max-h-72 max-w-full rounded-lg object-contain" /> : null}
+                {item.log.photo_unavailable ? <p className="text-sm text-amber-900">The photo cannot be shown right now. Try again later.</p> : null}
+                <Competencies log={item.log} />
+              </> : <dl className="max-w-3xl space-y-4">{item.project.steps.filter((s) => s.part === "PLAN" || item.project.status === "REPORT_SENT").map((s) => <div key={s.key}><dt className="text-sm font-semibold text-[#101820]">{s.title} <span className="font-normal text-slate-600">(topic {s.subStrand})</span></dt><dd className="mt-0.5 whitespace-pre-wrap leading-7 text-slate-800 [overflow-wrap:anywhere]">{item.project.answers[s.key]}</dd></div>)}</dl>}
+              {item.kind === "project" && item.project.status === "PLAN_SENT" ? <p className="border-l-4 border-l-[#a3bd12] pl-3 text-sm leading-6 text-slate-800">Before you approve, check that the work is safe for the learner, that an adult is responsible, and that the people involved have agreed.</p> : null}
+            </div>
+            <footer className="border-t border-slate-200 p-4 sm:px-5">
+              <label className="block text-sm font-semibold text-[#101820]">Comment {item.kind === "log" ? <span className="font-normal text-slate-600">(needed to send it back)</span> : <span className="font-normal text-slate-600">(needed to send it back, optional to approve)</span>}
+                <textarea rows={2} maxLength={1000} disabled={busy} value={note} onChange={(e) => setComments({ ...comments, [item.id]: e.target.value })} className={`${field} resize-y`} /></label>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={busy} className={dark} onClick={() => void review(item, true)}><Check size={16} aria-hidden="true" />{busy ? "Saving…" : item.kind === "project" && item.project.status === "PLAN_SENT" ? "Approve plan" : item.kind === "project" ? "Accept report" : "Approve hours"}</button>
+                <button type="button" disabled={busy || note.trim().length < 5} className={outline} onClick={() => void review(item, false)}>Send back</button>
               </div>
-              <strong className="text-sm tabular-nums">
-                {log.hours_logged} hours
-              </strong>
-            </div>
-            <p className="mt-2 text-xs text-slate-400">
-              {log.activity_date.slice(0, 10)}
-            </p>
-            <p className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-6 text-slate-600">
-              {log.description}
-            </p>
-            {log.photo_url && (
-              <img
-                src={log.photo_url}
-                alt={`Evidence for ${log.activity_name}`}
-                loading="lazy"
-                className="mt-3 max-h-48 max-w-full rounded-lg object-contain"
-              />
-            )}
-            {log.photo_unavailable&&<p className="mt-2 text-xs text-amber-800">Photo temporarily unavailable. Refresh to retry.</p>}
-            <CompetencyBadges log={log} />
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-              <button
-                disabled={!!busy}
-                onClick={() => void review(log.id, true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#101820] px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
-              >
-                <Check size={15} />
-                {busy === log.id ? "Saving…" : "Approve"}
-              </button>
-              <label className="min-w-40 flex-1">
-                <span className="sr-only">
-                  Rejection comment for {log.activity_name}
-                </span>
-                <input
-                  disabled={!!busy}
-                  maxLength={1000}
-                  value={comments[log.id] ?? ""}
-                  onChange={(e) =>
-                    setComments({ ...comments, [log.id]: e.target.value })
-                  }
-                  placeholder="Comment required to reject"
-                  className="w-full rounded-lg border border-slate-300 p-2 text-sm"
-                />
-              </label>
-              <button
-                disabled={!!busy || (comments[log.id]?.trim().length ?? 0) < 5}
-                onClick={() => void review(log.id, false)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-40"
-              >
-                Reject with comment
-              </button>
-            </div>
+            </footer>
           </article>
-        ))
+        </div>
       )}
-      {(report.data?.logs.length ?? 0) >= 200 && (
-        <p className="text-xs text-slate-500">
-          Showing the oldest 200 pending activities. Review these to load the
-          next group.
-        </p>
-      )}
+      {all.log.length >= 200 && tab === "log" ? <p className="text-sm text-slate-700">Showing the oldest 200. Review these to load the next ones.</p> : null}
       <PublishedDocuments component="teacher.csl" title="Service learning resources" />
-      <Link
-        to="/teacher/csl-review"
-        className="inline-block text-xs text-slate-500 underline"
-      >
-        Previous activity reviews
-      </Link>
+      <Link to="/teacher/csl-review" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#101820] underline underline-offset-4">Earlier activity reviews</Link>
     </div>
   );
 }

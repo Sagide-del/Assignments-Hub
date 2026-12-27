@@ -1,3 +1,5 @@
+import { AgreeCheck } from "../components/ui/Legal";
+import { recordTerms } from "../api/terms.api";
 import TraineeRegister from "./TraineeRegister";
 import IndependentTeacherRegister from "./IndependentTeacherRegister";
 import { getLandingSource } from "../utils/landing-source";
@@ -60,6 +62,7 @@ export function IndependentRegistrationForm() {
     ),
     [error, setError] = useState<string | null>(null);
   const levels = useLevels();
+  const [agreed, setAgreed] = useState(false);
   const [mathematics, setMathematics] = useState<"" | "CORE_MATHEMATICS" | "ESSENTIAL_MATHEMATICS">("");
   const senior = /^Grade (10|11|12)$/.test(form.grade);
   const phone = form.parentPhone.replace(/[\s()-]/g, "");
@@ -71,6 +74,7 @@ export function IndependentRegistrationForm() {
       result.username ?? result.admissionNumber,
       form.password,
     );
+    recordTerms();
     if (senior) await api.post("/student/subjects", subjects);
     // Optional here: a choice that cannot be saved now stays available on My Assignments.
     if (senior && mathematics) await mathematicsApi.choose(mathematics, 0).catch(() => undefined);
@@ -372,6 +376,7 @@ export function IndependentRegistrationForm() {
           {error}
         </p>
       )}
+      {account ? null : <AgreeCheck checked={agreed} onChange={setAgreed} />}
       <button
         disabled={busy}
         type="submit"

@@ -1,3 +1,5 @@
+import { AgreeNote } from "../components/ui/Legal";
+import { recordTerms } from "../api/terms.api";
 import type { TokenPair } from "../types";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -67,6 +69,7 @@ export default function IndependentTeacherRegister() {
       }
       const pair = (await authApi.login(form.email.trim(), form.password)) as TokenPair;
       useAuthStore.getState().setSession(pair);
+      recordTerms();
       navigate("/teacher/productivity");
     } catch (e) {
       setError(
@@ -96,6 +99,7 @@ export default function IndependentTeacherRegister() {
         },
       });
       useAuthStore.getState().setSession(pair);
+      recordTerms();
       navigate("/teacher/productivity");
     } catch (e: any) {
       if (e?.response?.status === 409 && /password/i.test(apiErrorMessage(e))) {
@@ -109,6 +113,7 @@ export default function IndependentTeacherRegister() {
       <p className="text-sm text-slate-600">
         Plan and prepare independently. Your school does not need an account.
       </p>
+      <AgreeNote />
       <fieldset disabled={busy || created} className="space-y-4 disabled:opacity-70">
         <label className="block text-sm font-medium">
           Phone number

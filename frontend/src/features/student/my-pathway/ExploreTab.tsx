@@ -16,11 +16,11 @@ export function ExploreTab({ tier }: { tier: GradeTier }) {
 
   return (
     <div className="space-y-6">
-      <p className="rounded-[24px] border border-slate-200 bg-[#FAFDEB] p-5 text-sm leading-6 text-slate-600">
+      <p className="max-w-3xl text-sm leading-6 text-slate-700">
         {tier === 'junior'
-          ? 'Junior School (Grade 7-9) is your time to explore. Look through each pathway below, open a track that sounds interesting, and see what it could lead to — nothing here locks you in.'
+          ? 'Open a track to see its subjects and where it can lead. Looking here does not commit you to anything.'
           : tier === 'senior'
-            ? 'Browse every pathway and track below. When you find one that fits your subjects and interests, select it — you can always change your mind later.'
+            ? 'Open a track to see its subjects, then select the one you are taking. You can change it later.'
             : 'Browse pathways and tracks, and open any one that interests you to see required subjects, careers, and universities.'}
       </p>
 

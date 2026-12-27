@@ -10,6 +10,7 @@ export interface CslLog {
   competency_tags: string[];
   review_status: "PENDING" | "APPROVED" | "REJECTED";
   rejection_comment: string | null;
+  sub_strand?: string | null;
   ai_status: "PENDING" | "PROCESSING" | "COMPLETE" | "FAILED";
   student?: {
     id: number;
@@ -26,6 +27,28 @@ export interface CslHours {
   complete: boolean;
   logs: CslLog[];
 }
+export interface CslCurriculum {
+  grade: number;
+  source: { title: string; url: string };
+  strands: { title: string; subStrands: { no: string; title: string; page: number; outcomes: string[] }[] }[];
+}
+export type CslStepKey = "problem" | "evidence" | "partners" | "solution" | "plan" | "action" | "reflection";
+export interface CslStep { key: CslStepKey; part: "PLAN" | "REPORT"; subStrand: string; title: string; help: string }
+export type CslProjectStatus = "PLANNING" | "PLAN_SENT" | "ACTIVE" | "REPORT_SENT" | "COMPLETE";
+export interface CslProject {
+  id: string;
+  grade: number;
+  title: string;
+  answers: Partial<Record<CslStepKey, string>>;
+  status: CslProjectStatus;
+  feedback: string | null;
+  sent_at: string | null;
+  reviewed_at: string | null;
+  revision: number;
+  updated_at: string;
+}
+export interface CslProjectView { grade: number; steps: CslStep[]; has_reviewer: boolean; project: CslProject | null; earlier: (CslProject & { steps: CslStep[] })[] }
+export type WaitingCslProject = CslProject & { steps: CslStep[]; student: NonNullable<CslLog["student"]> };
 export interface IndependentCslProject {
   id: string;
   title: string;
@@ -48,6 +71,14 @@ export const cslLogbookApi = {
     api
       .get(`/csl/${id}/logbook-pdf`, { responseType: "blob", timeout: 120000 })
       .then((r) => r.data as Blob),
+  curriculum: () => api.get<CslCurriculum>("/csl/curriculum").then((r) => r.data),
+  project: () => api.get<CslProjectView>("/csl/project").then((r) => r.data),
+  saveProject: (body: { title: string; answers: CslProject["answers"]; revision?: number }) =>
+    api.put<CslProject>("/csl/project", body).then((r) => r.data),
+  sendProject: () => api.post<CslProject>("/csl/project/send").then((r) => r.data),
+  waitingProjects: () => api.get<{ projects: WaitingCslProject[] }>("/csl/projects/waiting").then((r) => r.data),
+  acceptProject: (id: string, comment: string) => api.patch<CslProject>(`/csl/projects/${id}/accept`, { comment }).then((r) => r.data),
+  returnProject: (id: string, comment: string) => api.patch<CslProject>(`/csl/projects/${id}/return`, { comment }).then((r) => r.data),
   independentProjects: () =>
     api
       .get<IndependentCslProject[]>("/csl/independent-projects")

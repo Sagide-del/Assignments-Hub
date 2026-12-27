@@ -1707,23 +1707,16 @@ export function SchoolReportCards() {
   });
   const [preview, setPreview] = useState<ReportCard | null>(null);
   return (
-    <section className="space-y-5">
+    <section className="mx-auto max-w-6xl space-y-5">
       <header>
-        <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-          Your school’s published results
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold">School report cards</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Approved term reports. Older published revisions remain available for
-          your records.
+        <h1 className="text-2xl font-semibold tracking-tight text-[#101820]">School report cards</h1>
+        <p className="mt-1 text-sm text-slate-700">
+          Term reports your school has approved. Older versions stay here too.{" "}
+          <Link to="/student/resources?section=REPORTS" className="font-semibold text-[#101820] underline underline-offset-4">
+            View your learning and engagement report
+          </Link>
         </p>
       </header>
-      <Link
-        to="/student/resources?section=REPORTS"
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline"
-      >
-        View your learning & engagement report
-      </Link>
       {q.isPending ? (
         <p>Loading reports…</p>
       ) : q.isError ? (

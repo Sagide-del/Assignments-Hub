@@ -1,16 +1,11 @@
-// Shared SaaS footer. Rendered once, inside DashboardLayout (see
-// layouts/DashboardLayout.tsx), so it automatically appears on every
-// authenticated dashboard — Student, Teacher, School Admin, Platform Admin —
-// without being duplicated per-page.
-export function Footer() {
-  const year = new Date().getFullYear();
+import { LegalLinks } from "./Legal";
 
+/** Shared footer, rendered once by DashboardLayout on every signed-in workspace. */
+export function Footer() {
   return (
-    <footer className="mt-10 border-t border-slate-200 px-4 py-6 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 text-center">
-        <p className="text-sm font-semibold text-slate-500">Powered by Andolih EdTech Studios</p>
-        <p className="text-xs text-slate-400">© {year} Andolih EdTech Studios. All rights reserved.</p>
-      </div>
+    <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-slate-200 px-4 py-4 text-xs text-slate-600 print:hidden md:px-6 lg:px-8">
+      <p>© {new Date().getFullYear()} Andolih EdTech Studios</p>
+      <LegalLinks />
     </footer>
   );
 }

@@ -19,6 +19,8 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { TeacherScopeModule } from "../teacher-scope/teacher-scope.module";
 import { AiProviderRouterService } from "../ai/ai-provider-router.service";
+import { CslProjectService } from "../csl/csl-project.service";
+import { CSL_DESIGNS, CSL_STEPS, cslSubStrands } from "../csl/csl-design";
 import { CslController } from "../csl/csl.controller";
 import { CslService } from "../csl/csl.service";
 import { CslTaggingService, competencyTags } from "../csl/csl-tagging.service";
@@ -74,6 +76,18 @@ describe("CSL competency and PDF safety", () => {
     expect(escapeHtml("<script>\"bad\" & 'x'</script>")).toBe(
       "&lt;script&gt;&quot;bad&quot; &amp; &#39;x&#39;&lt;/script&gt;",
     );
+  });
+});
+describe("CSL designs", () => {
+  it("lists every sub-strand once and ties each project step to one of them", () => {
+    expect([10, 11, 12].map((g) => cslSubStrands(g).length)).toEqual([14, 12, 10]);
+    for (const g of [10, 11, 12]) {
+      const nos = cslSubStrands(g).map((s) => s.no);
+      expect(new Set(nos).size).toBe(nos.length);
+      expect(CSL_STEPS[g].map((s) => s.key).sort()).toEqual(["action", "evidence", "partners", "plan", "problem", "reflection", "solution"]);
+      for (const s of CSL_STEPS[g]) expect(nos).toContain(s.subStrand);
+      expect(CSL_DESIGNS[g].strands).toHaveLength(4);
+    }
   });
 });
 const integration = process.env.RBAC_TEST_DATABASE_URL
@@ -166,6 +180,7 @@ integration("CSL isolated PostgreSQL/JWT/photo/AI and real PDF", () => {
         select: { id: true },
       })
     ).map((s) => s.id);
+    await db.cSL_Project.deleteMany({ where: { school_id: { in: ids } } });
     await db.cSL_Logbook.deleteMany({ where: { school_id: { in: ids } } });
     await db.school.deleteMany({ where: { id: { in: ids } } });
   }
@@ -243,6 +258,7 @@ integration("CSL isolated PostgreSQL/JWT/photo/AI and real PDF", () => {
       controllers: [CslController, SbaController],
       providers: [
         CslService,
+        CslProjectService,
         CslTaggingService,
         CslPdfService,
         SbaService,
@@ -331,7 +347,59 @@ integration("CSL isolated PostgreSQL/JWT/photo/AI and real PDF", () => {
     const hours: any = await (await get("/csl/my-hours")).json();
     expect(hours.approved_hours).toBe(2);
     expect(hours.complete).toBe(false);
-    expect((await get(`/csl/${victor.id}/logbook-pdf`)).status).toBe(400);
+    // A progress copy needs at least one approved activity, not the whole target.
+    expect((await get(`/csl/${victor.id}/logbook-pdf`)).status).toBe(200);
+    expect((await get(`/csl/${alice.id}/logbook-pdf`, alice)).status).toBe(400);
+    photos.image.mockClear();
+  });
+  it("keeps a KICD topic only when it belongs to the learner's grade", async () => {
+    expect((await submit(victor, { sub_strand: "4.9" })).status).toBe(400);
+    const saved: any = await (await submit(victor, { sub_strand: "1.1" })).json();
+    expect(saved.sub_strand).toBe("1.1");
+    await db.cSL_Logbook.delete({ where: { id: saved.id } });
+    const design: any = await (await get("/csl/curriculum")).json();
+    expect(design.strands).toHaveLength(4);
+    expect(design.source.url).toContain("drive.google.com");
+    expect((await get("/csl/curriculum", teacher)).status).toBe(403);
+  });
+  it("takes a project through plan approval, report and acceptance", async () => {
+    const put = (body: unknown, u = victor) => fetch(base + "/csl/project", { method: "PUT", headers: { ...headers(u), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const send = (u = victor) => fetch(base + "/csl/project/send", { method: "POST", headers: headers(u) });
+    const text = "A long enough answer for this project step.";
+    const plan = { problem: text, evidence: text, partners: text, solution: text, plan: text };
+    const first: any = await (await get("/csl/project")).json();
+    expect(first).toMatchObject({ project: null, has_reviewer: true });
+    expect((await send()).status).toBe(400);
+    let p: any = await (await put({ title: "Water point", answers: { problem: text, reflection: "Too early to write" } })).json();
+    expect(p).toMatchObject({ status: "PLANNING", revision: 1, answers: { problem: text } });
+    expect(p.answers.reflection).toBeUndefined();
+    expect((await send()).status).toBe(400);
+    expect((await put({ title: "Water point", answers: plan, revision: 9 })).status).toBe(409);
+    expect((await put({ title: "Water point", answers: { ...plan, status: "COMPLETE" }, revision: 1 })).status).toBe(400);
+    p = await (await put({ title: "Water point", answers: plan, revision: 1 })).json();
+    expect((await send()).status).toBe(201);
+    expect((await put({ title: "Changed", answers: plan, revision: p.revision + 1 })).status).toBe(409);
+    const waiting: any = await (await get("/csl/projects/waiting", teacher)).json();
+    expect(waiting.projects.map((x: any) => x.id)).toEqual([p.id]);
+    expect((await patch(`/csl/projects/${p.id}/accept`, victor)).status).toBe(403);
+    expect((await patch(`/csl/projects/${p.id}/return`, teacher, { comment: "no" })).status).toBe(400);
+    expect((await (await patch(`/csl/projects/${p.id}/return`, teacher, { comment: "Say who gives permission." })).json() as any)).toMatchObject({ status: "PLANNING", feedback: "Say who gives permission." });
+    expect((await send()).status).toBe(201);
+    expect(((await (await patch(`/csl/projects/${p.id}/accept`)).json()) as any).status).toBe("ACTIVE");
+    expect((await patch(`/csl/projects/${p.id}/accept`)).status).toBe(409);
+    p = ((await (await get("/csl/project")).json()) as any).project;
+    p = await (await put({ title: "Changed", answers: { problem: "rewritten", action: text, reflection: text }, revision: p.revision })).json();
+    // The approved plan and title cannot be rewritten afterwards.
+    expect(p).toMatchObject({ title: "Water point", answers: { problem: text, action: text } });
+    expect((await send()).status).toBe(201);
+    expect(((await (await patch(`/csl/projects/${p.id}/accept`)).json()) as any).status).toBe("COMPLETE");
+    expect((await put({ title: "x", answers: {}, revision: 1 })).status).toBe(409);
+  });
+  it("does not let a teacher reach a project outside their streams or school", async () => {
+    const mk = (u: any) => db.cSL_Project.create({ data: { student_id: u.id, school_id: u.schoolId, grade: 10, title: "Other", status: "PLAN_SENT" } });
+    const a = await mk(alice), o = await mk(outsider);
+    expect((await patch(`/csl/projects/${a.id}/accept`)).status).toBe(403);
+    expect((await patch(`/csl/projects/${o.id}/accept`)).status).toBe(404);
   });
   it("rejects invalid hours/approval spoofing and requires a rejection comment", async () => {
     for (const value of ["0", "-1", "25", "NaN"])

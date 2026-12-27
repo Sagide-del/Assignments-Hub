@@ -424,6 +424,7 @@ model User {
   cslHourLogs        CSL_Logbook[]         @relation("CslHourStudent")
   cslHourApprovals   CSL_Logbook[]         @relation("CslHourApprover")
   cslHourReviews     CSL_Logbook[]         @relation("CslHourReviewer")
+  cslProjects        CSL_Project[]         @relation("CslProjectStudent")
   externalMocks      ExternalMock_Record[] @relation("ExternalMockStudent")
   importedMocks      ExternalMock_Record[] @relation("ExternalMockImporter")
   sbaProjections     SBA_Projection[]
@@ -3278,6 +3279,7 @@ model CSL_Logbook {
   reviewed_by       Int?
   reviewed_at       DateTime?
   submission_key    String
+  sub_strand        String?
   ai_status         String    @default("PENDING")
   ai_attempts       Int       @default(0)
   ai_claimed_at     DateTime?
@@ -3292,6 +3294,28 @@ model CSL_Logbook {
   @@index([student_id, school_id])
   @@index([school_id, review_status, created_at])
   @@index([ai_status, ai_retry_at])
+}
+
+/// A learner's community project for one grade: a plan the teacher approves first, then a report.
+model CSL_Project {
+  id          String    @id @default(uuid())
+  student_id  Int
+  school_id   Int
+  grade       Int
+  title       String    @default("")
+  answers     Json      @default("{}")
+  status      String    @default("PLANNING")
+  feedback    String?
+  sent_at     DateTime?
+  reviewed_by Int?
+  reviewed_at DateTime?
+  revision    Int       @default(1)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  student     User      @relation("CslProjectStudent", fields: [student_id, school_id], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([student_id, grade])
+  @@index([school_id, status, sent_at])
 }
 
 model Study_Timetable {

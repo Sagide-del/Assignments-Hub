@@ -1,7 +1,7 @@
 const base=(process.env.VITE_API_URL||'https://api.assignmenthub.co.ke/api/v1').replace(/\/$/,'');
 let ready=false,storageMissing=false;
 for(let attempt=0;attempt<40;attempt++){
- try{const response=await fetch(`${base}/csl/capabilities`,{signal:AbortSignal.timeout(10000)});if(response.ok){const body=await response.json();if(body.cslVersion===1){if(body.photo_storage_configured!==true){storageMissing=true;break;}ready=true;break;}}}catch{}
+ try{const response=await fetch(`${base}/csl/capabilities`,{signal:AbortSignal.timeout(10000)});if(response.ok){const body=await response.json();if(body.cslVersion>=2){if(body.photo_storage_configured!==true){storageMissing=true;break;}ready=true;break;}}}catch{}
  if(attempt<39)await new Promise(resolve=>setTimeout(resolve,5000));
 }
 if(storageMissing)throw Error('CSL backend is ready but private photo storage is not configured. Configure existing AWS_REGION and AWS_S3_BUCKET in Render; never paste access keys into logs.');

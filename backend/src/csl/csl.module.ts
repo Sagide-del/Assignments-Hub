@@ -1,3 +1,4 @@
+import { CslProjectService } from "./csl-project.service";
 import { Module } from "@nestjs/common";
 import { AiModule } from "../ai/ai.module";
 import { UploadsModule } from "../uploads/uploads.module";
@@ -9,6 +10,6 @@ import { CslPdfService } from "./csl-pdf.service";
 @Module({
   imports: [AiModule, UploadsModule],
   controllers: [CslController],
-  providers: [CslService, CslTaggingService, CslPhotoService, CslPdfService],
+  providers: [CslProjectService, CslService, CslTaggingService, CslPhotoService, CslPdfService],
 })
 export class CslModule {}

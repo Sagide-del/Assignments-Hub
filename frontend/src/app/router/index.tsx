@@ -166,7 +166,7 @@ const studentNav = [
     to: '/student/my-pathway',
     label: 'My Pathway',
   },
-  { to: '/student/csl', label: 'CSL Journey' },
+  { to: '/student/csl', label: 'Community Service' },
   { to: '/student/reports', label: 'School reports' },
   {
     to: '/student/resources',
@@ -212,7 +212,7 @@ const teacherNav = [
   },
   {
     to: '/teacher/csl',
-    label: 'CSL Approvals',
+    label: 'Community Service',
   },
   {
     to: '/teacher/pathways-stats',

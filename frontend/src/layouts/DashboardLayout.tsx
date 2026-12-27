@@ -442,7 +442,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
         <main className="workspace-content min-w-0 flex-1 p-4 md:p-6 lg:px-8">
           <Outlet />
         </main>
-        {!isStudentPortal ? <Footer /> : null}
+        <Footer />
       </div>
     </div>
   );

@@ -417,19 +417,15 @@ function ReportCardPanel({
         </div>
       ) : null}
       {!selected ? (
-        <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#607D00]">
-                Learning profile
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-[#101820]">
-                Turn results into a practical study plan
+        <section className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-64">
+              <h2 className="font-semibold text-[#101820]">
+                Report cards
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Upload a report card, confirm the subject scores, then receive a
-                private focus plan using retrieval practice, worked examples and
-                spaced review.
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-700">
+                Upload a report card and check the scores. The Coach then plans
+                what to study first. Your report stays private.
               </p>
             </div>
             <button
@@ -549,52 +545,22 @@ function CoachLessonLaunchpad({
   ].slice(0, 3);
   if (!featured.length) return null;
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[.16em] text-[#607D00]">
-            Guided recovery
-          </p>
-          <h2 className="mt-1 text-xl font-semibold text-[#101820]">
-            Your next learning steps
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Start with one short explanation before you practise questions.
-          </p>
-        </div>
-        <span className="rounded-full bg-[#eef9cf] px-3 py-1.5 text-xs font-bold text-[#365100]">
-          Voice-guided lessons
-        </span>
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-slate-200 px-4 py-3">
+        <h2 className="font-semibold text-[#101820]">Your next learning steps</h2>
+        <p className="text-sm text-slate-600">A short lesson, then practice questions</p>
       </div>
-      <div className="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <ul className="divide-y divide-slate-100">
         {featured.map((item) => (
-          <button
-            type="button"
-            key={`${item.subject}-${item.topic}`}
-            onClick={() => onOpen(item.subject, item.topic)}
-            className="group min-h-40 p-5 text-left transition hover:bg-slate-50"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#101820] text-lime-300">
-                <BookOpen className="h-5 w-5" />
-              </span>
-              {item.priority ? (
-                <span className="rounded-full bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">
-                  Priority
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[.14em] text-slate-500">
-              {item.subject}
-            </p>
-            <p className="mt-1 font-semibold text-[#101820]">{item.topic}</p>
-            <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#466000]">
-              Start lesson{" "}
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-            </span>
-          </button>
+          <li key={`${item.subject}-${item.topic}`}>
+            <button type="button" onClick={() => onOpen(item.subject, item.topic)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 text-left hover:bg-slate-50 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[#101820]">
+              <span className="grid h-10 w-10 place-items-center rounded-lg bg-sky-50 text-sky-800"><BookOpen size={18} aria-hidden="true" /></span>
+              <span className="min-w-0"><span className="block font-semibold leading-snug text-[#101820]">{item.topic}</span><span className="block text-sm text-slate-600">{item.subject}{item.priority ? <b className="font-semibold text-amber-900"> · Priority</b> : null}</span></span>
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#101820]">Start lesson<ArrowRight size={16} aria-hidden="true" /></span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -729,40 +695,40 @@ function SessionPlayer({
       <button
         type="button"
         onClick={onClose}
-        className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#101820]"
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#101820]"
       >
         <ChevronLeft className="h-4 w-4" /> Back to topics
       </button>
-      <header className="rounded-2xl bg-[#101820] p-5 text-white">
+      <header className="rounded-xl border border-slate-200 bg-white p-4 text-[#101820]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
+            <p className="text-sm text-slate-700">
               {data.plan.subject} ·{" "}
               {data.session.mode === "DIAGNOSTIC"
                 ? "Diagnostic check-in"
                 : "Mastery practice"}
             </p>
-            <h1 className="mt-2 text-2xl font-semibold">{data.plan.topic}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{data.plan.topic}</h1>
           </div>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-medium">
+          <span className="text-sm tabular-nums text-slate-700">
             {stage === "LESSON"
               ? "1 of 4"
               : `2 of 4 · ${index + 1}/${data.session.total}`}
           </span>
         </div>
-        <div className="mt-5 grid grid-cols-4 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">
-          <span className="rounded-md bg-white/15 py-1 text-white">Learn</span>
+        <div className="mt-4 grid grid-cols-4 gap-2 text-sm font-semibold text-slate-600">
+          <span className="border-t-2 border-[#101820] pt-2 text-[#101820]">Learn</span>
           <span
             className={
               stage === "PRACTICE"
-                ? "rounded-md bg-white/15 py-1 text-white"
-                : "py-1"
+                ? "border-t-2 border-[#101820] pt-2 text-[#101820]"
+                : "border-t-2 border-slate-200 pt-2"
             }
           >
             Practice
           </span>
-          <span className="py-1">Recall</span>
-          <span className="py-1">Review</span>
+          <span className="border-t-2 border-slate-200 pt-2">Recall</span>
+          <span className="border-t-2 border-slate-200 pt-2">Review</span>
         </div>
       </header>
       {stage === "LESSON" ? (
@@ -779,7 +745,7 @@ function SessionPlayer({
             <button
               type="button"
               onClick={speakLesson}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-[#101820] hover:bg-slate-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-[#101820] hover:bg-slate-50"
             >
               <Volume2 className="h-4 w-4" /> Listen
             </button>
@@ -1085,23 +1051,12 @@ export function LearningCoachPage() {
             <button
               type="button"
               onClick={() => setReviewReport(false)}
-              className="min-h-10 rounded-xl border border-[#101820] bg-white px-4 text-sm font-bold text-[#101820]"
+              className="min-h-11 rounded-xl border border-[#101820] bg-white px-4 text-sm font-bold text-[#101820]"
             >
               Back to Coach
             </button>
           </div>
-        ) : (
-          <div className="rounded-3xl border border-dashed border-lime-300 bg-lime-50 p-8 text-center">
-            <BrainCircuit className="mx-auto h-10 w-10 text-[#607D00]" />
-            <h2 className="mt-4 text-2xl font-semibold text-[#101820]">
-              Unlock your personalized Learning Coach
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600">
-              Upload a report card, confirm the scores, then receive a private
-              study plan built around your real results.
-            </p>
-          </div>
-        )}
+        ) : null}
         <ReportCardPanel
           initialReport={reviewReport ? report : undefined}
           onAnalyzed={() => setReviewReport(false)}
@@ -1117,7 +1072,7 @@ export function LearningCoachPage() {
           <button
             type="button"
             onClick={() => setReviewReport(true)}
-            className="min-h-10 text-sm font-semibold text-slate-600 hover:text-[#101820]"
+            className="min-h-11 text-sm font-semibold text-slate-600 hover:text-[#101820]"
           >
             Review results
           </button>
@@ -1202,7 +1157,7 @@ export function LearningCoachPage() {
             type="button"
             disabled={generatePlan.isPending}
             onClick={() => generatePlan.mutate()}
-            className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-[#101820] disabled:opacity-60"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#101820] disabled:opacity-60"
           >
             {generatePlan.isPending ? "Preparing..." : "Update timetable"}
             <ArrowRight className="h-4 w-4" />

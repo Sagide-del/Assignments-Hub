@@ -1,3 +1,4 @@
+import { TermsController } from "./terms.controller";
 import { IndependentTeacherRegistrationService } from './independent-teacher-registration.service';
 import { GoogleTeacherAuthService } from './google-teacher-auth.service';
 import { Module } from '@nestjs/common';
@@ -31,7 +32,7 @@ import { SmsModule } from '../sms/sms.module';
       inject: [ConfigService],
     }),
   ],
-  controllers: [AuthController, AdminSignInController, AdminAccountController],
+  controllers: [AuthController, TermsController, AdminSignInController, AdminAccountController],
   // JwtStrategy is what actually populates req.user (re-fetches the user
   // from the DB, rejects deactivated accounts) — it must be a provider here
   // for Passport's 'jwt' strategy, used by JwtAuthGuard, to exist at all.

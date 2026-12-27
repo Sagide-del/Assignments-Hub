@@ -9,6 +9,7 @@ import {
 } from "../../api/learning-coach.api";
 import { useAuthStore } from "../../store/auth.store";
 import { apiErrorMessage } from "../../api/axios";
+const STAGE: Record<string, string> = { DIAGNOSE: "Find your level", REBUILD: "Relearn the basics", PRACTISE: "Practise", REVIEW: "Review", MAINTAIN: "Keep it fresh" };
 export function LearningRecovery({
   onSession,
   onLesson,
@@ -31,22 +32,17 @@ export function LearningRecovery({
   });
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+      className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white"
       aria-labelledby="recovery-title"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-            Your learning loop
-          </p>
-          <h2 id="recovery-title" className="mt-1 text-xl font-semibold">
-            Study → practise → review → improve
-          </h2>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
+        <h2 id="recovery-title" className="font-semibold text-[#101820]">
+          Subjects to work on
+        </h2>
         <button
           type="button"
           onClick={() => void q.refetch()}
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#101820]"
           disabled={q.isFetching}
         >
           <RotateCw size={15} />
@@ -82,20 +78,17 @@ export function LearningRecovery({
               {q.data.queue.slice(0, expanded ? undefined : 3).map((s, i) => (
                 <article
                   key={s.subject}
-                  className="grid gap-4 p-5 lg:grid-cols-[minmax(150px,.7fr)_minmax(0,2fr)]"
+                  className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(150px,.7fr)_minmax(0,2fr)]"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-800">
-                        {i + 1}
-                      </span>
-                      <h3 className="font-semibold">{s.subject}</h3>
-                    </div>
-                    <p className="mt-2 text-xs font-bold uppercase tracking-wider text-violet-700">
-                      {s.stage.toLowerCase().replace("practise", "Practice")}
-                      {s.reviewDue ? " · review due" : ""}
+                    <h3 className="font-semibold text-[#101820]">
+                      <span className="mr-2 font-normal tabular-nums text-slate-600">{i + 1}</span>{s.subject}
+                    </h3>
+                    <p className="mt-0.5 text-sm text-slate-700">
+                      {STAGE[s.stage] ?? "Practise"}
+                      {s.reviewDue ? <b className="font-semibold text-amber-900"> · Review due</b> : ""}
                     </p>
-                    <p className="mt-2 text-sm text-slate-500">
+                    <p className="mt-1 text-sm tabular-nums text-slate-700">
                       Report: {s.baseline === null ? "—" : `${s.baseline}%`}{" "}
                       <ArrowRight className="inline" size={12} />{" "}
                       {s.latest ? "Practice" : "Baseline"}:{" "}
@@ -104,12 +97,12 @@ export function LearningRecovery({
                         : `${s.current}%`}
                     </p>
                     {s.latest ? (
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-slate-600">
                         Latest evidence: {s.latest.source}
                       </p>
                     ) : null}
                     {s.needsSupport ? (
-                      <p className="mt-2 text-xs font-semibold text-amber-700">
+                      <p className="mt-2 text-xs font-semibold text-amber-900">
                         Ask your teacher for support.
                       </p>
                     ) : null}
@@ -124,7 +117,7 @@ export function LearningRecovery({
                       s.topics.slice(0, 2).map((t) => (
                         <div
                           key={t.topic}
-                          className="rounded-xl bg-slate-50 p-3"
+                          className="rounded-lg bg-slate-50 p-3"
                         >
                           <p className="text-sm font-semibold">{t.topic}</p>
                           <div className="mt-2 flex flex-wrap gap-2">
@@ -132,7 +125,7 @@ export function LearningRecovery({
                               <button
                                 type="button"
                                 onClick={() => onLesson(s.subject, t.topic)}
-                                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-900"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#101820] hover:bg-slate-100"
                               >
                                 <BookOpen size={14} />
                                 Guided lesson
@@ -142,7 +135,7 @@ export function LearningRecovery({
                               <Link
                                 key={r.id}
                                 to={r.href}
-                                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#101820] hover:bg-slate-100"
                               >
                                 <BookOpen size={14} />
                                 Study & practice · {r.questionCount} questions
@@ -162,7 +155,7 @@ export function LearningRecovery({
                                         `/student/learning-coach?focus=${encodeURIComponent(s.subject)}&topic=${encodeURIComponent(t.topic)}`,
                                       )
                                 }
-                                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#143e32] px-3 text-xs font-semibold text-white"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#101820] px-3 text-sm font-semibold text-white"
                               >
                                 <Target size={14} />
                                 Quick practice
@@ -192,7 +185,7 @@ export function LearningRecovery({
               {expanded ? "Show fewer subjects" : "See all subjects"}
             </button>
           ) : null}
-          <p className="border-t border-slate-100 px-5 py-3 text-xs leading-5 text-slate-500">
+          <p className="border-t border-slate-100 px-4 py-3 text-xs leading-5 text-slate-600">
             {q.data.notice}
           </p>
         </>

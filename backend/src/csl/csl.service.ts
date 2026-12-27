@@ -11,6 +11,7 @@ import { assertStudentScope, studentScope } from "../teacher-scope/scope";
 import { CslPhotoService } from "./csl-photo.service";
 import { CSL_TARGET, LogCslDto, cslToday } from "./csl.dto";
 import { SubmitIndependentProjectDto } from "./independent-project.dto";
+import { CSL_STEPS, cslSubStrands, gradeNumber } from "./csl-design";
 import { randomUUID } from "crypto";
 @Injectable()
 export class CslService {
@@ -22,8 +23,10 @@ export class CslService {
     await this.db.cSL_Logbook.count({
       where: { id: "00000000-0000-0000-0000-000000000000" },
     });
+    // The website waits for version 2, which has projects and curriculum topics.
+    await this.db.cSL_Project.count({ where: { id: "00000000-0000-0000-0000-000000000000" } });
     return {
-      cslVersion: 1,
+      cslVersion: 2,
       storage_diagnostic_version: 1,
       target_hours: CSL_TARGET,
       photo_storage_configured: this.photos.configured(),
@@ -98,7 +101,9 @@ export class CslService {
     file: Express.Multer.File | undefined,
     actor: AuthenticatedUser,
   ) {
-    await this.senior(actor);
+    const student = await this.senior(actor);
+    if (dto.sub_strand && !cslSubStrands(gradeNumber(student.grade)).some((s) => s.no === dto.sub_strand))
+      throw new BadRequestException("Choose a topic from your grade's Community Service Learning design.");
     const existing = await this.db.cSL_Logbook.findUnique({
       where: {
         student_id_submission_key: {
@@ -162,6 +167,7 @@ export class CslService {
             activity_date: date,
             photo_url: photo,
             submission_key: dto.submission_key,
+            sub_strand: dto.sub_strand ?? null,
           },
         });
         await tx.auditLog.create({
@@ -371,10 +377,16 @@ export class CslService {
     });
     const hours =
       Math.round(logs.reduce((s, r) => s + r.hours_logged, 0) * 100) / 100;
-    if (hours < CSL_TARGET)
-      throw new BadRequestException(
-        "The school CSL hours target has not yet been reached.",
-      );
-    return { student, logs, hours, target: CSL_TARGET };
+    if (!logs.length)
+      throw new BadRequestException("The logbook needs at least one approved activity.");
+    const grade = gradeNumber(student.grade);
+    const project = grade
+      ? await this.db.cSL_Project.findFirst({ where: { student_id: student.id, school_id: student.schoolId, grade, status: { in: ["ACTIVE", "REPORT_SENT", "COMPLETE"] } } })
+      : null;
+    return {
+      student, logs, hours, target: CSL_TARGET, complete: hours >= CSL_TARGET,
+      subStrands: cslSubStrands(grade),
+      project: project && { title: project.title, complete: project.status === "COMPLETE", steps: CSL_STEPS[grade].map((s) => ({ title: s.title, text: String((project.answers as Record<string, string>)[s.key] ?? "") })).filter((s) => s.text) },
+    };
   }
 }

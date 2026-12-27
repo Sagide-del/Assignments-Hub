@@ -1,3 +1,4 @@
+import { LegalLinks } from "../components/ui/Legal";
 import popularGuides from '../../content/popular-guides.json';
 import "./home-mobile.css";
 import { useEffect } from "react";
@@ -350,7 +351,8 @@ export default function Home() {
       <footer className="bg-[#0a1117] text-slate-300">
         <nav aria-label="Teachers and trainees" className="mx-auto max-w-6xl px-6 pt-8 text-sm"><h2 className="font-semibold text-white">For teachers and trainees</h2><ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">{[["/teachers/schemes-of-work/", "Schemes of work"], ["/teachers/lesson-plans/", "Lesson plans"], ["/trainees/teaching-practice/", "Teaching practice"], ["/trainees/interview-questions/", "Teacher interview questions"], ["/trainees/cv-and-cover-letter/", "Teacher CV and cover letter"]].map(([href, label]) => <li key={href}><a href={href} className="hover:text-white">{label}</a></li>)}</ul></nav>
         <nav aria-label="Popular Guides" className="mx-auto max-w-6xl px-6 py-6 text-sm"><h2 className="font-semibold text-white">Popular Guides</h2><ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">{popularGuides.map(guide=><li key={guide.href}><a href={guide.href} className="hover:text-white">{guide.label}</a></li>)}</ul></nav>
-        <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-500">
+        <LegalLinks className="mx-auto max-w-6xl px-6 pb-6 text-sm hover:[&_a]:text-white" />
+        <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-400">
           © 2026 Andolih EdTech Studios. All rights reserved.
         </div>
       </footer>

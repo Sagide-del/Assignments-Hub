@@ -8,6 +8,10 @@ import {
   IsUUID,
   IsOptional,
   Matches,
+  IsObject,
+  IsInt,
+  ValidateNested,
+  MaxLength,
 } from "class-validator";
 export class LogCslDto {
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
@@ -28,6 +32,29 @@ export class LogCslDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   activity_date?: string;
+  @IsOptional()
+  @IsString()
+  @Matches(/^[1-4]\.\d$/)
+  sub_strand?: string;
+}
+const trim = () => Transform(({ value }) => (typeof value === "string" ? value.trim() : value));
+/** One answer for each project step. */
+export class CslAnswersDto {
+  @IsOptional() @trim() @IsString() @MaxLength(3000) problem?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) evidence?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) partners?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) solution?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) plan?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) action?: string;
+  @IsOptional() @trim() @IsString() @MaxLength(3000) reflection?: string;
+}
+export class SaveCslProjectDto {
+  @trim() @IsString() @MaxLength(120) title!: string;
+  @IsObject() @ValidateNested() @Type(() => CslAnswersDto) answers!: CslAnswersDto;
+  @IsOptional() @IsInt() revision?: number;
+}
+export class AcceptCslProjectDto {
+  @IsOptional() @trim() @IsString() @MaxLength(1000) comment?: string;
 }
 export class RejectCslDto {
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))

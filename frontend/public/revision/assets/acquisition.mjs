@@ -2,8 +2,10 @@
 // identity, answers, scores, payment references or credentials.
 const stages = new Set(['practice_start', 'practice_complete', 'registration_open', 'registration_complete', 'payment_attempt', 'activation_opened', 'payment_confirmed']);
 const inFlight = new Set();
+// Turned off by the switch on the cookie page. Blocked storage counts as off.
+function switchedOff() { try { return globalThis.localStorage?.getItem('ah-measurement') === 'off'; } catch { return true; } }
 export async function trackStage(stage) {
-  if (!stages.has(stage) || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
+  if (!stages.has(stage) || switchedOff() || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
   try {
     const path = location.pathname;
     if (!/^\/(?:$|blog\/[a-z0-9/-]*$|revision\/[a-z0-9/-]*$|free-revision\/?$|register\/?$|student\/activate\/?$)/.test(path)) return;

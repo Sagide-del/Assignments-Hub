@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Res,
   UploadedFile,
   UseGuards,
@@ -25,7 +26,8 @@ import { TeacherScopeGuard } from "../teacher-scope/teacher-scope.guard";
 import { CslPhotoService } from "./csl-photo.service";
 import { CslService } from "./csl.service";
 import { CslPdfService } from "./csl-pdf.service";
-import { LogCslDto, RejectCslDto } from "./csl.dto";
+import { AcceptCslProjectDto, LogCslDto, RejectCslDto, SaveCslProjectDto } from "./csl.dto";
+import { CslProjectService } from "./csl-project.service";
 import { SubmitIndependentProjectDto } from "./independent-project.dto";
 @Controller("csl")
 @UseGuards(TeacherScopeGuard)
@@ -34,6 +36,7 @@ export class CslController {
     private readonly csl: CslService,
     private readonly pdf: CslPdfService,
     private readonly photos: CslPhotoService,
+    private readonly projects: CslProjectService,
   ) {}
   @Get("capabilities") @Public() capabilities() {
     return this.csl.capabilities();
@@ -48,7 +51,7 @@ export class CslController {
   @UseInterceptors(
     FileInterceptor("photo", {
       storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5 },
+      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 6 },
     }),
   )
   log(
@@ -57,6 +60,27 @@ export class CslController {
     @CurrentUser() actor: AuthenticatedUser,
   ) {
     return this.csl.log(dto, file, actor);
+  }
+  @Get("curriculum") @Roles(Role.STUDENT) curriculum(@CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.design(actor);
+  }
+  @Get("project") @Header("Cache-Control", "private, no-store") @Roles(Role.STUDENT) project(@CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.mine(actor);
+  }
+  @Put("project") @Roles(Role.STUDENT) saveProject(@Body() dto: SaveCslProjectDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.save(dto, actor);
+  }
+  @Post("project/send") @Roles(Role.STUDENT) sendProject(@CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.send(actor);
+  }
+  @Get("projects/waiting") @Header("Cache-Control", "private, no-store") @Roles(Role.TEACHER) waitingProjects(@CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.waiting(actor);
+  }
+  @Patch("projects/:id/accept") @Roles(Role.TEACHER) acceptProject(@Param("id", ParseUUIDPipe) id: string, @Body() dto: AcceptCslProjectDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.review(id, true, dto.comment, actor);
+  }
+  @Patch("projects/:id/return") @Roles(Role.TEACHER) returnProject(@Param("id", ParseUUIDPipe) id: string, @Body() dto: RejectCslDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.projects.review(id, false, dto.comment, actor);
   }
   @Get("independent-projects")
   @Roles(Role.STUDENT)

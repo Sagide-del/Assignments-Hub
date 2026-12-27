@@ -1,3 +1,5 @@
+import { AgreeNote } from "../components/ui/Legal";
+import { recordTerms } from "../api/terms.api";
 import type { TokenPair } from "../types";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -47,6 +49,7 @@ export default function TraineeRegister() {
         setCreated(true);
       }
       useAuthStore.getState().setSession((await authApi.login(form.email.trim(), form.password)) as TokenPair);
+      recordTerms();
       navigate("/trainee?section=choices");
     } catch (caught) {
       setError(apiErrorMessage(caught, "Could not finish setup. If your account was created, sign in to continue."));
@@ -61,6 +64,7 @@ export default function TraineeRegister() {
     try {
       const pair = await authApi.googleTrainee(credential, { ...(passwordConfirmation ? { passwordConfirmation } : {}), registration: extra });
       useAuthStore.getState().setSession(pair);
+      recordTerms();
       navigate(pair.user.isIndependentTeacher ? "/teacher/productivity" : "/trainee?section=choices");
     } catch (caught) {
       const text = apiErrorMessage(caught, "Google sign-in could not finish setup.");
@@ -88,6 +92,7 @@ export default function TraineeRegister() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-slate-600">For student teachers taking the Diploma in Teacher Education.</p>
+      <AgreeNote />
       <fieldset disabled={busy || created} className="space-y-4 disabled:opacity-70">
         {details.map(box)}
         <label className="block text-sm font-medium">

@@ -48,7 +48,7 @@ export function LearnSkillsPage() {
   });
   if (path.isPending)
     return (
-      <p className="p-6 text-sm text-slate-500">Loading your skill path…</p>
+      <p className="p-6 text-sm text-slate-600">Loading your skill path…</p>
     );
   if (path.isError || !path.data)
     return (
@@ -72,18 +72,15 @@ export function LearnSkillsPage() {
     completed = p.enrollments.filter((e) => e.status === "COMPLETED");
   const error = start.error || pause.error || focus.error;
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6 pb-8">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-5 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-[240px]">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#101820]">
             Learn a Skill
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Choose with purpose. Make something you can use.
-          </p>
         </div>
         <span
-          className={`rounded-full px-3 py-1.5 text-xs font-semibold ${p.activeCount > 2 ? "bg-amber-50 text-amber-800" : "bg-[#edf4e7] text-[#4f6c35]"}`}
+          className={`rounded-md px-2.5 py-1 text-xs font-semibold ${p.activeCount > 2 ? "bg-amber-50 text-amber-800" : "bg-[#edf4e7] text-[#4f6c35]"}`}
         >
           {p.activeCount} / 2 active skills
         </span>
@@ -95,10 +92,10 @@ export function LearnSkillsPage() {
             <h2 className="text-sm font-semibold text-slate-900">
               {p.focusLabel ?? "Choose your focus"}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">{p.reason}</p>
+            <p className="mt-1 text-xs text-slate-600">{p.reason}</p>
           </div>
         </div>
-        <label className="text-xs font-medium text-slate-500">
+        <label className="text-xs font-medium text-slate-600">
           Learning focus
           <select
             aria-label="Learning focus"
@@ -166,7 +163,7 @@ export function LearnSkillsPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 basis-[180px]">
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {e.status === "ACTIVE"
                         ? "In progress"
                         : "Enrollment pending"}
@@ -174,7 +171,7 @@ export function LearnSkillsPage() {
                     <h3 className="mt-1 break-words font-semibold text-slate-900">
                       {e.course.title}
                     </h3>
-                    <p className="mt-2 break-words text-xs leading-5 text-slate-500">
+                    <p className="mt-2 break-words text-xs leading-5 text-slate-600">
                       {next
                         ? `Next: ${next.title}`
                         : (e.program?.project ??
@@ -185,7 +182,7 @@ export function LearnSkillsPage() {
                     type="button"
                     disabled={pause.isPending}
                     onClick={() => pause.mutate(e.courseId)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-50"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs text-slate-600 hover:bg-slate-50"
                   >
                     <Pause size={13} />
                     Pause
@@ -207,7 +204,7 @@ export function LearnSkillsPage() {
                       }}
                     />
                   </div>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-600">
                     {done}
                     {total ? ` / ${total}` : ""} lessons
                   </span>
@@ -221,7 +218,7 @@ export function LearnSkillsPage() {
                   {e.status === "ACTIVE" && p.activeCount <= 2 && (
                     <Link
                       to={`/student/learn-skills/${e.courseId}/workspace${next ? `?lesson=${next.key}` : ""}`}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#203e30] px-4 text-xs font-semibold text-white"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#101820] px-4 text-xs font-semibold text-white"
                     >
                       Continue
                       <ArrowRight size={14} />
@@ -241,9 +238,6 @@ export function LearnSkillsPage() {
               <h2 className="text-sm font-semibold text-slate-900">
                 {active.length ? "Next in your focus" : "Your learning path"}
               </h2>
-              <span className="text-xs text-slate-400">
-                Practice → project → transfer
-              </span>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {p.courses
@@ -263,10 +257,10 @@ export function LearnSkillsPage() {
                     <h3 className="mt-4 font-semibold leading-6 text-slate-900">
                       {c.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
                       {c.program.project}
                     </p>
-                    <p className="mt-3 text-xs text-slate-400">
+                    <p className="mt-3 text-xs text-slate-600">
                       {c.program.lessons.length} practical lessons · workbook
                       included
                     </p>
@@ -282,7 +276,7 @@ export function LearnSkillsPage() {
                         <button
                           disabled={p.activeCount >= 2 || start.isPending}
                           onClick={() => start.mutate(c.id)}
-                          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#203e30] px-4 text-xs font-semibold text-white disabled:opacity-40"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#101820] px-4 text-xs font-semibold text-white disabled:opacity-40"
                         >
                           {c.enrollment?.status === "CANCELLED"
                             ? "Resume skill"
@@ -296,7 +290,7 @@ export function LearnSkillsPage() {
                 ))}
             </div>
             {p.activeCount >= 2 && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Finish or pause one skill before starting another. Your work
                 stays saved.
               </p>
@@ -304,7 +298,7 @@ export function LearnSkillsPage() {
           </section>
         )}
       {!p.focus && (
-        <section className="rounded-xl border border-dashed border-slate-200 p-6 text-sm leading-6 text-slate-500">
+        <section className="rounded-xl border border-dashed border-slate-200 p-6 text-sm leading-6 text-slate-600">
           {p.choices.length
             ? "Select a focus above to see courses connected to your curriculum."
             : "No curated skill path is available for your curriculum yet. Your existing work is preserved."}
@@ -325,7 +319,7 @@ export function LearnSkillsPage() {
           <summary className="min-h-11 cursor-pointer text-sm font-semibold text-slate-600">
             Paused skills
           </summary>
-          <p className="mb-3 text-xs leading-5 text-slate-500">
+          <p className="mb-3 text-xs leading-5 text-slate-600">
             Your work and any confirmed course payment are preserved. Resume
             within your focus when a slot is free.
           </p>
