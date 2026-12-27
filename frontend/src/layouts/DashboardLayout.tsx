@@ -46,6 +46,7 @@ import { authApi } from "../api/auth.api";
 import { applySchoolTheme } from "../themes/schoolTheme";
 import { Logo } from "../components/ui/Logo";
 import { Footer } from "../components/ui/Footer";
+import { TermsPrompt } from "../components/ui/TermsPrompt";
 import {
   endCurrentPresenceSession,
   usePresenceHeartbeat,
@@ -443,6 +444,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
           <Outlet />
         </main>
         <Footer />
+        <TermsPrompt onLogout={() => void handleLogout()} />
       </div>
     </div>
   );

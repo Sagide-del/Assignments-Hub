@@ -7,7 +7,10 @@ describe("terms record", () => {
     const saved: any[] = [];
     const auditLog = { findFirst: jest.fn(async ({ where }) => saved.find((s) => s.userId === where.userId && s.resource === where.resource) ?? null), create: jest.fn(async ({ data }) => saved.push(data)) };
     const c = new TermsController({ auditLog } as any);
+    expect(await c.status({ version: "2026-12-27" }, actor)).toEqual({ accepted: false });
     await c.accept({ version: "2026-12-27" }, actor);
+    expect(await c.status({ version: "2026-12-27" }, actor)).toEqual({ accepted: true });
+    expect(await c.status({ version: "2026-12-27" }, { ...actor, id: 6 })).toEqual({ accepted: false });
     await c.accept({ version: "2026-12-27" }, actor);
     await c.accept({ version: "2027-02-01" }, actor);
     expect(saved).toEqual([
