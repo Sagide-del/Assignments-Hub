@@ -1,9 +1,11 @@
 import { Num, panel, Rule, SheetFooter, SheetHeader, washed } from "../../../components/print/Sheet";
 import { sheetAccent } from "../../../components/print/sheet-theme";
-import { CellDefs, PlantCell } from "./CellStage";
+import { CELL_FILES } from "./lesson-data";
+import points from "./cell-points.json";
 
 const accent = sheetAccent("Integrated Science");
-const PARTS: [name: string, x: number, y: number, toX: number, toY: number][] = [["Cell wall", 96, 84, 168, 92], ["Nucleus", 96, 206, 196, 210], ["Cell membrane", 96, 316, 176, 310], ["Chloroplast", 544, 104, 440, 116], ["Vacuole", 544, 220, 400, 220], ["Cytoplasm", 544, 330, 398, 316]];
+/** Where each number sits on the 1280 × 720 picture. The point it names comes from the 3D model. */
+const PARTS: [name: string, x: number, y: number, at: number[]][] = [["Cell wall", 150, 130, points.wall], ["Nucleus", 150, 300, points.nucleus], ["Cell membrane", 150, 470, points.membrane], ["Chloroplast", 1130, 130, points.chloroplast], ["Vacuole", 1130, 300, points.vacuole], ["Cytoplasm", 1130, 600, points.cytoplasm]];
 const COMPARE: [string, string, string][] = [["Cell membrane", "Yes", "Yes"], ["Cell wall", "Yes", "No"], ["Nucleus", "Yes", "Yes"], ["One large vacuole", "Yes", "No"], ["Chloroplasts", "In green parts", "No"]];
 const LENSES: [string, string, string][] = [["×10", "×4", "×40"], ["×10", "×10", "×100"], ["×10", "×40", "×400"], ["×5", "×40", "×200"]];
 
@@ -17,8 +19,8 @@ export function CellWorksheet({ answers = false }: { answers?: boolean }) {
       <section className="mt-3 rounded-xl p-3" style={panel(accent)}>
         <h2 className="text-sm font-bold"><Num n={1} accent={accent} />Name each part of this plant cell from a leaf.</h2>
         <div className="mt-1 flex items-center gap-4">
-          <svg viewBox="70 44 500 350" width="330" className="shrink-0" role="img" aria-label="A plant cell with six numbered parts"><CellDefs /><PlantCell seen={() => true} />
-            {PARTS.map(([name, x, y, toX, toY], i) => <g key={name}><path d={`M${x} ${y}L${toX} ${toY}`} stroke="#101820" strokeWidth="2" /><circle cx={toX} cy={toY} r="4" fill="#101820" /><circle cx={x} cy={y} r="17" fill={accent} /><text x={x} y={y + 7} textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff">{i + 1}</text></g>)}
+          <svg viewBox="110 30 1060 650" width="370" className="shrink-0" role="img" aria-label="A plant cell with six numbered parts"><image href={CELL_FILES.worksheet} width="1280" height="720" />
+            {PARTS.map(([name, x, y, [toX, toY]], i) => <g key={name}><path d={`M${x} ${y}L${toX} ${toY}`} stroke="#101820" strokeWidth="4" /><circle cx={toX} cy={toY} r="9" fill="#101820" stroke="#fff" strokeWidth="3" /><circle cx={x} cy={y} r="34" fill={accent} /><text x={x} y={y + 14} textAnchor="middle" fontSize="40" fontWeight="700" fill="#fff">{i + 1}</text></g>)}
           </svg>
           <ol className="space-y-2 text-sm">{PARTS.map(([name], i) => <li key={name}>{i + 1}. <Fill width={150}>{name}</Fill></li>)}</ol>
         </div>

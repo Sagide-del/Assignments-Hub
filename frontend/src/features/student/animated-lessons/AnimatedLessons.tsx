@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Captions, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Pause, Play, Printer, RotateCcw } from "lucide-react";
 import { printRecallSheet } from "../recall-print";
-import { CellStage, type CellPart } from "./CellStage";
 import { CellWorksheet } from "./CellWorksheet";
-import { CELL_AUDIO, CELL_QUESTIONS, CELL_SCENES, CELL_SECONDS, clock, PART_NOTES, placeAt, STOP_ANSWER, STOP_AT } from "./lesson-data";
-import "./lessons.css";
+import { CELL_FILES, CELL_MEGABYTES, CELL_QUESTIONS, CELL_SCENES, CELL_SECONDS, clock, PART_NOTES, PART_SHAPES, placeAt, STOP_ANSWER, STOP_AT, type CellPart } from "./lesson-data";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-40";
 const outline = `${button} border border-slate-300 bg-white text-slate-900`;
@@ -24,11 +22,11 @@ export function AnimatedLessons() {
   return (
     <section aria-label="Animated lessons" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <button type="button" onClick={() => open("the-cell")} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:border-slate-400">
-        <span aria-hidden="true" className="cell-paused block"><CellStage scene="plant" line={0} label="" /></span>
+        <img src={CELL_FILES.cover} alt="" width={1280} height={720} className="block h-auto w-full" />
         <span className="block border-t border-slate-200 p-4">
           <span className="block text-sm text-slate-600">Integrated Science</span>
           <span className="mt-0.5 block text-lg font-semibold text-[#101820]">The cell</span>
-          <span className="mt-2 flex items-center gap-1.5 text-sm text-slate-600"><Clock3 size={15} />{Math.round(CELL_SECONDS / 60)} minutes, with a voice</span>
+          <span className="mt-2 flex items-center gap-1.5 text-sm text-slate-600"><Clock3 size={15} />{Math.floor(CELL_SECONDS / 60)} min {Math.round(CELL_SECONDS % 60)} s, about {CELL_MEGABYTES.film} MB</span>
         </span>
       </button>
     </section>
@@ -36,7 +34,7 @@ export function AnimatedLessons() {
 }
 
 function CellLesson({ onBack }: { onBack: () => void }) {
-  const audio = useRef<HTMLAudioElement>(null), heard = useRef(0), waiting = useRef<number | null>(null);
+  const film = useRef<HTMLVideoElement>(null), heard = useRef(0), waiting = useRef<number | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [captions, setCaptions] = useState(true);
@@ -44,10 +42,11 @@ function CellLesson({ onBack }: { onBack: () => void }) {
   const [picked, setPicked] = useState<CellPart | null>(null);
   const [finished, setFinished] = useState(false);
   const [problem, setProblem] = useState(false);
+  const [lite, setLite] = useState(false);
   const { index, line } = placeAt(time), scene = CELL_SCENES[index], last = index === CELL_SCENES.length - 1;
 
   const play = () => {
-    const player = audio.current;
+    const player = film.current;
     if (!player) return;
     setProblem(false);
     setFinished(false);
@@ -60,8 +59,8 @@ function CellLesson({ onBack }: { onBack: () => void }) {
     });
   };
   /** Moves to a second of the lesson. It keeps playing if it was playing. */
-  const seek = (seconds: number, start = Boolean(audio.current && !audio.current.paused)) => {
-    const player = audio.current;
+  const seek = (seconds: number, start = Boolean(film.current && !film.current.paused)) => {
+    const player = film.current;
     setAsking(false);
     setPicked(null);
     setFinished(false);
@@ -78,7 +77,7 @@ function CellLesson({ onBack }: { onBack: () => void }) {
     if (!playing) return;
     let frame = 0;
     const follow = () => {
-      const player = audio.current;
+      const player = film.current;
       if (player && waiting.current === null) {
         const now = player.currentTime, was = heard.current;
         heard.current = now;
@@ -97,11 +96,16 @@ function CellLesson({ onBack }: { onBack: () => void }) {
     return () => cancelAnimationFrame(frame);
   }, [playing]);
   useEffect(() => {
-    const player = audio.current;
+    const player = film.current;
     return () => player?.pause();
   }, []);
+  /** Swaps the film for its sound alone, at the same place. */
+  const changeData = () => {
+    film.current?.pause();
+    waiting.current = heard.current;
+    setLite(!lite);
+  };
 
-  const pick = (part: CellPart) => setPicked(part);
   const found = picked === STOP_ANSWER;
   return (
     <article className="space-y-6">
@@ -110,14 +114,16 @@ function CellLesson({ onBack }: { onBack: () => void }) {
         <h2 className="text-2xl font-semibold tracking-tight text-[#101820]">The cell</h2>
         <p className="mt-1 text-sm text-slate-600">Integrated Science, Grade 8. Covers sub-strand 2.1, The Cell.</p>
       </header>
-      <audio ref={audio} src={CELL_AUDIO} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(CELL_SECONDS); setFinished(true); }}
-        onSeeked={(event) => { if (!asking) { heard.current = event.currentTarget.currentTime; setTime(heard.current); } }} onLoadedMetadata={(event) => { if (waiting.current !== null) { event.currentTarget.currentTime = waiting.current; waiting.current = null; } }} onError={() => { setPlaying(false); setProblem(true); }} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <section aria-label="Lesson player" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className={`relative ${playing ? "" : "cell-paused"}`}>
-            <CellStage scene={scene.id} line={asking ? 0 : line} onPick={asking && !found ? pick : undefined} label={asking ? "A plant cell. Choose a part." : `${scene.title}. ${scene.lines[line].text}`} />
+          <div className="relative bg-[#04090d]">
+            <video ref={film} key={lite ? "sound" : "film"} src={lite ? CELL_FILES.sound : CELL_FILES.film} poster={CELL_FILES.cover} preload="metadata" playsInline aria-label={`${scene.title}. ${scene.lines[line].text}`} className="block aspect-video h-auto w-full"
+              onClick={() => (playing ? film.current?.pause() : play())} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(CELL_SECONDS); setFinished(true); }}
+              onSeeked={(event) => { if (!asking) { heard.current = event.currentTarget.currentTime; setTime(heard.current); } }}
+              onLoadedMetadata={(event) => { if (waiting.current !== null) { event.currentTarget.currentTime = waiting.current; waiting.current = null; } }} onError={() => { setPlaying(false); setProblem(true); }} />
+            {asking ? <FindPart onPick={setPicked} found={picked === STOP_ANSWER} /> : null}
             {!playing && !asking && !finished && time === 0 ? (
-              <button type="button" onClick={play} aria-label="Play the lesson" className="absolute inset-0 grid w-full place-items-center bg-[#101820]/10"><span className="grid h-20 w-20 place-items-center rounded-full bg-[#101820] text-white shadow-lg"><Play size={34} fill="currentColor" className="ml-1" /></span></button>
+              <button type="button" onClick={play} aria-label="Play the lesson" className="absolute inset-0 grid w-full place-items-center"><span className="grid h-20 w-20 place-items-center rounded-full border-2 border-white/70 bg-[#101820]/85 text-white shadow-lg"><Play size={34} fill="currentColor" className="ml-1" /></span></button>
             ) : null}
           </div>
           {asking ? (
@@ -135,7 +141,7 @@ function CellLesson({ onBack }: { onBack: () => void }) {
               <div className="border-t border-slate-200 px-3 pb-3 pt-2 sm:px-4">
                 <input type="range" min={0} max={Math.floor(CELL_SECONDS)} step={1} value={Math.min(time, CELL_SECONDS)} onChange={(event) => seek(Number(event.target.value))} aria-label="Place in the lesson" aria-valuetext={`${clock(time)}, ${scene.title}`} className="h-8 w-full accent-[#101820]" />
                 <div className="flex items-center gap-1 sm:gap-2">
-                  <button type="button" onClick={playing ? () => audio.current?.pause() : finished ? () => seek(0, true) : play} className={dark}>{playing ? <Pause size={17} /> : <Play size={17} />}{playing ? "Pause" : finished ? "Replay" : "Play"}</button>
+                  <button type="button" onClick={playing ? () => film.current?.pause() : finished ? () => seek(0, true) : play} className={dark}>{playing ? <Pause size={17} /> : <Play size={17} />}{playing ? "Pause" : finished ? "Replay" : "Play"}</button>
                   <button type="button" disabled={index === 0} onClick={() => go(index - 1)} aria-label="Previous part" className={`${button} !px-3 text-slate-900`}><ChevronLeft size={20} /></button>
                   <button type="button" disabled={last} onClick={() => go(index + 1)} aria-label="Next part" className={`${button} !px-3 text-slate-900`}><ChevronRight size={20} /></button>
                   <span className="ml-auto whitespace-nowrap text-sm tabular-nums text-slate-600">{clock(time)} / {clock(CELL_SECONDS)}</span>
@@ -144,7 +150,8 @@ function CellLesson({ onBack }: { onBack: () => void }) {
               </div>
             </>
           )}
-          {problem ? <p role="alert" className="border-t border-slate-200 px-4 py-3 text-sm text-red-800">The sound did not load. Check your connection and press Play again. You can also read the lesson below.</p> : null}
+          {!asking ? <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-slate-200 px-4 py-2 text-sm text-slate-700"><input type="checkbox" checked={lite} onChange={changeData} className="h-5 w-5 accent-[#101820]" />Use less data: sound and captions only, about {CELL_MEGABYTES.sound} MB</label> : null}
+          {problem ? <p role="alert" className="border-t border-slate-200 px-4 py-3 text-sm text-red-800">The lesson did not load. Check your connection and press Play again. You can also read the lesson below.</p> : null}
         </section>
         <nav aria-label="Parts of the lesson" className="rounded-xl border border-slate-200 bg-white p-2">
           <ol>{CELL_SCENES.map((row, i) => (
@@ -159,6 +166,20 @@ function CellLesson({ onBack }: { onBack: () => void }) {
       <QuickQuestions />
       <PrintWorksheet />
     </article>
+  );
+}
+
+/** The plant cell with each part ready to be chosen. The outlines come from the same 3D model as the film. */
+function FindPart({ onPick, found }: { onPick: (part: CellPart) => void; found: boolean }) {
+  return (
+    <svg viewBox="0 0 1280 720" role="group" aria-label="A plant cell. Choose a part." className="absolute inset-0 h-full w-full bg-[#04090d]">
+      <image href={CELL_FILES.question} width="1280" height="720" />
+      {PART_SHAPES.map(({ part, words, path }) => (
+        <path key={part} d={path} role="button" tabIndex={found ? -1 : 0} aria-label={words} onClick={() => !found && onPick(part)}
+          onKeyDown={(event) => { if (!found && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onPick(part); } }}
+          fill="transparent" stroke={found && part === STOP_ANSWER ? "#b9d421" : "transparent"} strokeWidth="8" className="cursor-pointer outline-none hover:fill-white/15 focus-visible:stroke-white" />
+      ))}
+    </svg>
   );
 }
 

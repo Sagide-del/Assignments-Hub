@@ -1,10 +1,13 @@
 import lesson from "./cell-lesson.json";
-import type { CellPart } from "./CellStage";
+import shapes from "./cell-parts.json";
+
+export type CellPart = "wall" | "membrane" | "cytoplasm" | "nucleus" | "vacuole" | "chloroplast";
 
 export type Scene = { id: string; title: string; start: number; lines: { start: number; text: string }[] };
 export const CELL_SCENES: Scene[] = lesson.scenes;
 export const CELL_SECONDS = lesson.length;
-export const CELL_AUDIO = lesson.audio;
+export const CELL_FILES = lesson.files;
+export const CELL_MEGABYTES = lesson.megabytes;
 const lastBefore = (rows: { start: number }[], seconds: number) => Math.max(0, rows.filter((row) => seconds >= row.start - 0.02).length - 1);
 /** Which part, and which sentence in it, belongs to this second of the lesson. */
 export function placeAt(seconds: number) {
@@ -16,6 +19,8 @@ export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(
 /** The lesson stops just before the animal cell and asks the learner to find a part of the plant cell. */
 export const STOP_AT = CELL_SCENES.find((scene) => scene.id === "animal")!.start - 0.05;
 export const STOP_ANSWER: CellPart = "nucleus";
+/** Each part as an outline on the question picture, back to front. The words describe it without naming it. */
+export const PART_SHAPES = shapes as { part: CellPart; words: string; path: string }[];
 export const PART_NOTES: Record<CellPart, string> = {
   wall: "That is the cell wall. It supports the cell.",
   membrane: "That is the cell membrane. It controls what goes in and out.",
