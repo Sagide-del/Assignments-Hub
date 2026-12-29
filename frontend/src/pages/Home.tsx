@@ -66,6 +66,7 @@ const products = [
 
 const lessons = [
   ["/lessons/the-circulatory-system/", "/lessons/the-circulatory-system-cover.webp", "Grade 8", "How your heart moves blood around your body"],
+  ["/lessons/the-menstrual-cycle/", "/lessons/the-menstrual-cycle-cover.webp", "Grade 8", "The menstrual cycle, step by step"],
   ["/lessons/semiquavers-and-triplets/", "/lessons/semiquavers-and-triplets-cover.webp", "Grade 10", "Music and Dance: hear what fits inside one beat"],
 ];
 const samples = [
@@ -226,20 +227,20 @@ export default function Home() {
             <h2 id="revision-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
               Use these free, without an account
             </h2>
-            <div className="mt-8 grid gap-3 lg:grid-cols-2">
+            <div className="mt-8 grid gap-2 sm:gap-3 lg:grid-cols-3">
               {lessons.map(([href, picture, grade, title]) => (
-                <a key={href} href={href} className="grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl border border-white/15 bg-white/5 transition hover:border-[#B5E61D] sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-5">
+                <a key={href} href={href} className="grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl border border-white/15 bg-white/5 transition hover:border-[#B5E61D] sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-5 lg:grid-cols-1 lg:content-start lg:gap-0">
                   <img src={picture} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover sm:aspect-video" />
-                  <span className="py-3 pr-4 sm:py-4 sm:pr-5">
+                  <span className="py-3 pr-4 sm:py-4 sm:pr-5 lg:p-5">
                     <span className="block text-sm text-[#B5E61D]">Free animated lesson, {grade}</span>
                     <span className="mt-1 block font-bold sm:text-lg">{title}</span>
                   </span>
                 </a>
               ))}
             </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-2 grid gap-2 sm:mt-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               {samples.map(([href, title, note]) => (
-                <a key={href} href={href} className="flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:border-[#B5E61D]">
+                <a key={href} href={href} className="flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/5 px-5 py-3.5 transition sm:py-5 hover:border-[#B5E61D]">
                   <span>
                     <span className="block font-bold">{title}</span>
                     <span className="mt-1 block text-sm text-slate-300">{note}</span>

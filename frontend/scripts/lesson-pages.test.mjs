@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { generateLessons, pages, render } from './generate-lesson-pages.mjs';
 import { captureLandingSource } from '../public/revision/assets/landing-source.mjs';
 
-const [heart, rhythm] = pages;
+const [heart, cycle, rhythm] = pages;
 for (const page of pages) {
 const { path } = page, html = render(page);
 test(`${path} has its own search details and a playable film`, () => {
@@ -32,7 +32,10 @@ test(`every question on ${path} has one right answer among its choices`, () => {
 }
 test('only the heart page carries the licence credit for its models', () => {
   assert(render(heart).includes('CC BY-SA 4.0')); assert(render(heart).includes('Z-Anatomy'));
-  assert(!render(rhythm).includes('CC BY-SA')); assert(render(rhythm).includes('/lesson-audio/rhythm-question.mp3'));
+  for (const page of [cycle, rhythm]) assert(!render(page).includes('CC BY-SA')); assert(render(rhythm).includes('/lesson-audio/rhythm-question.mp3'));
+});
+test('the cycle page tells parents what the lesson is, and that it is not medical advice', () => {
+  const html = render(cycle); assert(html.includes('not medical advice')); assert(html.includes('sub-strand 2.3'));
 });
 test('the sitemap lists each page once and repeat builds match', async () => {
   const root = await mkdtemp(join(tmpdir(), 'lesson-')), file = join(root, 'sitemap.xml');
@@ -52,6 +55,7 @@ test('social links are kept by name only, the first one wins, and the server acc
     assert.equal(open('?from=facebook'), 'social/whatsapp');
     cookie = ''; seen.push(open('?from=0712345678')); assert.equal(seen.at(-1), 'lessons/the-circulatory-system');
     doc.body.dataset.blogSource = rhythm.path.slice(1, -1); cookie = ''; seen.push(open('')); assert.equal(seen.at(-1), 'lessons/semiquavers-and-triplets');
+    doc.body.dataset.blogSource = cycle.path.slice(1, -1); cookie = ''; seen.push(open('')); assert.equal(seen.at(-1), 'lessons/the-menstrual-cycle');
     const server = await readFile(new URL('../../backend/src/analytics/landing-source.ts', import.meta.url), 'utf8');
     for (const name of seen) assert(server.includes(`'${name}'`), name);
   } finally { names.forEach((k, i) => (saved[i] ? Object.defineProperty(globalThis, k, saved[i]) : delete globalThis[k])); }

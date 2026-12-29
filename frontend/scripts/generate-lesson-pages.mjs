@@ -7,7 +7,7 @@ import { shell } from './generate-public-revision.mjs';
 import { escapeHtml as e, origin } from './generate-revision.mjs';
 import { loadTypeScript } from './load-typescript.mjs';
 
-const { CIRCULATION, RHYTHM, clock } = await loadTypeScript(new URL('../src/features/student/animated-lessons/lesson-data.ts', import.meta.url));
+const { CIRCULATION, MENSTRUAL, RHYTHM, clock } = await loadTypeScript(new URL('../src/features/student/animated-lessons/lesson-data.ts', import.meta.url));
 const whatsapp = (text) => `https://wa.me/254748519923?text=${encodeURIComponent(text)}`;
 const outside = 'target="_blank" rel="noopener noreferrer"';
 /** Each page: its lesson, and the words that only this page needs. `share` is the picture that social media shows. */
@@ -20,7 +20,18 @@ export const pages = [
     ask: 'HEART. Please send me the answers to the circulatory system worksheet.', invite: 'How does your heart move blood around your body? A free 3D lesson for Grade 8',
     find: { heading: 'Find it on the heart', note: 'The heart is facing you, so its left side is on your right.', viewBox: '150 30 940 660' },
     who: 'It is for Grade 8. It builds on Grade 6 Science and Technology 1.3, Human circulatory system, so Grade 6 and 7 learners can use it too.',
-    account: 'A learner account has more animated lessons, topic practice with explained answers, timed mocks and 3D science labs.', more: ['/revision/grade-8/', 'Try free Grade 8 questions'],
+    account: 'A learner account has more animated lessons, topic practice with explained answers, timed mocks and 3D science labs.', more: ['/lessons/the-menstrual-cycle/', 'Watch another Grade 8 lesson'],
+  },
+  {
+    lesson: MENSTRUAL, path: '/lessons/the-menstrual-cycle/', updated: '2026-12-30', grade: 'Grade 8', worksheet: '/downloads/menstrual-cycle-worksheet-grade-8.pdf', share: '/share/menstrual-cycle.jpg',
+    title: 'The Menstrual Cycle: Free Grade 8 Video & Worksheet', h1: 'The menstrual cycle, step by step',
+    description: 'Watch a free 3D lesson on the menstrual cycle for Grade 8 learners in Kenya: the four stages, common challenges and a simple plan. Worksheet included.',
+    intro: 'Why do periods come, and why do they come again? A calm, clear lesson for girls and boys, with a plan for common challenges.',
+    ask: 'CYCLE. Please send me the answers to the menstrual cycle worksheet.', invite: 'A free, clear 3D lesson on the menstrual cycle for Grade 8 learners and parents',
+    find: { heading: 'Find it on the picture', note: 'You are looking at the organs from the front.', viewBox: '20 0 1240 700' },
+    who: 'It is for Grade 8 Integrated Science and covers the menstrual cycle in sub-strand 2.3, Reproduction in human beings.',
+    faq: ['Is it suitable for my child?', 'It follows what Grade 8 learners study at school. It uses plain words and 3D teaching models of the organs. It is general information, not medical advice, so see a health worker about any worry. Parents can watch it first.'],
+    account: 'A learner account has more animated lessons, topic practice with explained answers, timed mocks and 3D science labs.', more: ['/lessons/the-circulatory-system/', 'Watch the heart lesson'],
   },
   {
     lesson: RHYTHM, path: '/lessons/semiquavers-and-triplets/', updated: '2026-12-29', grade: 'Grade 10', worksheet: '/downloads/semiquavers-and-triplets-worksheet-grade-10.pdf', share: '/share/semiquavers-and-triplets.jpg',
@@ -33,10 +44,11 @@ export const pages = [
     account: 'A Grade 10 account has topic practice with explained answers, printable worksheets and the Music Studio.', more: ['/lessons/the-circulatory-system/', 'Watch another free lesson'],
   },
 ];
-const faqsOf = ({ lesson, who }) => [
+const faqsOf = ({ lesson, who, faq }) => [
   ['Do I need an account?', 'No. The film, the questions and the worksheet on this page are free and need no account.'],
   ['How much data does the lesson use?', `The film uses about ${lesson.megabytes.film} MB. If you have less data, the sound-only lesson uses about ${lesson.megabytes.sound} MB. Nothing downloads until you press play.`],
   ['Which grade is this lesson for?', who],
+  ...(faq ? [faq] : []),
   ['Can teachers use it in class?', 'Yes. Play the film, print the worksheet for your learners and ask us for the answers on WhatsApp. Check it against your own lesson plan first.'],
 ];
 function bodyOf(page) {

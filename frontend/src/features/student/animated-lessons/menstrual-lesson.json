@@ -1,0 +1,209 @@
+{
+ "files": {
+  "film": "/lessons/the-menstrual-cycle.mp4",
+  "sound": "/lesson-audio/menstrual-cycle.mp3",
+  "cover": "/lessons/the-menstrual-cycle-cover.webp",
+  "question": "/lessons/the-menstrual-cycle-question.webp",
+  "worksheet": "/lessons/the-menstrual-cycle-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 8,
+  "sound": 1.4
+ },
+ "length": 193.8,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why periods come, and why they come again?"
+    },
+    {
+     "start": 4.99,
+     "text": "Did you know that a human egg cell is smaller than the full stop at the end of a sentence? Yet it is one of the largest cells in the human body."
+    },
+    {
+     "start": 13.19,
+     "text": "Welcome to Assignment Hub. Today, we follow the menstrual cycle, step by step."
+    }
+   ]
+  },
+  {
+   "id": "everyone",
+   "title": "For everyone",
+   "start": 18.9,
+   "lines": [
+    {
+     "start": 19.65,
+     "text": "This lesson is for everyone, girls and boys. Periods are a healthy part of growing up. They are not an illness, and they are nothing to be ashamed of."
+    }
+   ]
+  },
+  {
+   "id": "organs",
+   "title": "Where it happens",
+   "start": 27.96,
+   "lines": [
+    {
+     "start": 28.71,
+     "text": "The cycle happens inside the body, low in the belly. Here are the organs, seen from the front."
+    },
+    {
+     "start": 34.33,
+     "text": "These two are the ovaries. They store the eggs."
+    },
+    {
+     "start": 37.18,
+     "text": "These are the fallopian tubes, also called oviducts. They lead to the uterus, or womb."
+    },
+    {
+     "start": 42.75,
+     "text": "We have opened the uterus, so that you can see its lining. The lining is the part that changes most during the cycle."
+    },
+    {
+     "start": 49.72,
+     "text": "Below it is the cervix, the narrow neck of the uterus. It opens into the vagina, which leads out of the body."
+    }
+   ]
+  },
+  {
+   "id": "days",
+   "title": "Counting the days",
+   "start": 56.32,
+   "lines": [
+    {
+     "start": 57.07,
+     "text": "The cycle is counted in days. Day one is the first day of bleeding."
+    },
+    {
+     "start": 61.66,
+     "text": "We will use twenty eight days as our example. But a cycle can be shorter or longer. For teenagers, twenty one to forty five days is common."
+    }
+   ]
+  },
+  {
+   "id": "menses",
+   "title": "Stage 1: Menstruation",
+   "start": 70.32,
+   "lines": [
+    {
+     "start": 71.07,
+     "text": "Stage one is menstruation, the period. The thick lining is no longer needed, so it breaks down."
+    },
+    {
+     "start": 77.13,
+     "text": "It leaves the body through the vagina, as blood and tissue. This usually takes two to seven days."
+    }
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Stage 2: The lining grows again",
+   "start": 83.01,
+   "lines": [
+    {
+     "start": 83.76,
+     "text": "In stage two, the lining grows again. It becomes thick and soft, with many tiny blood vessels."
+    },
+    {
+     "start": 89.89,
+     "text": "At the same time, in one of the ovaries, an egg is getting ready."
+    }
+   ]
+  },
+  {
+   "id": "release",
+   "title": "Stage 3: Ovulation",
+   "start": 93.73,
+   "lines": [
+    {
+     "start": 94.48,
+     "text": "Stage three is ovulation. The ovary lets go of an egg, and the tube sweeps it in."
+    },
+    {
+     "start": 99.84,
+     "text": "In our example, this is around day fourteen. But the day can change from cycle to cycle, so nobody can be sure of it just by counting."
+    }
+   ]
+  },
+  {
+   "id": "wait",
+   "title": "Stage 4: The lining waits",
+   "start": 108.26,
+   "lines": [
+    {
+     "start": 109.01,
+     "text": "In stage four, the egg moves slowly along the tube. The lining stays thick and ready."
+    },
+    {
+     "start": 114.4,
+     "text": "If the egg is not fertilised, it breaks down. The lining is not needed, so it breaks down too. A new period begins, and that is day one again."
+    },
+    {
+     "start": 123.22,
+     "text": "If an egg is fertilised, and settles in the lining, a pregnancy begins, and periods stop until after the birth."
+    }
+   ]
+  },
+  {
+   "id": "challenges",
+   "title": "Common challenges",
+   "start": 130.19,
+   "lines": [
+    {
+     "start": 130.94,
+     "text": "Some people have challenges with their periods. Many feel cramps, low in the belly. Warmth, rest, and gentle exercise can help."
+    },
+    {
+     "start": 138.89,
+     "text": "Periods can also be irregular. In the first few years, they may come early, or late. That is common."
+    },
+    {
+     "start": 145.04,
+     "text": "Very heavy bleeding, or bleeding between periods, is different. It needs a check at a clinic."
+    }
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "Make a plan",
+   "start": 150.31,
+   "lines": [
+    {
+     "start": 151.06,
+     "text": "So, make a plan. First, mark the first day of each period on a calendar."
+    },
+    {
+     "start": 155.79,
+     "text": "Next, keep a small kit ready: clean pads, spare underwear, and soap. Change the pad every four to six hours, and wash your hands before and after."
+    },
+    {
+     "start": 164.58,
+     "text": "Tell an adult you trust, and go to a clinic, if the pain keeps you from school, if a period lasts more than seven days, or if periods stop for three months."
+    },
+    {
+     "start": 173.79,
+     "text": "And if a friend is on her period, be kind. Never tease. Help her find a pad, or a teacher she trusts."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Keep learning",
+   "start": 179.98,
+   "lines": [
+    {
+     "start": 180.73,
+     "text": "So, next time you hear the word period, remember. It is the body clearing an old lining, and starting again."
+    },
+    {
+     "start": 187.3,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

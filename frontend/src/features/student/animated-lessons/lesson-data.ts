@@ -2,6 +2,8 @@ import cell from "./cell-lesson.json";
 import cellParts from "./cell-parts.json";
 import circulation from "./circulation-lesson.json";
 import circulationParts from "./circulation-parts.json";
+import menstrual from "./menstrual-lesson.json";
+import menstrualParts from "./menstrual-parts.json";
 import rhythm from "./rhythm-lesson.json";
 import rhythmParts from "./rhythm-parts.json";
 
@@ -70,6 +72,27 @@ export const CIRCULATION: Lesson = {
   ],
   worksheet: "Label the heart, follow the blood, work out a pulse and plan healthy habits.",
   credit: { text: "3D anatomy: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS), adapted. The film and its pictures are shared under", licence: "CC BY-SA 4.0", link: "https://creativecommons.org/licenses/by-sa/4.0/" },
+};
+
+export const MENSTRUAL: Lesson = {
+  ...menstrual, title: "The menstrual cycle", subject: "Integrated Science", about: "Integrated Science, Grade 8. Covers the menstrual cycle in sub-strand 2.3, Reproduction in human beings.",
+  find: {
+    stopAt: startOf(menstrual.scenes, "days") - 0.05, ask: "Tap the organs that store the eggs.", picture: "The organs where the cycle happens, seen from the front. Choose a part.", answer: "ovaries", shapes: menstrualParts,
+    notes: {
+      uterus: "That is the uterus, or womb. Its lining changes during the cycle.",
+      lining: "That is the lining of the uterus. It grows, then breaks down.",
+      cervix: "That is the cervix. It is the narrow neck of the uterus.",
+      tubes: "Those are the fallopian tubes, or oviducts. They lead to the uterus.",
+      ovaries: "Correct. The ovaries store the eggs.",
+    },
+  },
+  quick: [
+    { ask: "What is day 1 of the menstrual cycle?", options: ["The first day of bleeding", "The day of ovulation", "The last day of bleeding"], answer: "The first day of bleeding", why: "The days are counted from there until the next period starts." },
+    { ask: "What happens at ovulation?", options: ["The lining breaks down", "An ovary releases an egg", "The period ends"], answer: "An ovary releases an egg", why: "The egg then moves into the fallopian tube." },
+    { ask: "Achieng's period started on 3 March. The next one started on 31 March. How long was that cycle?", options: ["3 days", "28 days", "31 days"], answer: "28 days", why: "Count from 3 March up to 30 March. Day 1 of the next cycle is 31 March." },
+    { ask: "Which of these needs a check at a clinic?", options: ["A cycle of 30 days", "A period that lasts 4 days", "Bleeding between periods"], answer: "Bleeding between periods", why: "The other two are common in healthy cycles." },
+  ],
+  worksheet: "Label the organs, order the stages, work out cycle lengths and make a plan.",
 };
 
 export const RHYTHM: Lesson = {

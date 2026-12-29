@@ -4,15 +4,16 @@ import { ArrowLeft, Captions, CheckCircle2, ChevronLeft, ChevronRight, Clock3, P
 import { printRecallSheet } from "../recall-print";
 import { CellWorksheet } from "./CellWorksheet";
 import { CirculationWorksheet } from "./CirculationWorksheet";
+import { MenstrualWorksheet } from "./MenstrualWorksheet";
 import { RhythmWorksheet } from "./RhythmWorksheet";
-import { CELL, CIRCULATION, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
+import { CELL, CIRCULATION, MENSTRUAL, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-40";
 const outline = `${button} border border-slate-300 bg-white text-slate-900`;
 const dark = `${button} bg-[#101820] text-white`;
 
 type Sheet = (props: { answers?: boolean }) => ReactElement;
-const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
+const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "menstrual-cycle": { lesson: MENSTRUAL, Sheet: MenstrualWorksheet }, "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
 
 /** `keys` are the lessons that belong to this learner. */
 export function AnimatedLessons({ keys }: { keys: string[] }) {

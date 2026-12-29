@@ -14,6 +14,7 @@ export const BLOG_LANDING_SOURCES = [
  // The free lesson pages, and the links we post on our own social media pages.
  'lessons/the-circulatory-system',
  'lessons/semiquavers-and-triplets',
+ 'lessons/the-menstrual-cycle',
  'social/facebook',
  'social/instagram',
  'social/tiktok',
