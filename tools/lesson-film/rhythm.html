@@ -74,7 +74,7 @@ cap('steps','Step to the beat',L('beat',0)+2.0);strip('low',D[1],[...'1111']);
 rise($('<div class="card" style="left:800px;top:190px;width:420px;padding:22px 26px;font-size:30px;font-weight:700">1 beat = 1 crotchet<br><span style="color:#cfe94a">Say: taa</span></div>',by.one.el),L('beat',1)+4.6,L('beat',2)-.2);
 cap('one','Simple time: each beat divides into two',L('beat',2)+.4,L('beat',3)-.2,{y:640,size:32});under('one','2',L('beat',3)+.2,D[2]-1.2);strip('d2',D[2],[...'2222']);
 cap('four','4 equal notes in 1 beat',L('semi',0)+2.6,L('semi',0)+5.2,{y:640});cap('four','Semiquavers',L('semi',0)+5.4,L('semi',1)-.2,{y:640});under('four','4',L('semi',1)+.1,D[3]-1.1);strip('d4',D[3],[...'4444']);
-label(by.tails,'one','Quaver: one tail',95,570,L('semi',2)+1.6);label(by.tails,'two','Semiquaver: two tails',330,640,L('semi',2)+3.6);label(by.tails,'beams','Joined: two beams',850,90,L('semi',2)+5.4);
+label(by.tails,'one','Quaver: one tail',95,570,L('semi',2)+1.2);label(by.tails,'two','Semiquaver: two tails',330,640,L('semi',2)+2.6);label(by.tails,'beams','Joined: two beams',850,90,L('semi',2)+4.2);
 cap('one2','1 crotchet lasts as long as 4 semiquavers',L('semi',3)+.6,undefined,{y:640,size:32});under('b14','1',D[4]-.3,D[4]+1.55,D[4],0,2);under('b14','4',D[4]+1.6,END,D[4],2,2);
 cap('q0','1 quaver + 2 semiquavers',L('mix',0)+1.4,L('mix',0)+4.4,{y:640});under('q0','q',L('mix',0)+4.6,END);under('q','q',D[5]-1,END,D[5],0,4);under('q1','q',D[5]+2,END);
 cap('s0','2 semiquavers + 1 quaver',L('mix',1)+1.3,L('mix',1)+4.2,{y:640});under('s0','s',L('mix',1)+4.4,END);under('s','s',D[6]-1,END,D[6],0,4);under('s1','s',D[6]+2,END);

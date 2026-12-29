@@ -209,7 +209,7 @@ def split24(): return split('2','4')
 def split13(): return split('1','3')
 def tails():
     Notes('e',-4.1,.3,3.2,1.1); Notes('x',-1.75,.3,3.2,1.1); Notes('4',2.65,.3,4.4,1.1); c=camera((0,-10,2.4),(0,0,1.4),44); n=60
-    def at(f): c.location=mix((-1.3,-11.8,2.9),(1.0,-11.2,2.3),ease(f/n)); aim(c,(.1,0,1.5))
+    def at(f): c.location=mix((-1.1,-12.7,2.9),(.9,-12.3,2.4),ease(f/n)); aim(c,(.25,0,1.5))
     return at,n
 # ---------- four bars as a road, with a ball that lands on every note
 def roadshot(beats,sig,per_bar=2,sp=3.5,hold=12,small=False):
@@ -225,7 +225,7 @@ def roadshot(beats,sig,per_bar=2,sp=3.5,hold=12,small=False):
     ball=blob('ball',(0,0,0),.17,solid('bl','#ffb52e',.2,coat=.8,emit=.7),sub=4); L=[]
     for i,b,m,N,x in K:
         for j,h in enumerate(HIT[b]): L.append(((i+h)*BEAT,N.xs[j],N,j,m))
-    n=len(beats)*BEAT+hold; c=camera((0,-9,4),(0,0,1),42); top=.42+.27*k*2+.15
+    n=len(beats)*BEAT+hold; c=camera((0,-9,4),(0,0,1),42); LT=[(o,o.location.x) for o in bpy.data.objects if o.type=='LIGHT']; top=.42+.27*k*2+.15
     def at(f):
         a=max([l for l in L if l[0]<=f+1e-6],default=L[0],key=lambda l:l[0]); nx=min([l for l in L if l[0]>f+1e-6],default=None,key=lambda l:l[0]); g=(nx[0]-a[0]) if nx else BEAT*2; u=min(1,(f-a[0])/g); xb=a[1]+((nx[1]-a[1]) if nx else 0)*u; hb=min(1.5,.052*g)*4*u*(1-u) if nx else 0
         ball.location=(xb,-.42,top+.02+hb); e=math.exp(-(f-a[0])/5.5)
@@ -233,6 +233,7 @@ def roadshot(beats,sig,per_bar=2,sp=3.5,hold=12,small=False):
             if l[2] is not a[2]: l[2].lit(-1,0); tlit(l[4],0)
         a[2].lit(a[3],.15+.85*e); tlit(a[4],.10+.5*e)
         xc=X[0]-1+(X[-1]-X[0]-1.5)*min(1,f/(len(beats)*BEAT)); c.location=(xc-1.3,-11.2,4.0); aim(c,(xc+.6,0,1.2))
+        for o,ox in LT: o.location.x=ox+xc+1.0  # the lights travel with the camera, so the last bar is as bright as the first
     return at,n
 def road1(): return roadshot(list('242421m-'),'24')
 def road2(): return roadshot(list('131321m-'),'24')
