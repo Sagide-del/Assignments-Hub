@@ -230,7 +230,7 @@ export default function Home() {
               {lessons.map(([href, picture, grade, title]) => (
                 <a key={href} href={href} className="grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl border border-white/15 bg-white/5 transition hover:border-[#B5E61D] sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-5">
                   <img src={picture} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover sm:aspect-video" />
-                  <span className="py-4 pr-4 sm:pr-5">
+                  <span className="py-3 pr-4 sm:py-4 sm:pr-5">
                     <span className="block text-sm text-[#B5E61D]">Free animated lesson, {grade}</span>
                     <span className="mt-1 block font-bold sm:text-lg">{title}</span>
                   </span>
