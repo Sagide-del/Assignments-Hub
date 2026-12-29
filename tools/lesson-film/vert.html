@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf8"><style>
+@font-face{font-family:F;src:url(open-sans-bold.woff2);font-weight:700}@font-face{font-family:F;src:url(open-sans-semibold.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#04090d;font-family:F;color:#fff;font-weight:700}
+.s{position:absolute;inset:0;opacity:0}.s img{position:absolute;width:1080px;height:1920px}
+.shade{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(#04090d00,#04090de0 55%)}
+.c{position:absolute;left:70px;right:70px;top:1330px;text-align:center;font-size:62px;line-height:1.28;text-shadow:0 4px 30px #000}.c em{font-style:normal;color:#cfe94a}
+.logo{position:absolute;background:#fff;border-radius:18px}.logo svg{display:block;width:100%;height:100%}
+.lab{position:absolute;font-size:44px;padding:14px 30px;border-radius:18px;background:#07141be0;border:2px solid #ffffff38;white-space:nowrap}
+.e{position:absolute;left:60px;right:60px;text-align:center}
+</style><body><script>
+const J=window.LESSON,N=window.COUNT,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=x=>(x=cl(x))*x*(3-2*x),out=x=>1-(1-cl(x))**3,SC=i=>J.scenes.find(s=>s.id===i),END=J.length;
+const $=(h,p=document.body)=>{const d=document.createElement('div');d.innerHTML=h.trim();return p.appendChild(d.firstChild)};
+const S=[['wrist',0,'wrist',4.4],['heart',SC('heart').start+.3,'heartloop',.86,1],['open',SC('open').start,'opening',3.6],['right',SC('right').start,'flowright',4.4],['left',SC('left').start,'flowleft',4],['body',SC('body').start-.1,'fullbody',4.2],['end',SC('end').lines[0].start-.4,'heartloop',.86,1]].map(([id,at,seq,D,loop])=>{const el=$('<div class="s"><img></div>');return{id,at,seq,D,loop,el,im:el.firstChild}});
+S[6].im.style.filter='blur(16px) brightness(.42)';
+$('<div class="shade"></div>');const logo=(x,y,w)=>$(`<div class="logo" style="left:${x}px;top:${y}px;width:${w}px;height:${w*.32}px;padding:${w*.052}px ${w*.075}px"><svg viewBox="64 376 1336 332"><image href="logo.webp" width="1448" height="1086"/></svg></div>`);
+const T=[];const rise=(el,a,b)=>T.push(t=>{const k=out((t-a)/.45)*(1-ez((t-b)/.3));el.style.opacity=k;el.style.translate=`0 ${(1-out((t-a)/.45))*36}px`});
+const L=(i,n)=>SC(i).lines[n].start,E=S[6].at,cap=(h,a,b)=>rise($(`<div class="c">${h}</div>`),a,b);
+cap('Put two fingers on your wrist.<br><em>Can you feel a tap?</em>',.3,3.4);cap('Ever wondered what is<br><em>tapping back at you?</em>',L('heart',0)-.1,L('heart',1)-.3);cap('Did you know?<br>Your heart beats about <em>100,000 times</em> every day',L('heart',1),S[2].at-.1);
+cap('Four chambers.<br><em>Valves</em> keep blood<br>flowing one way',L('open',0),S[3].at-.1);cap('Right side:<br><em>to the lungs</em>, for oxygen<div style="font-size:34px;margin-top:14px;font-weight:600">Blue shows less oxygen. Real blood is always red.</div>',L('right',0),S[4].at-.1);cap('Left side:<br><em>to the rest of the body</em>',L('left',0),S[5].at-.1);cap('All the way around you,<br><em>with every beat</em>',L('body',0),E-.1);
+const wm=logo(60,200,300);rise(wm,.4,E-.2);
+rise(logo(190,520,700),E+.3,99);rise($('<div class="e" style="top:850px;font-size:66px;line-height:1.25">Science is easier<br>when you can see it.</div>'),E+.6,99);rise($('<div class="e" style="top:1070px;font-size:48px;color:#d6ebf2">Grade 8: watch the full lesson at</div>'),L('end',1)-.1,99);rise($('<div class="e" style="top:1150px"><span style="display:inline-block;background:#b9d421;color:#101820;font-size:60px;padding:22px 48px 26px;border-radius:24px">assignmenthub.co.ke</span></div>'),L('end',1)+.4,99);
+rise($('<div class="e" style="top:1400px;font-size:25px;line-height:1.5;font-weight:600;color:#c4d6dd">3D anatomy: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS), CC BY-SA 4.0, adapted. This film is shared under CC BY-SA 4.0.</div>'),E+1,99);
+const X=.7;window.draw=async t=>{S.forEach((s,i)=>{const n=S[i+1],b=n?n.at+X:99,on=t>=s.at&&t<b;s.el.style.display=on?'block':'none';if(!on)return;const k=t-s.at,m=N[s.seq],f=s.loop?Math.floor((k%s.D)/s.D*m+1e-4)%m:Math.round(cl(k/s.D)*(m-1)),u='../vseq/'+s.seq+'/'+String(f+1).padStart(4,'0')+'.jpg';if(s.u!==u){s.u=u;s.im.src=u}
+ let o=i?ez(k/X):1,z=1+.05*cl(k/((n?n.at:END)-s.at)),fl='';if(k<X&&i)z*=.8+.2*out(k/X);if(n&&t>n.at){const q=(t-n.at)/X;z*=1+.9*q*q;o*=1-ez(q);fl=`blur(${q*10}px)`}s.el.style.opacity=o;s.el.style.transform=`scale(${z})`;s.el.style.filter=fl});
+ document.querySelector('.shade').style.opacity=1-ez((t-E)/.5);for(const f of T)f(t);await Promise.all([...document.images].filter(i=>i.offsetParent!==null&&i.src).map(i=>i.decode().catch(()=>{})))};
+window.ready=Promise.all([document.fonts.load('700 20px F'),document.fonts.load('600 20px F')]);
+</script>
