@@ -320,7 +320,9 @@ if __name__=='__main__':
         fr=[float(x) for x in test.split(',')] if test else [i/k if n in LOOP else i/(k-1) for i in range(k)]
         for i,q in enumerate(fr):
             p=f'{HERE}tmp/s-{n}-{i}.png' if test else f'{OUT}{n}-{i:03d}.png'
-            if test or not os.path.exists(p): f(q); shoot(p)
+            if test or not os.path.exists(p):
+                f(q); shoot(p); DONE=globals().get('DONE',0)+1
+                if DONE>=26 and not test: sys.exit(3)          # start fresh: a long run gets slower and slower
         if not test: f(fr[-1]); anchors(n,f)
         if n=='chambers' and not test: masks(f,fr)
         print(n,len(fr),'frames',round(time.time()-T),'s',flush=True)
