@@ -222,12 +222,12 @@ export default function Home() {
             <h2 id="revision-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
               Use these free, without an account
             </h2>
-            <a href="/lessons/the-circulatory-system/" className="mt-8 grid items-center gap-5 overflow-hidden rounded-xl border border-white/15 bg-white/5 transition hover:border-[#B5E61D] sm:grid-cols-[minmax(0,20rem)_1fr]">
-              <img src="/lessons/the-circulatory-system-cover.webp" alt="" width="1280" height="720" loading="lazy" className="aspect-video w-full object-cover" />
-              <span className="px-5 pb-5 sm:py-5 sm:pl-0">
+            <a href="/lessons/the-circulatory-system/" className="mt-8 grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl border border-white/15 bg-white/5 transition hover:border-[#B5E61D] sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-5">
+              <img src="/lessons/the-circulatory-system-cover.webp" alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover sm:aspect-video" />
+              <span className="py-4 pr-4 sm:py-5 sm:pr-5">
                 <span className="block text-sm text-[#B5E61D]">Free animated lesson, Grade 8</span>
-                <span className="mt-1 block text-xl font-bold">How your heart moves blood around your body</span>
-                <span className="mt-1 block text-sm text-slate-300">Watch the film, answer the questions and print the worksheet</span>
+                <span className="mt-1 block font-bold sm:text-xl">How your heart moves blood around your body</span>
+                <span className="mt-1 hidden text-sm text-slate-300 sm:block">Watch the film, answer the questions and print the worksheet</span>
               </span>
             </a>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
