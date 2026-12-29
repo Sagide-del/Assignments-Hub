@@ -3,22 +3,23 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../src/features/student/${path}`, import.meta.url), "utf8");
-const scenes = JSON.parse(read("animated-lessons/cell-lesson.json"));
+const lesson = JSON.parse(read("animated-lessons/cell-lesson.json"));
 
-test("every part of the lesson has its sound and its words in order", () => {
-  let bytes = 0;
-  for (const scene of scenes) {
-    const file = new URL(`../public${scene.audio}`, import.meta.url);
-    assert.ok(existsSync(file), scene.audio);
-    bytes += statSync(file).size;
-    // 48 kbit/s, so the recording must be as long as the captions expect.
-    assert.ok(Math.abs(statSync(file).size / 6000 - scene.length) < 0.6, `${scene.id} matches its recording`);
-    scene.lines.forEach((line, i) => {
-      assert.ok(line.text.trim());
-      assert.ok(line.start < (scene.lines[i + 1]?.start ?? scene.length), `${scene.id} line ${i}`);
-    });
-  }
-  assert.ok(bytes < 1_200_000, "stays small enough for mobile data");
+test("the recording matches its captions, and the captions are in order", () => {
+  const file = new URL(`../public${lesson.audio}`, import.meta.url);
+  assert.ok(existsSync(file), lesson.audio);
+  // 56 kbit/s, so the size tells us how long the recording is.
+  assert.ok(Math.abs(statSync(file).size / 7000 - lesson.length) < 1);
+  assert.ok(statSync(file).size < 1_700_000, "stays small enough for mobile data");
+  const starts = lesson.scenes.flatMap((scene) => [scene.start, ...scene.lines.map((line) => line.start)]);
+  assert.deepEqual(starts, [...starts].sort((a, b) => a - b));
+  assert.equal(lesson.scenes[0].start, 0);
+  assert.ok(starts.at(-1) < lesson.length);
+  for (const line of lesson.scenes.flatMap((scene) => scene.lines)) assert.ok(line.text.trim());
+});
+
+test("every part of the lesson has a picture", () => {
+  for (const scene of lesson.scenes) assert.match(read("animated-lessons/CellStage.tsx"), new RegExp(`\\b${scene.id}: [A-Z]`), scene.id);
 });
 
 test("each quick question offers its own answer", () => {

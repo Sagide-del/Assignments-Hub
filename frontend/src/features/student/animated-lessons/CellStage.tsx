@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 
 /**
  * Every picture in "The Cell". `line` is the sentence being spoken, so the picture can always be worked out from the
@@ -23,6 +23,8 @@ const Defs = () => (
     <linearGradient id="cs-leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7cc04a" /><stop offset="1" stopColor="#3b8a2b" /></linearGradient>
     <linearGradient id="cs-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#33424e" /><stop offset=".4" stopColor="#6d7f8d" /><stop offset="1" stopColor="#26323c" /></linearGradient>
     <linearGradient id="cs-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f2fbff" stopOpacity=".95" /><stop offset="1" stopColor="#bfe0ee" stopOpacity=".8" /></linearGradient>
+    <linearGradient id="cs-back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f3f9f1" /><stop offset="1" stopColor="#dcebe4" /></linearGradient>
+    <pattern id="cs-skin" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#f3c6a6" />{[[0, 0], [-23, 20], [23, 20]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}><rect x="1.5" y="1.5" width="43" height="17" rx="7" fill="#fbe3d3" stroke="#c96f3e" strokeWidth="2" /><circle cx="23" cy="10" r="3.6" fill="#9a4fb0" /></g>)}</pattern>
     <pattern id="cs-onion" width="118" height="92" patternUnits="userSpaceOnUse">
       <rect width="118" height="92" fill="#fbeecb" />
       {[[0, 0], [-59, 46], [59, 46]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}><rect x="2" y="2" width="114" height="42" rx="9" fill="#fdf5dd" stroke="#b9822d" strokeWidth="3.5" /><circle cx="84" cy="25" r="7.5" fill="#a5641a" /></g>)}
@@ -102,6 +104,48 @@ function Field({ x, y, r, pattern, zoom = 1, id, tint }: { x: number; y: number;
       <circle cx={x} cy={y} r={r + 9} fill="#0c1319" />
       <g clipPath={`url(#${id})`}><rect className="cell-zoom" x={x - 700} y={y - 700} width="1400" height="1400" fill={`url(#${pattern})`} style={{ transform: `scale(${zoom})`, transformOrigin: `${x}px ${y}px` }} />{tint ? <circle cx={x} cy={y} r={r} fill={tint} /> : null}<circle cx={x} cy={y} r={r} fill="none" stroke="#0c1319" strokeOpacity=".22" strokeWidth="22" /></g>
     </g>
+  );
+}
+
+const HEAD = "M320 74 Q372 74 372 134 Q372 192 320 196 Q268 192 268 134 Q268 74 320 74Z", BODY = "M296 186 H344 V214 Q420 224 436 290 L446 440 H194 L204 290 Q220 224 296 214Z";
+/** A learner in school uniform; `cells` opens a close look at the cells in their skin. */
+function Learner({ cells, id }: { cells: boolean; id: string }) {
+  return (
+    <>
+    <g className="cell-step cell-glide" style={{ transform: cells ? "translateX(-150px)" : "none" }}>
+      <path d={BODY} fill="#1f7a3d" /><path d="M296 186 H344 V214 L320 246 L296 214Z" fill="#7a4a2b" /><path d="M294 212 L320 246 L346 212 L362 222 L330 276 L320 258 L310 276 L278 222Z" fill="#fff" />
+      <circle cx="267" cy="136" r="11" fill="#7a4a2b" /><circle cx="373" cy="136" r="11" fill="#7a4a2b" /><path d={HEAD} fill="#8a5633" /><path d="M264 126 Q258 58 320 56 Q382 58 376 126 Q364 96 320 94 Q276 96 264 126Z" fill="#1d1512" />
+      <circle cx="300" cy="134" r="5.5" fill="#1d1512" /><circle cx="340" cy="134" r="5.5" fill="#1d1512" /><path d="M302 162 Q320 176 338 162" stroke="#1d1512" strokeWidth="4" fill="none" strokeLinecap="round" />
+    </g>
+    <g className="cell-step cell-glide" style={{ opacity: cells ? 1 : 0, transform: cells ? "none" : "scale(.05)", transformOrigin: "214px 158px" }}>
+      <path d="M214 158 L396 84 M214 158 L396 322" stroke={INK} strokeWidth="2" strokeDasharray="6 6" /><circle cx="214" cy="158" r="9" fill="none" stroke={INK} strokeWidth="3" />
+      <Field id={id} x={470} y={204} r={130} pattern="cs-skin" zoom={1.5} /><Mid x={470} y={384}>Your skin cells</Mid>
+    </g>
+    </>
+  );
+}
+/** The full brand mark on white, so it reads on any background. */
+const Logo = ({ x, y, width }: { x: number; y: number; width: number }) => <g><rect x={x} y={y} width={width} height={width * 0.33} rx={width * 0.05} fill="#fff" stroke="#d6dee4" strokeWidth="1.5" /><svg x={x + width * 0.07} y={y + width * 0.058} width={width * 0.86} height={width * 0.214} viewBox="64 376 1336 332"><image href="/logo.webp" width="1448" height="1086" /></svg></g>;
+const Bud = ({ x, y, r }: { x: number; y: number; r: number }) => <g><circle cx={x} cy={y} r={r} fill="url(#cs-animal)" stroke="#d9731a" strokeWidth="4" /><circle cx={x} cy={y} r={r * 0.34} fill="url(#cs-nucleus)" /></g>;
+const SPLITS: [number, number, number][][] = [[[320, 200, 62]], [[276, 200, 50], [364, 200, 50]], [[282, 162, 42], [358, 162, 42], [282, 238, 42], [358, 238, 42]], [[320, 126, 34], [382, 150, 34], [408, 210, 34], [376, 264, 34], [310, 280, 34], [252, 248, 34], [250, 180, 34], [326, 206, 38]]];
+
+function Wonder({ line }: { line: number }) {
+  return (
+    <>
+      <Show when={line === 0 || line === 2} from="scale(1.25)"><Learner id="cs-f5" cells={line === 2} />
+        <g className="cell-step" style={{ opacity: line === 0 ? 1 : 0 }}>{[[140, 170, 92, -12], [500, 150, 110, 10], [96, 320, 58, 8], [552, 300, 66, -8]].map(([x, y, size, turn], i) => <g key={x} transform={`rotate(${turn} ${x} ${y})`}><text className="cell-ask" style={{ animationDelay: `${i * 0.25}s` }} x={x} y={y} textAnchor="middle" fontSize={size} fontWeight="800" fill={i % 2 ? "#0e6e6e" : "#a3bd12"}>?</text></g>)}</g>
+      </Show>
+      <Show when={line === 1} from="scale(.3)">{line === 1 ? SPLITS.map((cells, i) => <g key={i} className={i === 3 ? "cell-split-last" : "cell-split"} style={{ animationDelay: `${i * 1.25}s`, opacity: i ? 0 : undefined }}>{cells.map(([x, y, r]) => <Bud key={`${x}${y}`} x={x} y={y} r={r} />)}</g>) : null}<Mid x={320} y={386} size={25}>You, at the very start</Mid></Show>
+      <Show when={line >= 3} from="scale(.7)"><Logo x={130} y={104} width={380} /><Mid x={320} y={302} size={46}>Inside the cell</Mid><Mid x={320} y={342} size={22}>Integrated Science, Grade 8</Mid></Show>
+    </>
+  );
+}
+function End({ line }: { line: number }) {
+  return (
+    <>
+      <Show when={line === 0}><Learner id="cs-f6" cells /></Show>
+      <Show when={line >= 1} from="scale(.7)"><Logo x={110} y={120} width={420} /><Mid x={320} y={312} size={30}>Learn with understanding.</Mid><Mid x={320} y={352} size={24} fill="#0e6e6e">assignmenthub.co.ke</Mid></Show>
+    </>
   );
 }
 
@@ -227,11 +271,29 @@ function Matter({ line }: { line: number }) {
   );
 }
 
+const SCENES: Record<string, (props: { line: number; onPick?: (part: CellPart) => void }) => ReactNode> = { wonder: Wonder, cells: Cells, slide: Slide, plant: Plant, animal: Animal, compare: Compare, magnify: Magnify, matter: Matter, end: End };
+type Shot = { scene: string; line: number };
+
 export function CellStage({ scene, line, onPick, label }: Props) {
+  // The last scene stays for a moment, so one picture grows into the next instead of cutting.
+  const [shot, setShot] = useState<{ now: Shot; leaving?: Shot }>({ now: { scene, line } });
+  if (shot.now.scene !== scene) setShot({ now: { scene, line }, leaving: shot.now });
+  else if (shot.now.line !== line) setShot({ ...shot, now: { scene, line } });
+  const leaving = shot.leaving;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setShot((old) => (old.leaving === leaving ? { now: old.now } : old)), 1200);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+  const layers = leaving && leaving.scene !== scene ? [{ ...leaving, out: true }, { scene, line, out: false }] : [{ scene, line, out: false }];
   return (
     <svg viewBox="0 0 640 440" className="cell-stage block h-auto w-full" role={onPick ? "group" : "img"} aria-label={label} style={{ fontFamily: "'Assignment Hub Sans',Arial,sans-serif" }}>
-      <Defs /><rect width="640" height="440" fill="#eef5f0" />
-      {scene === "cells" ? <Cells line={line} /> : scene === "slide" ? <Slide line={line} /> : scene === "plant" ? <Plant line={line} onPick={onPick} /> : scene === "animal" ? <Animal line={line} /> : scene === "compare" ? <Compare line={line} /> : scene === "magnify" ? <Magnify line={line} /> : <Matter line={line} />}
+      <Defs /><rect width="640" height="440" fill="url(#cs-back)" />
+      <g aria-hidden="true" fill="#0e6e6e" opacity=".055">{[[70, 80, 60], [560, 370, 84], [590, 60, 34], [40, 380, 40], [330, 24, 26]].map(([x, y, r], i) => <circle key={x} className="cell-float" style={{ animationDelay: `${-i * 3}s` }} cx={x} cy={y} r={r} />)}</g>
+      {layers.map((row) => {
+        const Scene = SCENES[row.scene];
+        return <g key={row.scene} className={`cell-layer ${row.out ? "cell-out" : "cell-in"}`} aria-hidden={row.out || undefined}><Scene line={row.line} onPick={row.out ? undefined : onPick} /></g>;
+      })}
     </svg>
   );
 }

@@ -1,4 +1,12 @@
 .cell-step { transition: opacity 0.55s ease, transform 0.7s ease; }
+.cell-glide { transition: opacity 0.7s ease 0.2s, transform 1.3s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.cell-layer { transform-origin: 320px 220px; }
+.cell-in { animation: cell-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.32s both; }
+.cell-out { opacity: 0; pointer-events: none; animation: cell-out 0.5s ease-in both; }
+.cell-float { animation: cell-float 17s ease-in-out infinite; }
+.cell-ask { animation: cell-ask 2.6s ease-in-out infinite; }
+.cell-split { transform-origin: 320px 200px; animation: cell-split 1.6s ease-in-out both; }
+.cell-split-last { transform-origin: 320px 200px; animation: cell-split-last 1s ease-out both; }
 .cell-zoom { transition: transform 1.4s ease-in-out; }
 .cell-now { animation: cell-now 1.5s ease-in-out infinite; }
 .cell-breathe { animation: cell-breathe 5s ease-in-out infinite; transform-origin: 320px 220px; }
@@ -8,9 +16,15 @@
 .cell-water { animation: cell-water 1.8s ease-in infinite; }
 .cell-cover { animation: cell-cover 3.6s ease-in-out forwards; transform-origin: 214px 298px; }
 .cell-peel { animation: cell-peel 2.2s ease-out both; }
-.cell-paused *:not(.cell-peel, .cell-cover) { animation-play-state: paused !important; }
+.cell-paused *:not(.cell-peel, .cell-cover, .cell-layer, .cell-split, .cell-split-last) { animation-play-state: paused !important; }
 .cell-stage [role="button"]:focus { outline: none; }
 .cell-stage [role="button"]:focus-visible { filter: drop-shadow(0 0 3px #101820) drop-shadow(0 0 3px #101820); }
+@keyframes cell-in { from { opacity: 0; transform: scale(0.72); } }
+@keyframes cell-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.4); } }
+@keyframes cell-float { 50% { transform: translate(16px, -22px); } }
+@keyframes cell-ask { 50% { transform: translateY(-12px); } }
+@keyframes cell-split { 0% { opacity: 0; transform: scale(0.86); } 22%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.08); } }
+@keyframes cell-split-last { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes cell-now { 50% { filter: brightness(1.13) drop-shadow(0 0 7px rgb(255 190 20 / 0.95)); } }
 @keyframes cell-breathe { 50% { transform: scale(1.012, 0.99); } }
 @keyframes cell-drift { 50% { transform: translate(3px, 3px); } }
