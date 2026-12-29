@@ -117,7 +117,7 @@ function CellLesson({ onBack }: { onBack: () => void }) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <section aria-label="Lesson player" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="relative bg-[#04090d]">
-            <video ref={film} key={lite ? "sound" : "film"} src={lite ? CELL_FILES.sound : CELL_FILES.film} poster={CELL_FILES.cover} preload="metadata" playsInline aria-label={`${scene.title}. ${scene.lines[line].text}`} className="block aspect-video h-auto w-full"
+            <video ref={film} key={lite ? "sound" : "film"} src={lite ? CELL_FILES.sound : CELL_FILES.film} poster={CELL_FILES.question} preload="metadata" playsInline aria-label={`${scene.title}. ${scene.lines[line].text}`} className="block aspect-video h-auto w-full"
               onClick={() => (playing ? film.current?.pause() : play())} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(CELL_SECONDS); setFinished(true); }}
               onSeeked={(event) => { if (!asking) { heard.current = event.currentTarget.currentTime; setTime(heard.current); } }}
               onLoadedMetadata={(event) => { if (waiting.current !== null) { event.currentTarget.currentTime = waiting.current; waiting.current = null; } }} onError={() => { setPlaying(false); setProblem(true); }} />

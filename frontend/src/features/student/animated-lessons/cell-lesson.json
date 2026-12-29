@@ -1,5 +1,15 @@
 {
- "audio": "/lesson-audio/the-cell.mp3",
+ "files": {
+  "film": "/lessons/the-cell.mp4",
+  "sound": "/lesson-audio/the-cell.mp3",
+  "cover": "/lessons/the-cell-cover.webp",
+  "question": "/lessons/the-cell-question.webp",
+  "worksheet": "/lessons/the-cell-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 8,
+  "sound": 1.4
+ },
  "length": 205.82,
  "scenes": [
   {

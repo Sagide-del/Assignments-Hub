@@ -210,7 +210,8 @@ def animalshot():
     studio(); animal(); c=camera((0,-6,9),(0,-.1,0),50,f=4); f=orbit(c,(3.4,-5.2,5.4),(0,-6.0,9.0),(.4,0,0),(0,-.1,0)); f.anchors={'membrane':(-1.75,1.35,.36),'nucleus':(.05,.08,.8),'cytoplasm':(1.1,.15,.25),'vacuole':(1.35,-.85,.4)}; return f
 def alpha(f): bpy.context.scene.render.film_transparent=True; return f
 def plantcut(): return alpha(plantshot())
-def animalcut(): return alpha(animalshot())
+def animalcut():
+    f=alpha(animalshot()); bpy.context.scene.camera.data.lens=44; return f
 def root():
     light((-5,-4,8),900,5,'#fff1dc'); light((6,3,5),700,4,'#9fe3ff'); w=solid('rw','#e9d8ac',.45,sss=.5,bump=.3,scale=5,color2='#d9bd84'); cy=film('rc','#efe0b0','#fff9e0',clear=.45,glow=.15,bump=.2); m=film('rv','#4fb4ee','#c9f0ff',clear=.5,glow=.2,rough=.03); nn=solid('rn','#7a35b5',.35,sss=.3,emit=.1,coat=.5)
     def cellr(y,hair):
