@@ -34,6 +34,7 @@ import { Worksheets } from './worksheets/Worksheets';
 import { worksheetsAvailable } from './worksheets/worksheet-data';
 import { useStudentContentScope } from '../../hooks/useStudentContentScope';
 import { gradeNumber } from '../../utils/gradeTier';
+import { lessonKeys } from './animated-lessons/lesson-access';
 import WeeklyTimetable from '../../pages/study-hub/timetable';
 
 const AnimatedLessons=lazy(()=>import('./animated-lessons/AnimatedLessons').then(m=>({default:m.AnimatedLessons})));
@@ -62,9 +63,9 @@ export function MyResourcesPage() {
   const section=params.get('section');
   const scope=useStudentContentScope();
   const grade=useAuthStore(s=>s.user?.grade);
-  const worksheets=worksheetsAvailable(scope.data?.grade??gradeNumber(grade),scope.data?[...scope.data.subjects,...(scope.data.assignment_subjects??[])]:undefined);
-  // The first lesson, The Cell, is a Grade 8 topic.
-  const lessons=(scope.data?.grade??gradeNumber(grade))===8;
+  const learnerGrade=scope.data?.grade??gradeNumber(grade),subjects=scope.data?[...scope.data.subjects,...(scope.data.assignment_subjects??[])]:undefined;
+  const worksheets=worksheetsAvailable(learnerGrade,subjects);
+  const lessonList=lessonKeys(learnerGrade,subjects),lessons=lessonList.length>0;
   const view:View=VIEWS.includes(section as View)&&(section!=='WORKSHEETS'||worksheets)&&(section!=='LESSONS'||lessons) ? section as View : 'REVIEW';
   const setView=(value:string)=>setParams({section:value});
   const userId=useAuthStore(s=>s.user?.id);
@@ -151,7 +152,7 @@ export function MyResourcesPage() {
 
       {status && (view==='MARKETPLACE'||view==='LIBRARY') ? <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{status}</p> : null}
 
-      {view === 'REVIEW' ? <LearningRecovery /> : view === 'MISTAKES' ? <MyMistakes /> : view === 'CARDS' ? <RevisionCards /> : view === 'WORKSHEETS' ? <Worksheets /> : view === 'LESSONS' ? <Suspense fallback={<EmptyState title="Loading lessons..." />}><AnimatedLessons /></Suspense> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
+      {view === 'REVIEW' ? <LearningRecovery /> : view === 'MISTAKES' ? <MyMistakes /> : view === 'CARDS' ? <RevisionCards /> : view === 'WORKSHEETS' ? <Worksheets /> : view === 'LESSONS' ? <Suspense fallback={<EmptyState title="Loading lessons..." />}><AnimatedLessons keys={lessonList} /></Suspense> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
         <EmptyState title="Loading resources..." />
       ) : listingsQuery.isError || purchasesQuery.isError ? (
         <EmptyState title="Resources are temporarily unavailable." />

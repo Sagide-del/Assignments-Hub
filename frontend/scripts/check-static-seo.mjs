@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const audiencePaths = ['/teachers/', '/trainees/', '/free-revision/', '/teachers/schemes-of-work/', '/trainees/interview-questions/', '/lessons/the-circulatory-system/'];
+const audiencePaths = ['/teachers/', '/trainees/', '/free-revision/', '/teachers/schemes-of-work/', '/trainees/interview-questions/', '/lessons/the-circulatory-system/', '/lessons/semiquavers-and-triplets/'];
 export function checkAudience(html, path) {
   assert(html.includes(`rel="canonical" href="https://assignmenthub.co.ke${path}"`), `${path} canonical`);
   assert.match(html, /<h1>/);

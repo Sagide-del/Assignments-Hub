@@ -1,0 +1,22 @@
+[
+ {
+  "part": "quaver-first",
+  "words": "Card A. Three joined notes. A second beam joins the last two.",
+  "path": "M640 120L910 120L910 360L640 360Z"
+ },
+ {
+  "part": "all-semiquavers",
+  "words": "Card B. Four joined notes with two beams.",
+  "path": "M940 120L1210 120L1210 360L940 360Z"
+ },
+ {
+  "part": "triplet",
+  "words": "Card C. Three joined notes with one beam and a small 3 above.",
+  "path": "M640 400L910 400L910 640L640 640Z"
+ },
+ {
+  "part": "quaver-last",
+  "words": "Card D. Three joined notes. A second beam joins the first two.",
+  "path": "M940 400L1210 400L1210 640L940 640Z"
+ }
+]

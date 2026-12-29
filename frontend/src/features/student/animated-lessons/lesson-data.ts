@@ -2,12 +2,14 @@ import cell from "./cell-lesson.json";
 import cellParts from "./cell-parts.json";
 import circulation from "./circulation-lesson.json";
 import circulationParts from "./circulation-parts.json";
+import rhythm from "./rhythm-lesson.json";
+import rhythmParts from "./rhythm-parts.json";
 
 export type Scene = { id: string; title: string; start: number; lines: { start: number; text: string }[] };
 export type Quick = { ask: string; options: string[]; answer: string; why: string };
 export type Lesson = {
   title: string; subject: string; about: string;
-  files: { film: string; sound: string; cover: string; question: string; worksheet: string };
+  files: { film: string; sound: string; cover: string; question: string; worksheet?: string };
   /** What each choice uses, in MB. The learner sees this before playing. */
   megabytes: { film: number; sound: number };
   length: number; scenes: Scene[];
@@ -68,4 +70,24 @@ export const CIRCULATION: Lesson = {
   ],
   worksheet: "Label the heart, follow the blood, work out a pulse and plan healthy habits.",
   credit: { text: "3D anatomy: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS), adapted. The film and its pictures are shared under", licence: "CC BY-SA 4.0", link: "https://creativecommons.org/licenses/by-sa/4.0/" },
+};
+
+export const RHYTHM: Lesson = {
+  ...rhythm, title: "Semiquavers and triplets", subject: "Music and Dance", about: "Music and Dance, Grade 10. Covers sub-strand 1.1, Rhythm.",
+  find: {
+    stopAt: 125.75, ask: "Tap the pattern that the drum played.", picture: "Four cards, each with one beat of written notes. Choose a card.", answer: "quaver-last", shapes: rhythmParts,
+    notes: {
+      "quaver-first": "Card A starts with the longer note. The drum ended with it.",
+      "all-semiquavers": "Card B has four equal notes. The drum played three in each beat.",
+      triplet: "Card C has three equal notes. In the drum pattern, the last note was longer.",
+      "quaver-last": "Correct. Two semiquavers, then one quaver.",
+    },
+  },
+  quick: [
+    { ask: "How many semiquavers last as long as one crotchet?", options: ["2", "3", "4"], answer: "4", why: "One crotchet is two quavers, and each quaver is two semiquavers." },
+    { ask: "What is a triplet?", options: ["Three beats in one bar", "Three equal notes in the time of two", "Any three notes joined by a beam"], answer: "Three equal notes in the time of two", why: "The two notes are of the same kind. A small 3 marks the triplet." },
+    { ask: "Which rhythm name fits one quaver, then two semiquavers?", options: ["ta, te-fe", "ta-fa, te", "ta-te-ti"], answer: "ta, te-fe", why: "The longer note comes first, then the two quick ones." },
+    { ask: "How many semiquavers fill one bar of 3/8 time?", options: ["3", "6", "12"], answer: "6", why: "The bar has three quaver beats, and each one holds two semiquavers." },
+  ],
+  worksheet: "Name the notes, complete the bars, group semiquavers and write your own rhythms.",
 };

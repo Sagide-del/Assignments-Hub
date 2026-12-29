@@ -11,8 +11,9 @@ export const BLOG_LANDING_SOURCES = [
  'blog/individualized-study-timetables',
  'blog/short-topic-based-tests',
  'blog/role-of-virtual-labs',
- // The free lesson page, and the links we post on our own social media pages.
+ // The free lesson pages, and the links we post on our own social media pages.
  'lessons/the-circulatory-system',
+ 'lessons/semiquavers-and-triplets',
  'social/facebook',
  'social/instagram',
  'social/tiktok',

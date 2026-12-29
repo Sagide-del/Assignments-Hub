@@ -4,16 +4,18 @@ import { ArrowLeft, Captions, CheckCircle2, ChevronLeft, ChevronRight, Clock3, P
 import { printRecallSheet } from "../recall-print";
 import { CellWorksheet } from "./CellWorksheet";
 import { CirculationWorksheet } from "./CirculationWorksheet";
-import { CELL, CIRCULATION, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
+import { RhythmWorksheet } from "./RhythmWorksheet";
+import { CELL, CIRCULATION, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-40";
 const outline = `${button} border border-slate-300 bg-white text-slate-900`;
 const dark = `${button} bg-[#101820] text-white`;
 
 type Sheet = (props: { answers?: boolean }) => ReactElement;
-const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet } };
+const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
 
-export function AnimatedLessons() {
+/** `keys` are the lessons that belong to this learner. */
+export function AnimatedLessons({ keys }: { keys: string[] }) {
   const [params, setParams] = useSearchParams();
   const open = (lesson: string | null) => {
     const next = new URLSearchParams(params);
@@ -22,11 +24,12 @@ export function AnimatedLessons() {
     setParams(next);
     window.scrollTo({ top: 0 });
   };
-  const key = params.get("lesson"), chosen = Object.entries(LESSONS).find(([id]) => id === key)?.[1];
+  const mine = Object.entries(LESSONS).filter(([id]) => keys.includes(id));
+  const key = params.get("lesson"), chosen = mine.find(([id]) => id === key)?.[1];
   if (chosen) return <LessonPage key={key} {...chosen} onBack={() => open(null)} />;
   return (
     <section aria-label="Animated lessons" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {Object.entries(LESSONS).map(([id, { lesson }]) => (
+      {mine.map(([id, { lesson }]) => (
         <button key={id} type="button" onClick={() => open(id)} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:border-slate-400">
           <img src={lesson.files.cover} alt="" width={1280} height={720} className="block h-auto w-full" />
           <span className="block border-t border-slate-200 p-4">
