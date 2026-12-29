@@ -1,0 +1,8 @@
+The circulatory system: film and pictures (files that start with the-circulatory-system)
+3D anatomy: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS).
+Source: https://github.com/Z-Anatomy/Models-of-human-anatomy at commit 6ffffec1d9b17ed3db355903bbd762582cb2328e
+Original BodyParts3D notice: CC-BY-SA 2.1 Japan.
+Changes: parts selected, cut open, coloured, lit, animated and filmed. Blood cells, the air sac, cut vessels,
+blood tube, food and blood pressure monitor are Assignment Hub's own models.
+The film and pictures are shared under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+The Assignment Hub name and logo are not part of that licence. No endorsement is implied.

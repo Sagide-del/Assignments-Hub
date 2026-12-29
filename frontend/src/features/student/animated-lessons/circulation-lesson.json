@@ -1,0 +1,234 @@
+{
+ "files": {
+  "film": "/lessons/the-circulatory-system.mp4",
+  "sound": "/lesson-audio/circulation.mp3",
+  "cover": "/lessons/the-circulatory-system-cover.webp",
+  "question": "/lessons/the-circulatory-system-question.webp",
+  "worksheet": "/lessons/the-circulatory-system-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 9,
+  "sound": 1.5
+ },
+ "length": 211.51,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Put two fingers on the inside of your wrist, and press gently. Can you feel a tap?"
+    },
+    {
+     "start": 6.44,
+     "text": "Ever wondered what is tapping back at you?"
+    },
+    {
+     "start": 9.23,
+     "text": "Did you know that your heart beats about one hundred thousand times every day, even while you sleep?"
+    },
+    {
+     "start": 15.28,
+     "text": "Welcome to Assignment Hub. Today, we follow your blood, all the way around the body."
+    }
+   ]
+  },
+  {
+   "id": "system",
+   "title": "What the system is made of",
+   "start": 20.88,
+   "lines": [
+    {
+     "start": 21.63,
+     "text": "Your circulatory system has three main parts: the heart, the blood vessels, and the blood."
+    },
+    {
+     "start": 27.16,
+     "text": "It works like a delivery service. It brings oxygen and food to every part of your body, and takes waste away."
+    }
+   ]
+  },
+  {
+   "id": "heart",
+   "title": "Meet the heart",
+   "start": 33.58,
+   "lines": [
+    {
+     "start": 34.33,
+     "text": "This is the heart. It sits in your chest, between your lungs, behind the breastbone."
+    },
+    {
+     "start": 39.17,
+     "text": "It is about the size of your fist, and it is made of strong muscle."
+    },
+    {
+     "start": 43.2,
+     "text": "See the small vessels on its surface? They feed the heart muscle itself."
+    },
+    {
+     "start": 47.7,
+     "text": "So, what is inside? Let us open it up."
+    }
+   ]
+  },
+  {
+   "id": "inside",
+   "title": "Inside the heart",
+   "start": 50.48,
+   "lines": [
+    {
+     "start": 51.23,
+     "text": "Inside there are four spaces, called chambers. We are facing the person, so their left side is on your right."
+    },
+    {
+     "start": 57.61,
+     "text": "The two upper chambers are the atria, also called auricles. They receive blood coming into the heart."
+    },
+    {
+     "start": 63.94,
+     "text": "The two lower chambers are the ventricles. They pump blood out of the heart."
+    },
+    {
+     "start": 68.39,
+     "text": "Look at the walls. The left ventricle has the thickest wall, because it pumps blood to almost the whole body."
+    },
+    {
+     "start": 74.72,
+     "text": "These flaps are valves. They open to let blood through, then shut, so that it cannot flow back."
+    }
+   ]
+  },
+  {
+   "id": "flow",
+   "title": "Follow the blood",
+   "start": 80.19,
+   "lines": [
+    {
+     "start": 80.94,
+     "text": "Now, let us follow the blood. Blood with little oxygen is shown in blue, but your real blood is always red."
+    },
+    {
+     "start": 87.58,
+     "text": "It comes back from the body, into the right atrium. Then it moves down, into the right ventricle."
+    },
+    {
+     "start": 93.39,
+     "text": "The right ventricle pumps it out, through the pulmonary artery, to the lungs."
+    },
+    {
+     "start": 97.9,
+     "text": "In the lungs, blood picks up oxygen, and gives out carbon dioxide, which you breathe out."
+    },
+    {
+     "start": 103.32,
+     "text": "Now rich in oxygen, it returns to the left atrium, and moves down, into the left ventricle."
+    },
+    {
+     "start": 109.07,
+     "text": "Then the left ventricle pumps it out, through the aorta, to the rest of the body."
+    },
+    {
+     "start": 113.73,
+     "text": "So, in one full trip, blood passes through the heart twice. This is called double circulation."
+    }
+   ]
+  },
+  {
+   "id": "vessels",
+   "title": "Three kinds of blood vessels",
+   "start": 119.59,
+   "lines": [
+    {
+     "start": 120.34,
+     "text": "Blood travels in three kinds of vessels. Arteries carry blood away from the heart. Their walls are thick, because the blood is under high pressure."
+    },
+    {
+     "start": 128.74,
+     "text": "Veins carry blood back to the heart. Their walls are thinner, and many have valves, to stop blood flowing backwards."
+    },
+    {
+     "start": 135.27,
+     "text": "Capillaries are the smallest. Their walls are only one cell thick."
+    },
+    {
+     "start": 139.5,
+     "text": "Here, oxygen and food pass out to your cells. Carbon dioxide and other wastes pass in."
+    }
+   ]
+  },
+  {
+   "id": "blood",
+   "title": "What is in blood?",
+   "start": 145.16,
+   "lines": [
+    {
+     "start": 145.91,
+     "text": "And what is blood made of? A little more than half of it is a pale yellow liquid, called plasma. It carries food, and wastes."
+    },
+    {
+     "start": 153.46,
+     "text": "Red blood cells carry oxygen."
+    },
+    {
+     "start": 155.93,
+     "text": "White blood cells help to fight germs."
+    },
+    {
+     "start": 158.69,
+     "text": "And platelets help blood to clot, when you get a cut."
+    }
+   ]
+  },
+  {
+   "id": "pulse",
+   "title": "Measure your pulse",
+   "start": 161.86,
+   "lines": [
+    {
+     "start": 162.61,
+     "text": "Remember that tap on your wrist? Each time the heart pumps, a wave runs along your arteries. That is your pulse."
+    },
+    {
+     "start": 169.55,
+     "text": "Count the taps for thirty seconds, then multiply by two. That gives you the beats in one minute."
+    },
+    {
+     "start": 175.43,
+     "text": "Now jog on the spot, and count again. It goes up, because your muscles need more oxygen."
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "title": "Look after your heart",
+   "start": 180.78,
+   "lines": [
+    {
+     "start": 181.53,
+     "text": "So how do you keep this system healthy? Be active every day. Eat fruits and vegetables, with less salt and fat. Drink enough clean water, and never smoke."
+    },
+    {
+     "start": 190.94,
+     "text": "Some people have high blood pressure, and it often has no signs. A simple check at a clinic can find it early."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Keep learning",
+   "start": 197.89,
+   "lines": [
+    {
+     "start": 198.64,
+     "text": "So next time you feel that tap on your wrist, remember. That is your heart, sending blood all around your body."
+    },
+    {
+     "start": 205.01,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

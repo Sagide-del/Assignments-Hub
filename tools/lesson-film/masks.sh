@@ -1,0 +1,3 @@
+# chambers with one kind of part lit and the rest dark, then in-between frames
+for k in ${1:-atria ventricles wall valves}; do for i in $(seq -f %03g 0 17); do echo "$k $i"; done; done | xargs -P2 -L1 sh -c 'ffmpeg -v error -y -i cout/chambers-$1.png -i cout/mask-$0-$1.png -filter_complex "[0]format=gbrp,split[a][b];[b]eq=brightness=-0.02:saturation=.55,format=gbrp,lutrgb=r=val*.34:g=val*.34:b=val*.34[d];[1]format=gray,gblur=0.8,format=gbrp[m];[d][a][m]maskedmerge" cout/in-$0-$1.png'
+for k in ${2:-chambers in-atria in-ventricles in-wall in-valves}; do echo $k; done | xargs -P2 -I{} bash cseq.sh {} 1.15 loop

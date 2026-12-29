@@ -1,6 +1,6 @@
 import { Num, panel, Rule, SheetFooter, SheetHeader, washed } from "../../../components/print/Sheet";
 import { sheetAccent } from "../../../components/print/sheet-theme";
-import { CELL_FILES } from "./lesson-data";
+import { CELL } from "./lesson-data";
 import points from "./cell-points.json";
 
 const accent = sheetAccent("Integrated Science");
@@ -19,7 +19,7 @@ export function CellWorksheet({ answers = false }: { answers?: boolean }) {
       <section className="mt-3 rounded-xl p-3" style={panel(accent)}>
         <h2 className="text-sm font-bold"><Num n={1} accent={accent} />Name each part of this plant cell from a leaf.</h2>
         <div className="mt-1 flex items-center gap-4">
-          <svg viewBox="110 30 1060 650" width="370" className="shrink-0" role="img" aria-label="A plant cell with six numbered parts"><image href={CELL_FILES.worksheet} width="1280" height="720" />
+          <svg viewBox="110 30 1060 650" width="370" className="shrink-0" role="img" aria-label="A plant cell with six numbered parts"><image href={CELL.files.worksheet} width="1280" height="720" />
             {PARTS.map(([name, x, y, [toX, toY]], i) => <g key={name}><path d={`M${x} ${y}L${toX} ${toY}`} stroke="#101820" strokeWidth="4" /><circle cx={toX} cy={toY} r="9" fill="#101820" stroke="#fff" strokeWidth="3" /><circle cx={x} cy={y} r="34" fill={accent} /><text x={x} y={y + 14} textAnchor="middle" fontSize="40" fontWeight="700" fill="#fff">{i + 1}</text></g>)}
           </svg>
           <ol className="space-y-2 text-sm">{PARTS.map(([name], i) => <li key={name}>{i + 1}. <Fill width={150}>{name}</Fill></li>)}</ol>

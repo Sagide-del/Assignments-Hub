@@ -1,0 +1,98 @@
+<!doctype html><meta charset="utf8"><style>
+@font-face{font-family:F;src:url(open-sans-bold.woff2);font-weight:700}@font-face{font-family:F;src:url(open-sans-semibold.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0}body{width:1280px;height:720px;overflow:hidden;background:#04090d;font-family:F;color:#fff;font-weight:600}
+.s,.s>img,.s .w,.s .w>img{position:absolute;inset:0;width:1280px;height:720px}.s{overflow:hidden;opacity:0;will-change:transform}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#0000 55%,#02060a99 100%);pointer-events:none}
+.lab{position:absolute;white-space:nowrap;font-size:25px;font-weight:700;padding:8px 18px;border-radius:12px;background:#07141bd9;border:1.5px solid #ffffff38;box-shadow:0 8px 26px #0008}
+.lab.on{background:#b9d421;color:#101820;border-color:#b9d421}
+svg.o{position:absolute;inset:0;overflow:visible}
+.h{position:absolute;left:0;right:0;text-align:center;font-weight:700;text-shadow:0 3px 24px #000c}
+.cap{display:inline-block;padding:9px 26px 10px;border-radius:16px;background:#07141bd9;border:1.5px solid #ffffff30;box-shadow:0 10px 30px #0007;text-shadow:none}
+.logo{position:absolute;background:#fff;border-radius:22px;box-shadow:0 18px 60px #0009}.logo svg{display:block;width:100%;height:100%}
+.chap{position:absolute;left:40px;top:34px;font-size:22px;font-weight:700;padding:9px 18px 9px 14px;border-radius:12px;background:#07141bd9;border:1.5px solid #ffffff30;display:flex;gap:12px;align-items:center}.chap i{width:8px;height:24px;border-radius:4px;background:#b9d421}
+.row{position:absolute;left:190px;width:900px;height:58px;border-radius:14px;background:#0b1c25e6;border:1.5px solid #ffffff2b;font-size:25px;font-weight:700}.row b{position:absolute;left:26px;top:11px}.row svg{position:absolute;top:13px}.row.on{border-color:#b9d421;background:#16303ae6}.row small{position:absolute;left:628px;top:15px;font-size:19px;color:#d9ecc0}
+.fld{position:absolute;border-radius:50%;overflow:hidden;box-shadow:0 0 0 14px #0a1218,0 0 0 17px #ffffff33,0 30px 80px #000b}.fld img{position:absolute;transform-origin:50% 50%}
+.fld:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 70px #2b1602b8}
+.eq{position:absolute;left:60px;bottom:52px;font-size:46px;font-weight:700;padding:14px 30px;border-radius:18px;background:#07141be0;border:1.5px solid #ffffff38}.eq em{font-style:normal;color:#cfe94a}
+.tick{position:absolute;left:700px;width:520px;height:64px;border-radius:14px;background:#0b1c25e6;border:1.5px solid #ffffff2b;font-size:26px;font-weight:700;padding:13px 0 0 72px}.tick svg{position:absolute;left:22px;top:17px}
+.trip{position:absolute;left:700px;width:500px;border-radius:18px;background:#0b1c25e6;border:1.5px solid #ffffff2b;padding:20px 26px 22px}.trip b{font-size:22px;color:#cfe94a;display:block;margin-bottom:6px}.trip span{font-size:29px;font-weight:700}
+.big{position:absolute;left:760px;top:150px;width:420px;height:420px}.num{position:absolute;text-align:center;font-weight:700}
+</style><body><script>
+const J=window.LESSON,O='../out/',S='../cseq/',A=window.ANCH,$=(h,p=document.body)=>{const d=document.createElement('div');d.innerHTML=h.trim();const e=d.firstChild;p.appendChild(e);return e};
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=x=>(x=cl(x))*x*(3-2*x),out=x=>1-(1-cl(x))**3,inn=x=>cl(x)**2.2,L=(s,i)=>J.scenes.find(x=>x.id===s).lines[i]?.start,SC=s=>J.scenes.find(x=>x.id===s).start,END=J.length;
+const pad=n=>String(n).padStart(4,'0');
+
+const shots=[];const add=(id,at,seq,D,via,o={})=>shots.push({id,at,seq,D,via,fx:640,fy:360,z1:1,...o});const BEAT=.86,Z={z1:1.05};
+add('wrist',0,'wrist',9,'fade');add('beat0',L('wonder',2)-.35,'@heartloop',BEAT,'dive',{px:604,py:307,...Z});add('title',L('wonder',3)-.3,'!wrist',1,'soft',{blur:14,dim:.5});
+add('body',SC('system')+.05,'fullbody',12.4,'soft');
+add('chest',SC('heart')+.05,'chest',5.6,'dive',{px:655,py:460});add('beat',L('heart',1)-.35,'beating',4.6,'dive',{px:650,py:429});add('cor',L('heart',2)-.3,'@heartloop',BEAT,'soft',Z);add('open',L('heart',3)-.5,'opening',3.6,'soft');
+add('in',SC('inside')+.25,'@chambers',1.15,'fade');
+add('right',SC('flow')+.05,'@flowright',5.2,'soft');add('sac',L('flow',3)-.35,'airsac',5.6,'dive',{px:1000,py:440});add('left',L('flow',4)-.3,'@flowleft',5.2,'soft');add('twice',L('flow',6)-.3,'@heartloop',BEAT,'soft',Z);
+add('artery',SC('vessels')+.05,'artery',9.0,'push');add('vein',L('vessels',1)-.35,'vein',6.6,'push');add('cap',L('vessels',2)-.3,'capillary',10.2,'dive');
+add('plasma',SC('blood')+.05,'plasma',8,'soft');add('red',L('blood',1)-.35,'blood',2.8,'dive');add('white',L('blood',2)-.3,'white',3.2,'soft');add('plate',L('blood',3)-.3,'platelets',3.6,'soft');
+add('wave',SC('pulse')+.05,'~fullbody',5.4,'soft');add('count',L('pulse',0)+4.6,'@wrist2',BEAT,'dive',{px:560,py:420});add('jog',L('pulse',2)-.35,'@heartloop',.5,'soft',Z);
+add('food',SC('care')+.05,'food',9.6,'soft');add('monitor',L('care',1)-.35,'monitor',6.6,'push');
+add('hand',SC('end')+.05,'@wrist2',BEAT,'soft');add('end',L('end',1)-.35,'!fullbody',1,'soft',{blur:14,dim:.45});
+const N=window.COUNT;
+for(const s of shots){s.el=$('<div class="s"><div class="w"></div></div>');s.w=s.el.firstChild;s.im=$('<img>',s.w);if(s.blur)s.im.style.filter=`blur(${s.blur}px) brightness(${s.dim})`;s.vig=$('<div class="vig"></div>',s.el)}
+const by=Object.fromEntries(shots.map(s=>[s.id,s]));
+const logo=(p,x,y,w)=>$(`<div class="logo" style="left:${x}px;top:${y}px;width:${w}px;height:${w*.32}px;padding:${w*.052}px ${w*.075}px"><svg viewBox="64 376 1336 332"><image href="logo.webp" width="1448" height="1086"/></svg></div>`,p);
+const tl=[];const anim=(el,at,off,f)=>tl.push([el,at,off,f]);
+const rise=(el,at,off=END+9)=>anim(el,at,off,(e,k,q)=>{e.style.opacity=k*(1-q);e.style.transform=`translateY(${(1-k)*22}px)`});
+// labels: a dot on the part, a line, then the name
+function label(shot,p,text,x,y,at,o={}){const el=$(`<div class="lab" style="left:${x}px;top:${y}px">${text}</div>`,shot.w),sv=$(`<svg class="o" width="1280" height="720"><path fill="none" stroke="#fff" stroke-width="2.5"/><circle r="7" fill="#b9d421" stroke="#fff" stroke-width="2.5"/><circle class="p" r="7" fill="none" stroke="#b9d421" stroke-width="3"/></svg>`,shot.w);shot.w.appendChild(el);const w=el.offsetWidth,h=el.offsetHeight;if(o.right)el.style.left=(x-w)+'px';const X=o.right?x:x,ex=(o.right?(p[0]>x-w/2?x:x-w):(p[0]<x+w/2?x:x+w)),ey=y+h/2,pa=sv.querySelector('path'),sp=0;let len=Math.hypot(ex-p[0],ey-p[1]);pa.setAttribute('d',`M${p[0]} ${p[1]}L${ex} ${ey}`);pa.style.strokeDasharray=len;for(const c of sv.querySelectorAll('circle')){c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1])}
+ tl.push([el,at,o.off??END+9,(e,k,q,t)=>{if(o.track){const T=o.track,f=cl((t-shot.at)/shot.D)*(T.length-1),i=Math.floor(f),u=T[i],v=T[Math.min(i+1,T.length-1)],px=u[0]+(v[0]-u[0])*(f-i),py=u[1]+(v[1]-u[1])*(f-i);pa.setAttribute('d',`M${ex} ${ey}L${px} ${py}`);len=Math.hypot(ex-px,ey-py);pa.style.strokeDasharray=len;for(const c of sv.querySelectorAll('circle')){c.setAttribute('cx',px);c.setAttribute('cy',py)}}const a=cl((t-at)/.25),b=ez((t-at-.1)/.45),c=out((t-at-.42)/.4);sv.style.opacity=a*(1-q);pa.style.strokeDashoffset=(o.track?-1:1)*len*(1-b);const r=((t-at)%1.8)/1.8,pu=sv.querySelector('.p');pu.setAttribute('r',7+r*20);pu.style.opacity=(1-r)*(o.till&&t>o.till?0:1);e.style.opacity=c*(1-q);e.style.transform=`translateX(${(1-c)*(o.right?-14:14)}px)`;if(o.till)e.classList.toggle('on',t<o.till)}])}
+
+
+const tr=(n,k)=>A[n][k],lt=(shot,n,k,text,x,y,at,o={})=>label(by[shot],tr(n,k)[0],text,x,y,at,{track:tr(n,k),...o}),lp=(shot,n,k,...r)=>label(by[shot],tr(n,k)[0],...r);
+for(const c of J.scenes.slice(1,-1)){const e=$(`<div class="chap"><i></i>${c.title}</div>`);e.style.zIndex=50;rise(e,c.start+.7,c.start+5)}
+const wm=logo(document.body,1092,30,152);wm.style.zIndex=60;wm.style.borderRadius='10px';anim(wm,SC('system')+.4,L('end',1)-.4,(e,k,q)=>{e.style.opacity=k*(1-q)*.96});
+const pop=(l,a)=>anim(l,a,END+9,(e,k,q,t)=>{const z=out((t-a)/.8);e.style.opacity=k;e.style.transform=`scale(${.82+.18*z})`});
+{const s=by.title,l=logo(s.el,370,170,540),a=s.at;pop(l,a+.25);rise($('<div class="h" style="top:385px;font-size:70px">The circulatory system</div>',s.el),a+1.1);rise($('<div class="h" style="top:484px;font-size:29px;color:#d6ebf2">How blood travels around your body</div>',s.el),a+1.5)}
+{const s=by.end,a=s.at;pop(logo(s.el,340,150,600),a+.4);rise($('<div class="h" style="top:385px;font-size:44px">Learn with understanding.</div>',s.el),a+1.2);rise($('<div class="h" style="top:456px;font-size:32px;color:#cfe94a">assignmenthub.co.ke</div>',s.el),a+1.7);rise($('<div class="h" style="top:604px;font-size:17px;line-height:1.5;color:#c4d6dd">3D anatomy: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D<br>(Kousaku Okubo, DBCLS), CC BY-SA 4.0, adapted. This film is shared under CC BY-SA 4.0.</div>',s.el),a+2.2)}
+const cap=(id,txt,at,off,o={})=>{const n=shots[shots.indexOf(by[id])+1];rise($(`<div class="h" style="top:${o.y||596}px;font-size:${o.size||32}px;${o.x!==undefined?`left:${o.x}px;right:auto;width:${o.w}px`:''}"><span class="cap">${txt}</span></div>`,by[id].el),at,off??(n?n.at-.3:END+9))};
+cap('wrist','Feel for a tap',L('wonder',0)+3.6,L('wonder',1)-.2);cap('beat0','100,000 beats every day',L('wonder',2)+2.0);
+{const g=L('system',0);[['Heart',g+2.7],['Blood vessels',g+3.5],['Blood',g+4.6]].forEach(([w,a],i)=>rise($(`<div class="tick" style="left:80px;width:330px;top:${240+i*84}px"><svg width="34" height="30"><path d="M4 16l10 10L31 4" fill="none" stroke="#b9d421" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>${w}</div>`,by.body.el),a,L('system',1)+.2));cap('body','Brings oxygen and food',L('system',1)+2.2,L('system',1)+4.2);cap('body','Takes waste away',L('system',1)+4.5)}
+lt('chest','chest','lung','Lungs',250,120,L('heart',0)+2.9,{right:1});lt('chest','chest','bone','Breastbone',1000,140,L('heart',0)+3.7);lt('chest','chest','heart','Heart',1000,470,L('heart',0)+.7);
+cap('beat','About the size of your fist',L('heart',1)+.7,L('heart',1)+2.2);cap('beat','Strong muscle',L('heart',1)+2.5);
+label(by.cor,window.COR,'Vessels that feed the heart',790,250,L('heart',2)+.7);
+cap('in','Four chambers',L('inside',0)+1.4,L('inside',0)+3.0,{y:634});
+{const a=L('inside',0)+3.2,b=L('inside',1)-.2;rise($('<div class="lab" style="left:52px;top:330px">Their right side</div>',by.in.el),a,b);rise($('<div class="lab" style="right:52px;top:330px">Their left side</div>',by.in.el),a,b)}
+// one part at a time: the rest goes dark
+{const s=by.in,g=k=>L('inside',k);s.over=[];for(const [n,a,b] of [['atria',g(1)+.1,g(2)-.05],['ventricles',g(2)+.1,g(3)-.05],['wall',g(3)+.1,g(4)-.05],['valves',g(4)+.1,SC('flow')+.2]]){const m=$('<img style="opacity:0">',s.w);s.over.push([m,'in-'+n]);tl.push([m,a,b,(e,k,q,t)=>{e.style.opacity=ez((t-a)/.55)*(1-ez((t-b)/.55))}])}
+lp('in','chambers','ra','Right atrium',250,200,g(1)+.7,{right:1,off:g(2)-.2});lp('in','chambers','la','Left atrium',985,190,g(1)+1.4,{off:g(2)-.2});cap('in','Atria (auricles): blood comes in',g(1)+2.4,g(2)-.2);
+lp('in','chambers','rv','Right ventricle',300,560,g(2)+.7,{right:1,off:g(3)-.2});lp('in','chambers','lv','Left ventricle',985,470,g(2)+1.4,{off:g(3)-.2});cap('in','Ventricles: blood is pumped out',g(2)+2.4,g(3)-.2,{y:634});
+label(by.in,[848,408],'Thickest wall',985,430,g(3)+1.6,{off:g(4)-.2});
+lp('in','chambers','valve1','Valve',250,330,g(4)+.6,{right:1});lp('in','chambers','valve2','Valve',985,250,g(4)+.9);cap('in','Blood flows one way only',g(4)+3.0,undefined,{y:634})}
+{const g=k=>L('flow',k);cap('right','Blue here means less oxygen. Real blood is always red.',g(0)+2.6,g(1)-.2,{y:634,size:28});
+label(by.right,[470,170],'From the body',300,110,g(1)+.8,{right:1});lp('right','flowright','ra','Right atrium',300,330,g(1)+2.1,{right:1});lp('right','flowright','rv','Right ventricle',300,560,g(1)+4.3,{right:1});label(by.right,[818,270],'Pulmonary artery',935,170,g(2)+2.0);cap('right','To the lungs',g(2)+2.6,undefined,{y:634});
+lt('sac','airsac','cap','Capillary',960,610,g(3)+.4);cap('sac','Air sac in the lung',g(3)+.4,g(3)+1.9,{y:110});cap('sac','Oxygen goes in',g(3)+2.0,g(3)+2.9,{y:110});cap('sac','Carbon dioxide comes out',g(3)+3.0,undefined,{y:110});
+lp('left','flowleft','pveins','From the lungs',960,240,g(4)+.8);label(by.left,[690,268],'Left atrium',960,350,g(4)+2.0);cap('left','The pulmonary artery is hidden here, to show the left atrium.',g(4)+.8,g(5)-.4,{y:640,size:24});lp('left','flowleft','lv','Left ventricle',960,540,g(4)+4.0);lp('left','flowleft','aorta','Aorta: to the body',330,90,g(5)+2.0,{right:1});
+[['Trip 1','Heart &rarr; lungs &rarr; heart',g(6)+1.2,190],['Trip 2','Heart &rarr; body &rarr; heart',g(6)+2.0,320]].forEach(([a,b,t,y])=>rise($(`<div class="trip" style="top:${y}px"><b>${a}</b><span>${b}</span></div>`,by.twice.el),t));rise($('<div class="h" style="left:700px;width:500px;right:auto;top:462px;font-size:36px;color:#cfe94a">Double circulation</div>',by.twice.el),g(6)+4.0)}
+{const g=k=>L('vessels',k);cap('artery','Artery: away from the heart',g(0)+2.6,undefined,{size:34});lt('artery','artery','wall','Thick wall',900,130,g(0)+5.2);
+cap('vein','Vein: back to the heart',g(1)+.6,undefined,{y:634,size:34});lt('vein','vein','wall','Thinner wall',170,96,g(1)+2.2);lt('vein','vein','valve','Valve',830,90,g(1)+3.6);
+cap('cap','Capillary: the smallest vessel',g(2)+.6,g(3)-.2,{y:634,size:34});lt('cap','capillary','wall','Wall: one cell thick',900,120,g(2)+2.0,{off:g(3)-.1});cap('cap','Oxygen and food go out',g(3)+.8,g(3)+2.6,{y:634,size:34});cap('cap','Carbon dioxide and waste come in',g(3)+2.8,undefined,{y:634,size:34})}
+{const g=k=>L('blood',k);lt('plasma','plasma','plasma','Plasma: a little over half',800,190,g(0)+2.6);lt('plasma','plasma','white','White cells and platelets',800,370,g(0)+5.0);lt('plasma','plasma','red','Red blood cells',800,540,g(0)+5.6);
+cap('red','Red blood cells carry oxygen',g(1)+.3);cap('white','White blood cells fight germs',g(2)+.3,undefined,{y:634});cap('plate','Platelets help blood to clot',g(3)+.3,undefined,{y:634})}
+{const g=k=>L('pulse',k);cap('wave','A wave runs along your arteries',g(0)+2.6);cap('count','This is your pulse',g(0)+5.2,g(1)-.2);
+label(by.count,A.wrist2.artery[0],'Artery in the wrist',300,140,g(0)+5.4,{right:1,off:g(1)-.2});
+const b=$('<div class="big"><svg width="420" height="420"><circle cx="210" cy="210" r="186" fill="#07141be6" stroke="#ffffff2b" stroke-width="16"/><circle class="r" cx="210" cy="210" r="186" fill="none" stroke="#b9d421" stroke-width="16" stroke-linecap="round" transform="rotate(-90 210 210)"/></svg><div class="num" style="left:0;width:420px;top:92px;font-size:120px;line-height:1.1" id="n"></div><div class="num" style="left:0;width:420px;top:236px;font-size:28px" id="u">taps</div><div class="num" style="left:0;width:420px;top:282px;font-size:24px;color:#cfe94a" id="s"></div></div>',by.count.el),C=2*Math.PI*186,q=x=>b.querySelector(x);
+tl.push([b,g(1)-.1,END+9,(e,k,z,t)=>{const u=cl((t-g(1)-.4)/2.0),two=t>g(1)+3.4;e.style.opacity=k;e.style.transform=`scale(${.9+.1*k})`;q('.r').style.strokeDasharray=C;q('.r').style.strokeDashoffset=C*(1-u);q('#n').textContent=two?72:Math.round(36*u);q('#u').textContent=two?'beats in one minute':'taps';q('#s').textContent=two?'Example: 36 × 2 = 72':Math.round(30*u)+' seconds'}]);
+rise($('<div class="trip" style="top:200px"><b>Example, at rest</b><span>72 beats a minute</span></div>',by.jog.el),g(2)+.4);rise($('<div class="trip" style="top:330px"><b>Example, after jogging</b><span>120 beats a minute</span></div>',by.jog.el),g(2)+1.9)}
+{const g=L('care',0),h=L('care',1);[['Be active every day',2.6],['Eat fruits and vegetables',4.1],['Less salt and fat',5.6],['Drink enough clean water',6.8],['Never smoke',8.1]].forEach(([w,a],i,r)=>cap('food',w,g+a,i<4?g+r[i+1][1]-.25:undefined,{y:604,size:36}));cap('monitor','High blood pressure often has no signs',h+1.6,h+3.9,{y:634});cap('monitor','A simple check can find it early',h+4.1,undefined,{y:634})}
+cap('hand','That is your heart at work',L('end',0)+3.2);
+const T=1.0,cache=new Map();
+function src(img,u){if(img._u!==u){img._u=u;img.src=u}}
+window.draw=async t=>{shots.forEach((s,i)=>{const nx=shots[i+1],a=s.at,b=nx?nx.at+T:END+1,on=t>=a-.02&&t<b;s.el.style.display=on?'block':'none';if(!on)return;s.el.style.zIndex=i;const c=s.seq[0],n=s.seq.replace(/^[!~@]/,'');
+ let k=t-a;if(c==='=')src(s.im,O+n.slice(1));else{const M=N[n]-1;let f=c==='!'?M:c==='@'?Math.floor(((k+.0005+(s.ph||0))%s.D)/s.D*(M+1)):Math.round(cl(k/s.D)*M);if(c==='~')f=M-f;src(s.im,S+n+'/'+pad(f+1)+'.jpg')}
+ const z0=s.z0??1,z1=s.z1??1.055,life=(nx?nx.at:END)-a,h='!=@'.includes(c)?cl(k/life):cl((k-s.D*.8)/Math.max(2,life-s.D*.8));let sc=z0+(z1-z0)*('!=@'.includes(c)?h:ez(h));s.w.style.transformOrigin=`${s.ox??640}px ${s.oy??360}px`;s.w.style.transform=`scale(${sc})`;
+ // arriving
+ let op=1,tf='',fl='',cp='',mk='';const p=cl(k/T);if(k<T){if(s.via==='fade')op=ez(p);else if(s.via==='soft'){op=ez(p);tf=`scale(${1.07-.07*out(p)})`}else if(s.via==='dive'){op=ez((p-.3)/.45);tf=`scale(${.62+.38*out((p-.2)/.8)})`;fl=`blur(${(1-out((p-.25)/.6))*9}px)`;const m=inn(p)*150;mk=`radial-gradient(ellipse 100% 100% at 50% 50%,#000 ${m*.45}%,#0000 ${m*.5+22}%)`;if(p>.93)mk=''}else if(s.via==='push'){const e=ez(p);tf=`translateX(${(1-e)*100}%)`}else if(s.via==='iris'){cp=`circle(${inn(p)*980+4}px at ${s.px}px ${s.py}px)`}}
+ // leaving
+ if(nx&&t>nx.at){const q=cl((t-nx.at)/T);if(nx.via==='dive'){op=1-ez((q-.35)/.45);tf=`scale(${1+2.6*inn(q)})`;fl=`blur(${inn(q)*12}px)`;s.el.style.transformOrigin=`${nx.px||640}px ${nx.py||360}px`}else if(nx.via==='push'){const e=ez(q);tf=`translateX(${-e*34}%)`;fl=`brightness(${1-.55*e})`}else if(nx.via==='soft')tf=`scale(${1+.06*ez(q)})`}else s.el.style.transformOrigin='640px 360px';
+ s.el.style.opacity=op;s.el.style.transform=tf;s.el.style.filter=fl;s.el.style.clipPath=cp;s.el.style.webkitMaskImage=mk;
+ for(const o of s.over||[])src(o[0],S+o[1]+'/'+pad(Math.floor(((k+.0005)%s.D)/s.D*N[o[1]])+1)+'.jpg')});
+ for(const [e,a,b,f] of tl)f(e,out((t-a)/.5),ez((t-b)/.35),t);
+ await Promise.all([...document.images].filter(i=>i.offsetParent!==null&&i.src).map(i=>i.decode().catch(()=>{})));};
+window.ready=Promise.all([document.fonts.load('700 20px F'),document.fonts.load('600 20px F')]);
+</script>
