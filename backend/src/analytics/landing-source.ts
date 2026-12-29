@@ -11,6 +11,12 @@ export const BLOG_LANDING_SOURCES = [
  'blog/individualized-study-timetables',
  'blog/short-topic-based-tests',
  'blog/role-of-virtual-labs',
+ // The free lesson page, and the links we post on our own social media pages.
+ 'lessons/the-circulatory-system',
+ 'social/facebook',
+ 'social/instagram',
+ 'social/tiktok',
+ 'social/whatsapp',
 ] as const;
 export function validLandingSource(value: unknown): string | null {
  return typeof value === 'string' && (BLOG_LANDING_SOURCES as readonly string[]).includes(value) ? value : null;

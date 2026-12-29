@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const audiencePaths = ['/teachers/', '/trainees/', '/free-revision/', '/teachers/schemes-of-work/', '/trainees/interview-questions/'];
+const audiencePaths = ['/teachers/', '/trainees/', '/free-revision/', '/teachers/schemes-of-work/', '/trainees/interview-questions/', '/lessons/the-circulatory-system/'];
 export function checkAudience(html, path) {
   assert(html.includes(`rel="canonical" href="https://assignmenthub.co.ke${path}"`), `${path} canonical`);
   assert.match(html, /<h1>/);
@@ -50,7 +50,7 @@ export async function checkLive(origin) {
     assert.match(await response.text(), /404 · Page not found/);
   }
   for (const path of audiencePaths) { const page = await get(path); assert.equal(page.status, 200, path); checkAudience(await page.text(), path); }
-  for (const path of ['/downloads/cbc-scheme-of-work-template.docx', '/downloads/cbc-lesson-plan-template.docx']) assert.equal((await get(path)).status, 200, path);
+  for (const path of ['/downloads/cbc-scheme-of-work-template.docx', '/downloads/cbc-lesson-plan-template.docx', '/downloads/circulatory-system-worksheet-grade-8.pdf']) assert.equal((await get(path)).status, 200, path);
   const sitemap = await get('/sitemap.xml'); assert.equal(sitemap.status, 200);
   assert.match(sitemap.headers.get('cache-control') ?? '', /(?:^|[,\s])max-age=86400(?:$|[,\s])/);
   assert.doesNotMatch(sitemap.headers.get('cache-control') ?? '', /immutable/);

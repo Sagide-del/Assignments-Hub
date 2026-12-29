@@ -4,6 +4,6 @@ export class AcquisitionEventDto {
   @IsUUID('4') session!: string;
   @IsIn(acquisitionStages) stage!: typeof acquisitionStages[number];
   @MaxLength(200)
-  @Matches(/^\/(?:$|blog\/[a-z0-9/-]*$|revision\/[a-z0-9/-]*$|free-revision\/?$|register\/?$|student\/activate\/?$)/)
+  @Matches(/^\/(?:$|blog\/[a-z0-9/-]*$|revision\/[a-z0-9/-]*$|lessons\/[a-z0-9/-]*$|free-revision\/?$|register\/?$|student\/activate\/?$)/)
   path!: string;
 }

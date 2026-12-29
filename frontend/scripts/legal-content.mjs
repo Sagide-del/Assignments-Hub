@@ -71,11 +71,11 @@ export const legalPages = [
   },
   {
     path: '/cookies/', title: 'Cookie Policy', description: 'The one cookie Assignment Hub sets, what is stored on your device, and how to turn visit counting off.',
-    summary: ['We have no advertising cookies and no trackers from other companies.', 'We set one cookie of our own. It remembers which guide brought you here.', 'You can turn visit counting off below.'],
+    summary: ['We have no advertising cookies and no trackers from other companies.', 'We set one cookie of our own. It remembers which guide, lesson or social media link brought you here.', 'You can turn visit counting off below.'],
     sections: [
       ['What this covers', p('A cookie is a small file that a website saves in your browser. Websites can also save data in the browser’s own storage. We use both, and this page covers both.')],
       ['The cookie we set', table(['Name', 'What it does', 'How long'],
-        ['ah_landing_source', 'Remembers the name of the first guide you read on our site, so that we know which guides help people find us. It does not contain your name or any code that identifies you. If you then register, the guide’s name is saved with your account.', '30 days'])],
+        ['ah_landing_source', 'Remembers the name of the first guide or lesson you opened on our site, or the social media page (such as Facebook) whose link brought you here, so that we know what helps people find us. It does not contain your name or any code that identifies you. If you then register, that name is saved with your account.', '30 days'])],
       ['What is stored on your device', table(['Stored', 'Why', 'Needed?', 'How long'],
         ['Sign-in details (assignments-hub-auth)', 'Keeps you signed in', 'Yes', 'Until you log out, or up to 30 days without use'],
         ['Drafts of answers, mock tests, lab notes, worksheets, lessons and music', 'Protects your work if the internet or power goes off', 'Yes', 'Until you finish, or clear your browser'],

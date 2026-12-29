@@ -8,7 +8,7 @@ export async function trackStage(stage) {
   if (!stages.has(stage) || switchedOff() || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
   try {
     const path = location.pathname;
-    if (!/^\/(?:$|blog\/[a-z0-9/-]*$|revision\/[a-z0-9/-]*$|free-revision\/?$|register\/?$|student\/activate\/?$)/.test(path)) return;
+    if (!/^\/(?:$|blog\/[a-z0-9/-]*$|revision\/[a-z0-9/-]*$|lessons\/[a-z0-9/-]*$|free-revision\/?$|register\/?$|student\/activate\/?$)/.test(path)) return;
     const key = 'ah-acquisition-v1';
     let session = sessionStorage.getItem(key);
     if (!session) { session = crypto.randomUUID(); sessionStorage.setItem(key, session); }

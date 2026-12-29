@@ -87,7 +87,7 @@ export class AcquisitionService {
         ...intasend,
       ]),
       attributionModel:
-        "First blog touch stored in a 30-day first-party cookie; confirmed payments in the last 30 days. This includes renewals and does not establish organic-search causation.",
+        "First page or social link, stored in a 30-day first-party cookie; confirmed payments in the last 30 days. This includes renewals and does not establish organic-search causation.",
       since: since.toISOString(),
       stages: acquisitionStages.map((stage) => ({
         stage,
