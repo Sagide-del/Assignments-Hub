@@ -22,6 +22,7 @@
   .home-page > .bg-\[\#101820\], .home-page > #how-it-works, .home-page > #pricing { padding-top: 0 !important; padding-bottom: 0 !important; }
   .home-page h2 { font-size: 24px; line-height: 1.2; }
   .home-page > section:not(.home-hero) .grid { margin-top: 20px; gap: 12px; }
+  .home-page > section:not(.home-hero) a.grid { margin-top: 0; }
   .home-page #products article { padding: 20px; }
   .home-page #pricing dl > div { padding: 16px 20px; }
   .home-page [aria-labelledby="faq-heading"] details { padding-top: 12px; padding-bottom: 12px; }
