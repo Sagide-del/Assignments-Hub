@@ -1,6 +1,6 @@
 import { LearningRecovery } from './LearningRecovery';
 import { LearningEngagementReport } from './LearningEngagementReport';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth.store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ import {
   Package,
   Palette,
   RotateCcw,
+  PlayCircle,
   Search,
   ShoppingBag,
   X,
@@ -35,7 +36,8 @@ import { useStudentContentScope } from '../../hooks/useStudentContentScope';
 import { gradeNumber } from '../../utils/gradeTier';
 import WeeklyTimetable from '../../pages/study-hub/timetable';
 
-const VIEWS=['REVIEW','STUDY_PLAN','MISTAKES','CARDS','WORKSHEETS','REPORTS','MARKETPLACE','LIBRARY'] as const;
+const AnimatedLessons=lazy(()=>import('./animated-lessons/AnimatedLessons').then(m=>({default:m.AnimatedLessons})));
+const VIEWS=['REVIEW','LESSONS','STUDY_PLAN','MISTAKES','CARDS','WORKSHEETS','REPORTS','MARKETPLACE','LIBRARY'] as const;
 type View=typeof VIEWS[number];
 
 const TYPES: Array<{ value: ResourceListingType | 'ALL'; label: string }> = [
@@ -61,7 +63,9 @@ export function MyResourcesPage() {
   const scope=useStudentContentScope();
   const grade=useAuthStore(s=>s.user?.grade);
   const worksheets=worksheetsAvailable(scope.data?.grade??gradeNumber(grade),scope.data?[...scope.data.subjects,...(scope.data.assignment_subjects??[])]:undefined);
-  const view:View=VIEWS.includes(section as View)&&(section!=='WORKSHEETS'||worksheets) ? section as View : 'REVIEW';
+  // The first lesson, The Cell, is a Grade 8 topic.
+  const lessons=(scope.data?.grade??gradeNumber(grade))===8;
+  const view:View=VIEWS.includes(section as View)&&(section!=='WORKSHEETS'||worksheets)&&(section!=='LESSONS'||lessons) ? section as View : 'REVIEW';
   const setView=(value:string)=>setParams({section:value});
   const userId=useAuthStore(s=>s.user?.id);
   const [type, setType] = useState<ResourceListingType | 'ALL'>('ALL');
@@ -115,12 +119,13 @@ export function MyResourcesPage() {
     <div className="min-w-0 space-y-4 pb-12 sm:space-y-5">
       <PageHeader title="My Study Hub" meta={view === 'MARKETPLACE' ? `${listings.length} available` : view === 'LIBRARY' ? `${ownedIds.size} in your library` : undefined} />
 
-      {/* An open worksheet gets the whole page. */}
-      {view==='WORKSHEETS'&&params.get('sheet') ? null : <>
+      {/* An open worksheet or lesson gets the whole page. */}
+      {(view==='WORKSHEETS'&&params.get('sheet'))||(view==='LESSONS'&&params.get('lesson')) ? null : <>
       <Link to="/student/study-hub/library" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-900"><span className="flex items-center gap-3"><BookOpenCheck size={19} className="text-[#71851b]" />Learning library</span><span className="text-xs font-normal text-slate-500">Topics & cheat sheets →</span></Link>
 
       <nav aria-label="Study Hub sections" className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1.5 sm:grid-cols-4">
           <ViewButton active={view === 'REVIEW'} onClick={() => setView('REVIEW')} icon={BrainCircuit} label="Review plan" />
+          {lessons ? <ViewButton active={view === 'LESSONS'} onClick={() => setView('LESSONS')} icon={PlayCircle} label="Animated lessons" /> : null}
           <ViewButton active={view === 'STUDY_PLAN'} onClick={() => setView('STUDY_PLAN')} icon={CalendarDays} label="Timetable" />
           <ViewButton active={view === 'MISTAKES'} onClick={() => setView('MISTAKES')} icon={RotateCcw} label="My mistakes" />
           <ViewButton active={view === 'CARDS'} onClick={() => setView('CARDS')} icon={Layers3} label="Revision cards" />
@@ -146,7 +151,7 @@ export function MyResourcesPage() {
 
       {status && (view==='MARKETPLACE'||view==='LIBRARY') ? <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{status}</p> : null}
 
-      {view === 'REVIEW' ? <LearningRecovery /> : view === 'MISTAKES' ? <MyMistakes /> : view === 'CARDS' ? <RevisionCards /> : view === 'WORKSHEETS' ? <Worksheets /> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
+      {view === 'REVIEW' ? <LearningRecovery /> : view === 'MISTAKES' ? <MyMistakes /> : view === 'CARDS' ? <RevisionCards /> : view === 'WORKSHEETS' ? <Worksheets /> : view === 'LESSONS' ? <Suspense fallback={<EmptyState title="Loading lessons..." />}><AnimatedLessons /></Suspense> : view === 'REPORTS' ? <LearningEngagementReport /> : view === 'STUDY_PLAN' ? <WeeklyTimetable embedded /> : listingsQuery.isLoading || purchasesQuery.isLoading ? (
         <EmptyState title="Loading resources..." />
       ) : listingsQuery.isError || purchasesQuery.isError ? (
         <EmptyState title="Resources are temporarily unavailable." />

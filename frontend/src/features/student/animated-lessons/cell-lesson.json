@@ -1,0 +1,194 @@
+[
+ {
+  "id": "cells",
+  "title": "Living things are made of cells",
+  "audio": "/lesson-audio/the-cell/1.mp3",
+  "length": 20.17,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "Look at this maize leaf. It looks smooth."
+   },
+   {
+    "start": 2.9,
+    "text": "Now go closer. The leaf is built from tiny parts, packed side by side. They are called cells."
+   },
+   {
+    "start": 9.05,
+    "text": "Your skin is made of cells too. Some living things have only one cell. You have trillions."
+   },
+   {
+    "start": 14.56,
+    "text": "Most cells are too small to see with your eyes alone. So we use a light microscope."
+   }
+  ]
+ },
+ {
+  "id": "slide",
+  "title": "Make a slide of onion cells",
+  "audio": "/lesson-audio/the-cell/2.mp3",
+  "length": 26.55,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "Let us prepare a slide. Peel a very thin layer of skin from the inside of an onion scale."
+   },
+   {
+    "start": 6.1,
+    "text": "Put a drop of water on a glass slide, and lay the skin flat in it."
+   },
+   {
+    "start": 10.37,
+    "text": "Add a drop of iodine solution. This stain makes parts of the cells easier to see."
+   },
+   {
+    "start": 15.77,
+    "text": "Lower the cover slip slowly, one edge first. This keeps air bubbles out."
+   },
+   {
+    "start": 20.51,
+    "text": "Place the slide on the microscope, and start with the lowest power. There they are: onion cells!"
+   }
+  ]
+ },
+ {
+  "id": "plant",
+  "title": "Inside a plant cell",
+  "audio": "/lesson-audio/the-cell/3.mp3",
+  "length": 30.96,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "This is a plant cell from a green leaf."
+   },
+   {
+    "start": 2.79,
+    "text": "The cell wall is the firm outer layer. It supports the cell, and keeps its shape."
+   },
+   {
+    "start": 7.7,
+    "text": "Just inside it is the cell membrane. It controls what goes in and out. It is very thin, so it is hard to see."
+   },
+   {
+    "start": 14.86,
+    "text": "The cytoplasm is like jelly. Many of the cell's activities happen here."
+   },
+   {
+    "start": 19.85,
+    "text": "The nucleus controls the activities of the cell."
+   },
+   {
+    "start": 23.09,
+    "text": "The large vacuole holds cell sap. It helps to keep the cell firm."
+   },
+   {
+    "start": 27.42,
+    "text": "And the green chloroplasts trap light, to make food."
+   }
+  ]
+ },
+ {
+  "id": "animal",
+  "title": "Inside an animal cell",
+  "audio": "/lesson-audio/the-cell/4.mp3",
+  "length": 22.4,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "Now look at an animal cell. This one is like the cells inside your cheek."
+   },
+   {
+    "start": 5.04,
+    "text": "It has a cell membrane around the outside."
+   },
+   {
+    "start": 7.83,
+    "text": "It has cytoplasm, and a nucleus. They do the same jobs as in a plant cell."
+   },
+   {
+    "start": 12.96,
+    "text": "But there is no cell wall, so its shape is less regular."
+   },
+   {
+    "start": 16.43,
+    "text": "There are no chloroplasts, so it cannot make its own food. And if it has vacuoles, they are small."
+   }
+  ]
+ },
+ {
+  "id": "compare",
+  "title": "Compare the two cells",
+  "audio": "/lesson-audio/the-cell/5.mp3",
+  "length": 18.46,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "Let us put them side by side."
+   },
+   {
+    "start": 2.75,
+    "text": "Both cells have a cell membrane, cytoplasm, and a nucleus."
+   },
+   {
+    "start": 6.8,
+    "text": "Only the plant cell has a cell wall, and one large vacuole."
+   },
+   {
+    "start": 10.76,
+    "text": "Chloroplasts are found only in the green parts of plants. Onion bulb cells do not make food from light, so they have none."
+   }
+  ]
+ },
+ {
+  "id": "magnify",
+  "title": "Work out the magnification",
+  "audio": "/lesson-audio/the-cell/6.mp3",
+  "length": 26.89,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "How much bigger does the microscope make the cells look? You use two lenses, so multiply their numbers."
+   },
+   {
+    "start": 6.29,
+    "text": "The eyepiece lens says times ten. The objective lens also says times ten."
+   },
+   {
+    "start": 11.57,
+    "text": "Ten times ten is one hundred. The cells look one hundred times bigger."
+   },
+   {
+    "start": 16.39,
+    "text": "Now turn to the times forty objective. Ten times forty is four hundred."
+   },
+   {
+    "start": 21.37,
+    "text": "You see fewer cells, but each one looks bigger. The real cells have not changed size."
+   }
+  ]
+ },
+ {
+  "id": "matter",
+  "title": "Why cells matter",
+  "audio": "/lesson-audio/the-cell/7.mp3",
+  "length": 15.92,
+  "lines": [
+   {
+    "start": 0.25,
+    "text": "Cells do different jobs. Root hair cells take in water from the soil."
+   },
+   {
+    "start": 4.9,
+    "text": "Red blood cells carry oxygen around your body."
+   },
+   {
+    "start": 8.01,
+    "text": "Leaf cells make food, using light."
+   },
+   {
+    "start": 10.7,
+    "text": "Together, cells keep plants, animals, and you, alive. Now try the questions!"
+   }
+  ]
+ }
+]

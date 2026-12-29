@@ -1,0 +1,23 @@
+.cell-step { transition: opacity 0.55s ease, transform 0.7s ease; }
+.cell-zoom { transition: transform 1.4s ease-in-out; }
+.cell-now { animation: cell-now 1.5s ease-in-out infinite; }
+.cell-breathe { animation: cell-breathe 5s ease-in-out infinite; transform-origin: 320px 220px; }
+.cell-drift { animation: cell-drift 6s ease-in-out infinite; }
+.cell-glow { animation: cell-now 2.4s ease-in-out infinite; }
+.cell-drop { animation: cell-drop 1.6s ease-in infinite; }
+.cell-water { animation: cell-water 1.8s ease-in infinite; }
+.cell-cover { animation: cell-cover 3.6s ease-in-out forwards; transform-origin: 214px 298px; }
+.cell-peel { animation: cell-peel 2.2s ease-out both; }
+.cell-paused *:not(.cell-peel, .cell-cover) { animation-play-state: paused !important; }
+.cell-stage [role="button"]:focus { outline: none; }
+.cell-stage [role="button"]:focus-visible { filter: drop-shadow(0 0 3px #101820) drop-shadow(0 0 3px #101820); }
+@keyframes cell-now { 50% { filter: brightness(1.13) drop-shadow(0 0 7px rgb(255 190 20 / 0.95)); } }
+@keyframes cell-breathe { 50% { transform: scale(1.012, 0.99); } }
+@keyframes cell-drift { 50% { transform: translate(3px, 3px); } }
+@keyframes cell-drop { 0% { transform: none; opacity: 1; } 70% { transform: translateY(60px); opacity: 1; } 100% { transform: translateY(66px); opacity: 0; } }
+@keyframes cell-water { from { transform: translateX(26px); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-54px, -42px); opacity: 0; } }
+@keyframes cell-cover { from { transform: rotate(-32deg); } to { transform: none; } }
+@keyframes cell-peel { from { transform: translateX(-190px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cell-stage *, .cell-step, .cell-zoom { animation: none !important; transition: none !important; }
+}
