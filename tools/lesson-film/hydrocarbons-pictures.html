@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf8"><style>@font-face{font-family:F;src:url(open-sans-bold.woff2);font-weight:700}*{margin:0}body{width:1280px;height:720px;overflow:hidden;font-family:F;font-weight:700;background:#fff}img{position:absolute;width:1280px;height:720px}.l{position:absolute;width:62px;height:62px;border-radius:50%;background:#b9d421;color:#101820;font-size:36px;text-align:center;line-height:60px}</style><body><script>
+window.make=async k=>{await document.fonts.load('700 20px F');const B=document.body;
+if(k===0){B.innerHTML='<img src="../tmp/k-four-0.png">'+[['A',92,52],['B',702,52],['C',92,387],['D',702,387]].map(([t,x,y])=>`<div class="l" style="left:${x}px;top:${y}px">${t}</div>`).join('');await B.querySelector('img').decode();return}
+const s=[];const T=(x,y,t)=>s.push(`<text x="${x}" y="${y+15}" text-anchor="middle" font-size="42" fill="#101820">${t}</text>`),Ln=(x,y,X,Y)=>s.push(`<path d="M${x} ${y}L${X} ${Y}" stroke="#101820" stroke-width="5"/>`);
+/* bonds between carbons, and where each carbon has its hydrogens: up, down, left, right */
+const M=(L,x,y,b,h)=>{const G=104,x0=x>640?710:50;s.push(`<circle cx="${x0}" cy="${y-118}" r="30" fill="#101820"/><text x="${x0}" y="${y-105}" text-anchor="middle" font-size="36" fill="#fff">${L}</text>`);h.forEach((d,i)=>{const X=x+i*G;T(X,y,'C');for(const c of d){const[p,q]={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[c];Ln(X+p*24,y+q*26,X+p*78,y+q*72);T(X+p*102,y+q*96,'H')}if(i<b.length)for(let k=0;k<b[i];k++){const o=(k-(b[i]-1)/2)*13;Ln(X+24,y+o,X+G-24,y+o)}})};
+M('A',200,170,[1,1],['lud','ud','udr']);M('B',860,170,[2],['ud','ud']);M('C',200,530,[3],['l','r']);M('D',800,530,[2,1,1],['ud','u','ud','udr']);
+B.innerHTML=`<svg width="1280" height="720" style="font-family:F;font-weight:700"><path d="M640 20V700M20 350H1260" stroke="#c5cdd2" stroke-width="3"/>${s.join('')}</svg>`}
+</script>

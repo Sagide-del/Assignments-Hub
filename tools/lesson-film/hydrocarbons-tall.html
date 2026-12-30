@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf8"><style>
+@font-face{font-family:F;src:url(open-sans-bold.woff2);font-weight:700}@font-face{font-family:F;src:url(open-sans-semibold.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#04090d;font-family:F;color:#fff;font-weight:700}
+.s{position:absolute;inset:0;opacity:0}.s img{position:absolute;width:1080px;height:1920px}
+.shade{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(#04090d00,#04090de0 55%)}
+.c{position:absolute;left:70px;right:70px;top:1330px;text-align:center;font-size:62px;line-height:1.28;text-shadow:0 4px 30px #000}.c em{font-style:normal;color:#cfe94a}
+.logo{position:absolute;background:#fff;border-radius:18px}.logo svg{display:block;width:100%;height:100%}
+.lab{position:absolute;font-size:44px;padding:14px 30px;border-radius:18px;background:#07141be0;border:2px solid #ffffff38;white-space:nowrap}
+.e{position:absolute;left:60px;right:60px;text-align:center}
+.hp{display:inline-block;border-radius:16px;padding:0 24px 6px;color:#14061a;text-shadow:none;line-height:1.3}
+#p{position:absolute;left:0;top:330px;width:1080px;height:1080px;overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 9%,#000 86%,#0000)}
+.s{inset:0;opacity:1}.s img{width:1080px;height:1080px}.w{position:absolute;inset:0}
+.st{position:absolute;left:0;right:0;top:205px;text-align:center;font-size:60px}.st b{display:inline-block;padding:8px 40px 14px;border-radius:24px}
+.c{top:1395px;left:60px;right:60px;font-size:60px;line-height:1.42}.big{position:absolute;left:50px;right:50px;text-align:center;font-weight:700}
+.fm{white-space:nowrap}.fm sub{font-size:.62em;line-height:0;vertical-align:-.22em}</style><body style="background:radial-gradient(circle at 50% 45%,#0f4a63,#040a12 75%)"><script src="chem-common.js"></script><div id="p"></div><script>
+const J=window.LESSON,N=window.COUNT,A=window.ANCH,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=x=>(x=cl(x))*x*(3-2*x),out=x=>1-(1-cl(x))**3,SC=i=>J.scenes.find(s=>s.id===i).start,END=J.length,tl=[];
+const $=(h,p=document.body)=>{const d=document.createElement('div');d.innerHTML=h.trim();return p.appendChild(d.firstChild)},L=(i,n)=>J.scenes.find(s=>s.id===i).lines[n].start;
+const P=document.querySelector('#p'),shots=[],by={},add=(id,at,seq,D,o={})=>{const el=$('<div class="s"><div class="w"><img></div></div>',P),s={id,at,seq,D,el,w:el.firstChild,im:el.querySelector('img'),...o};shots.push(s);by[id]=s};
+add('hook',0,'many',3.6);add('ane',SC('alkane'),'single',4.7);add('ene',SC('alkene'),'toene',5.2);add('yne',SC('alkyne'),'toyne',5.2);add('name',SC('name'),'grow',4.2);add('tubes',SC('test'),'tubes',6.4);add('add',SC('why'),'add',3.3);add('off',SC('graph'),'',1);
+const C={ane:'#ffb347',ene:'#b9d421',yne:'#6fd6ff'},GEN={ane:'C<sub>n</sub>H<sub>2n+2</sub>',ene:'C<sub>n</sub>H<sub>2n</sub>',yne:'C<sub>n</sub>H<sub>2n−2</sub>'},rise=(e,a,b=999)=>{tl.push([e,a,b,(e,k,q)=>{e.style.opacity=k*(1-q);e.style.translate=`0 ${(1-k)*34}px`}]);return e},cap=(h,a,b)=>rise($(`<div class="c">${h}</div>`),a,b),stage=(n,t,c,a,b,tc='#fff')=>rise($(`<div class="st"><b style="background:${c};color:${tc}">${n?n+'. ':''}${t}</b></div>`),a,b);
+const logo=(x,y,w)=>$(`<div class="logo" style="left:${x}px;top:${y}px;width:${w}px;height:${w*.32}px;padding:${w*.052}px ${w*.075}px"><svg viewBox="64 376 1336 332"><image href="logo.webp" width="1448" height="1086"/></svg></div>`);
+rise(logo(405,70,270),.2,SC('end')-.2);
+const fam=(id,n,k,nx,bond,a2)=>{const e=SC(nx)-.15,g=L(id,0);stage(0,n,C[k],SC(id)+.1,e,'#101820');cap(bond,g+.9,a2-.1);cap(`<span class="fm" style="font-size:112px;color:${C[k]};line-height:1.25">${GEN[k]}</span>`,a2,e)};
+{const e=SC('alkane')-.15;rise($('<div class="big" style="top:215px;font-size:74px;line-height:1.22">Alk<span style="color:#ffb347">ane</span>, alk<span style="color:#b9d421">ene</span>, alk<span style="color:#6fd6ff">yne</span></div>'),-1,e);cap('Can you tell<br>them apart?',1.4,e)}
+fam('alkane','Alkanes','ane','alkene','Single bonds only',L('alkane',0)+1.9);fam('alkene','Alkenes','ene','alkyne','Two hydrogens leave.<br>A <em>double bond</em> forms.',L('alkene',0)+3.4);fam('alkyne','Alkynes','yne','name','Two more leave.<br>A <span style="color:#6fd6ff">triple bond</span> forms.',L('alkyne',0)+3.4);
+{const e=SC('test')-.15,g=L('name',0);stage(0,'Read the name','#ffffff',SC('name')+.1,e,'#101820');cap('<span style="font-size:88px">prop<span style="color:#b9d421">ene</span></span>',g+.1,e);rise($('<div class="big" style="top:1545px;font-size:50px"><b>prop</b>: 3 carbons</div>'),g+.5,e);rise($('<div class="big" style="top:1620px;font-size:50px;color:#cfe94a">ene: double bond</div>'),g+2.2,e)}
+{const e=SC('why')-.15,g=L('test',0);stage(0,'Bromine water test','#ff9a2e',SC('test')+.1,e,'#101820');
+const two=(x,t,c,d,a)=>rise($(`<div style="position:absolute;left:${x}px;width:470px;top:1400px;text-align:center;font-size:50px;line-height:1.35">${t}<div style="font-size:56px;color:${c}">${d}</div></div>`),a,e);two(60,'Alkane','#ffb347','stays orange',g+1.7);two(550,'Alkene, alkyne','#cfe94a','colourless',g+3.6)}
+{const e=SC('graph')-.15,g=L('why',0);stage(0,'Why?','#ffffff',SC('why')+.1,e,'#101820');cap('The double bond opens.',g+.4,g+1.35);cap('Bromine joins on:<br><em>addition reaction</em>',g+1.65,e)}
+{const a=SC('graph'),e=SC('check')-.12,box=$('<div style="position:absolute;inset:0"></div>');tl.push([box,a,e,(x,k,q)=>x.style.opacity=k*(1-q)]);stage(0,'Boiling points of alkanes','#ffffff',a+.1,e,'#101820');
+const G=boil(box,{W:1080,H:1920,x:190,y:420,w:820,h:760,fs:34,sw:11,r:15});G.show(a+.2,1.7);G.room(a+1.3);G.zone(0,a+1.6);G.zone(1,a+2);cap('Longer chain,<br>higher boiling point',L('graph',0)+.9,e)}
+{const a=SC('check'),e=SC('end')-.12,g=L('check',1);rise($('<div class="big" style="top:330px;font-size:84px;color:#cfe94a">True or false?</div>'),a+.05,e);rise($('<div class="big" style="top:520px;font-size:78px;line-height:1.35">Butane turns bromine<br>water colourless</div>'),a+.9,e);countdown(document.body,540,1130,215,J.count);rise($('<div class="c">Comment your answer</div>'),J.count,J.count+4.8);
+rise($('<div class="big" style="top:850px;font-size:190px;color:#ff7185">False</div>'),g-.05,e);rise($('<div class="big" style="top:1150px;font-size:66px;line-height:1.4">But<span style="color:#ffb347">ane</span> is an alkane.<br>It stays orange.</div>'),g+.6,e)}
+{const a=SC('end');rise(logo(190,480,700),a+.05);rise($('<div class="big" style="top:800px;font-size:64px;line-height:1.3">Alkanes, alkenes<br>and alkynes</div>'),a+.2);rise($('<div class="big" style="top:990px;font-size:46px;color:#d3e6ee">Organic Chemistry, Grade 11</div>'),a+.35);rise($('<div class="big" style="top:1090px"><span style="display:inline-block;background:#b9d421;color:#101820;font-size:62px;padding:20px 48px 26px;border-radius:24px">assignmenthub.co.ke</span></div>'),a+.5);rise($('<div class="big" style="top:1260px;font-size:46px">WhatsApp 0748 519 923</div>'),a+.7)}
+const X=.45;window.draw=async t=>{shots.forEach((s,i)=>{const n=shots[i+1],b=n?n.at+X:0,on=s.seq&&t>=s.at&&t<b;s.el.style.display=on?'block':'none';s.el.style.zIndex=i;if(!on)return;const k=t-s.at,m=N[s.seq]||1,u=(window.SEQ||'../ksqs/')+s.seq+'/'+String(Math.round(cl(k/s.D)*(m-1))+1).padStart(4,'0')+'.jpg';if(s.u!==u){s.u=u;s.im.src=u}
+ let o=i?ez(k/X):1,z=1+.05*cl(k/(n.at-s.at)),f='';if(i&&k<X)z*=.86+.14*out(k/X);if(t>n.at){const q=(t-n.at)/X;z*=1+.5*q*q;o*=1-ez(q);f=`blur(${q*9}px)`}s.el.style.opacity=o;s.el.style.transform=`scale(${z})`;s.el.style.filter=f});
+ for(const [e,a,b,f] of tl)f(e,out((t-a)/.38),ez((t-b)/.22),t);await Promise.all([...document.images].filter(i=>i.offsetParent!==null&&i.src).map(i=>i.decode().catch(()=>{})))};
+window.ready=Promise.all([document.fonts.load('700 20px F'),document.fonts.load('600 20px F')]);
+</script>

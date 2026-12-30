@@ -1,0 +1,206 @@
+{
+ "files": {
+  "film": "/lessons/hydrocarbons.mp4",
+  "sound": "/lesson-audio/hydrocarbons.mp3",
+  "cover": "/lessons/hydrocarbons-cover.webp",
+  "question": "/lessons/hydrocarbons-question.webp",
+  "worksheet": "/lessons/hydrocarbons-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 8,
+  "sound": 1.6
+ },
+ "length": 226.9,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered what cooking gas, a candle, and a plastic basin have in common?"
+    },
+    {
+     "start": 6.07,
+     "text": "Did you know that all three are made mainly from just two elements? Carbon, and hydrogen."
+    },
+    {
+     "start": 11.55,
+     "text": "Welcome to Assignment Hub. Today we begin organic chemistry, with the hydrocarbons."
+    }
+   ]
+  },
+  {
+   "id": "carbon",
+   "title": "Carbon makes four bonds",
+   "start": 17.55,
+   "lines": [
+    {
+     "start": 18.3,
+     "text": "This is a carbon atom. In these molecules, it always makes four bonds. Hydrogen makes only one."
+    },
+    {
+     "start": 24.64,
+     "text": "Join one carbon to four hydrogens, and you get methane, the simplest hydrocarbon."
+    },
+    {
+     "start": 30.29,
+     "text": "Carbon atoms can also join to each other, and form long chains. A compound made of carbon and hydrogen only is called a hydrocarbon."
+    }
+   ]
+  },
+  {
+   "id": "alkanes",
+   "title": "Family 1: Alkanes",
+   "start": 38.82,
+   "lines": [
+    {
+     "start": 39.57,
+     "text": "Family one, the alkanes. Every bond between the carbon atoms is a single bond."
+    },
+    {
+     "start": 44.93,
+     "text": "Each carbon holds as many hydrogen atoms as it can. So we say that alkanes are saturated."
+    },
+    {
+     "start": 51.23,
+     "text": "Methane, ethane, propane, butane. Each one has one more carbon, and two more hydrogens, than the one before. A family like this is called a homologous series."
+    },
+    {
+     "start": 61.51,
+     "text": "The general formula is CₙH₂ₙ₊₂. So, with five carbons: two times five, plus two, is twelve. C₅H₁₂. That is pentane."
+    }
+   ]
+  },
+  {
+   "id": "alkenes",
+   "title": "Family 2: Alkenes",
+   "start": 71.31,
+   "lines": [
+    {
+     "start": 72.06,
+     "text": "Family two, the alkenes. Imagine taking two hydrogen atoms away from ethane. The carbons now share a double bond. This is ethene."
+    },
+    {
+     "start": 80.94,
+     "text": "There is room to add more atoms, so alkenes are unsaturated. With one double bond, the general formula is CₙH₂ₙ."
+    }
+   ]
+  },
+  {
+   "id": "alkynes",
+   "title": "Family 3: Alkynes",
+   "start": 89.03,
+   "lines": [
+    {
+     "start": 89.78,
+     "text": "Family three, the alkynes. Take away two more hydrogens, and the carbons share a triple bond. This is ethyne, the gas used in welding."
+    },
+    {
+     "start": 98.47,
+     "text": "Alkynes are also unsaturated. With one triple bond, the general formula is CₙH₂ₙ₋₂."
+    }
+   ]
+  },
+  {
+   "id": "naming",
+   "title": "Name any hydrocarbon",
+   "start": 105.63,
+   "lines": [
+    {
+     "start": 106.38,
+     "text": "To name a hydrocarbon, ask two questions. How many carbons? And which family?"
+    },
+    {
+     "start": 111.51,
+     "text": "The count gives the first part. Meth is one, eth is two, prop is three, but is four. The family gives the ending: -ane, -ene, or -yne."
+    },
+    {
+     "start": 119.71,
+     "text": "Three carbons, and one double bond? Prop-ene. Propene."
+    },
+    {
+     "start": 123.67,
+     "text": "From four carbons, the double bond can sit in different places, so we add a number. This is but-1-ene. And this is but-2-ene."
+    },
+    {
+     "start": 131.85,
+     "text": "They have the same molecular formula, but different structures. So they are isomers."
+    }
+   ]
+  },
+  {
+   "id": "test",
+   "title": "The bromine water test",
+   "start": 136.73,
+   "lines": [
+    {
+     "start": 137.48,
+     "text": "How can you tell the families apart in the laboratory? Bubble each gas through bromine water, which is orange."
+    },
+    {
+     "start": 143.95,
+     "text": "With an alkane, the orange colour stays. With an alkene, or an alkyne, it turns colourless."
+    },
+    {
+     "start": 149.74,
+     "text": "Here is why. The double bond opens, and a bromine atom joins each carbon. This is called an addition reaction."
+    },
+    {
+     "start": 157.19,
+     "text": "Be careful in the exam. Write colourless, not clear. Orange bromine water is already clear, because you can see through it."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 164.49,
+   "lines": [
+    {
+     "start": 165.24,
+     "text": "Now, read this graph. Along the bottom is the number of carbon atoms in an alkane. Up the side is the boiling point."
+    },
+    {
+     "start": 172.68,
+     "text": "As the chain gets longer, the boiling point rises. Longer molecules attract each other more strongly, so more heat is needed to separate them."
+    },
+    {
+     "start": 181.56,
+     "text": "This line is room temperature, twenty five degrees. The first four alkanes boil below it, so they are gases. From five carbons to ten, they are liquids."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 191.14,
+   "lines": [
+    {
+     "start": 191.89,
+     "text": "True or false? Butane turns bromine water colourless. You have five seconds."
+    },
+    {
+     "start": 202.49,
+     "text": "False. Butane is an alkane. It is saturated, so there is no double bond to open. The orange colour stays."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 209.31,
+   "lines": [
+    {
+     "start": 210.06,
+     "text": "So remember. Alkanes, single bonds. Alkenes, a double bond. Alkynes, a triple bond. Only the unsaturated families turn bromine water colourless."
+    },
+    {
+     "start": 220.38,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

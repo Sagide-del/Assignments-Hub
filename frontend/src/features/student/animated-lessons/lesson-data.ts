@@ -4,6 +4,8 @@ import circulation from "./circulation-lesson.json";
 import circulationParts from "./circulation-parts.json";
 import hormones from "./hormones-lesson.json";
 import hormonesParts from "./hormones-parts.json";
+import hydrocarbons from "./hydrocarbons-lesson.json";
+import hydrocarbonsParts from "./hydrocarbons-parts.json";
 import menstrual from "./menstrual-lesson.json";
 import menstrualParts from "./menstrual-parts.json";
 import rhythm from "./rhythm-lesson.json";
@@ -116,6 +118,26 @@ export const HORMONES: Lesson = {
   ],
   worksheet: "Read the graph, match each hormone to its work and explain what happens to the egg.",
   credit: { text: "Brain model: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS), adapted. The film and its pictures are shared under", licence: "CC BY-SA 4.0", link: "https://creativecommons.org/licenses/by-sa/4.0/" },
+};
+
+export const HYDROCARBONS: Lesson = {
+  ...hydrocarbons, title: "Hydrocarbons: alkanes, alkenes and alkynes", subject: "Chemistry", about: "Chemistry, Grade 11. Covers the three families, their names and the bromine water test, in sub-strand 3.1, Hydrocarbons.",
+  find: {
+    stopAt: startOf(hydrocarbons.scenes, "check") - 0.05, ask: "Tap the molecule that fits the formula CₙH₂ₙ.", picture: "Four molecule models. Black balls are carbon and white balls are hydrogen. Choose a molecule.", answer: "propene", shapes: hydrocarbonsParts,
+    notes: {
+      ethane: "Molecule A is ethane, C₂H₆. It fits CₙH₂ₙ₊₂, so it is an alkane.",
+      propene: "Correct. Molecule B is propene, C₃H₆. It has one double bond.",
+      propane: "Molecule C is propane, C₃H₈. It fits CₙH₂ₙ₊₂, so it is an alkane.",
+      ethyne: "Molecule D is ethyne, C₂H₂. It fits CₙH₂ₙ₋₂, so it is an alkyne.",
+    },
+  },
+  quick: [
+    { ask: "An alkane has 6 carbon atoms. What is its molecular formula?", options: ["C₆H₁₀", "C₆H₁₂", "C₆H₁₄"], answer: "C₆H₁₄", why: "Alkanes fit CₙH₂ₙ₊₂, and 2 × 6 + 2 = 14." },
+    { ask: "Which of these is saturated?", options: ["Ethene", "Propane", "Ethyne"], answer: "Propane", why: "Its name ends in -ane, so it has only single bonds between its carbon atoms." },
+    { ask: "Ethene is bubbled through orange bromine water. What do you see?", options: ["It stays orange", "It turns colourless", "It turns blue"], answer: "It turns colourless", why: "The double bond opens and bromine joins on. This is an addition reaction." },
+    { ask: "But-1-ene and but-2-ene are isomers. What does this mean?", options: ["Same molecular formula, different structures", "Different molecular formulas, same structure", "Same number of bonds, different elements"], answer: "Same molecular formula, different structures", why: "Both are C₄H₈, but the double bond is in a different place." },
+  ],
+  worksheet: "Name four structures, work out formulas and plan the bromine water test.",
 };
 
 export const RHYTHM: Lesson = {
