@@ -4,7 +4,7 @@ import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
 const read = (path) => readFileSync(new URL(`../src/features/student/${path}`, import.meta.url), "utf8");
-const LESSONS = ["cell", "circulation", "menstrual", "rhythm"];
+const LESSONS = ["cell", "circulation", "menstrual", "hormones", "rhythm"];
 const load = (name) => JSON.parse(read(`animated-lessons/${name}-lesson.json`));
 
 const size = (path) => statSync(new URL(`../public${path}`, import.meta.url)).size;
@@ -35,8 +35,8 @@ for (const lesson of LESSONS.map(load)) {
 test("every part in a question can be tapped and is described without its name", () => {
   for (const name of LESSONS) {
     const shapes = JSON.parse(read(`animated-lessons/${name}-parts.json`));
-    // The rhythm worksheet draws its own notes, so it needs no points on a picture.
-    const points = name === "rhythm" ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
+    // The rhythm and hormone worksheets number their own pictures, so they need no points.
+    const points = name === "rhythm" || name === "hormones" ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
     for (const { part, words, path } of shapes) {
       if (points) assert.ok(points[part], part);
       assert.match(path, /^M\d+ \d+L.*Z$/, part);
@@ -48,13 +48,18 @@ test("every part in a question can be tapped and is described without its name",
 
 test("each quick question offers its own answer", () => {
   const rows = [...read("animated-lessons/lesson-data.ts").matchAll(/options: (\[.*?\]), answer: (".*?"), why/g)];
-  assert.equal(rows.length, 16);
+  assert.equal(rows.length, 20);
   for (const [, options, answer] of rows) assert.ok(JSON.parse(options).includes(JSON.parse(answer)));
 });
 
 test("the cycle lesson names its sub-strand and leaves out hormones, as the Grade 8 design asks", () => {
   assert.match(read("animated-lessons/lesson-data.ts"), /sub-strand 2\.3, Reproduction in human beings/);
   assert.doesNotMatch(read("animated-lessons/menstrual-lesson.json"), /hormone|oestrogen|estrogen|progesterone/i);
+});
+
+test("the hormones lesson names its Grade 11 sub-strand and is not a free sample", () => {
+  assert.match(read("animated-lessons/lesson-data.ts"), /Biology, Grade 11\..*sub-strand 3\.1, Reproduction in Animals/);
+  for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /cycle-hormones|hormones-lesson/, path);
 });
 
 test("the heart lesson credits its models and does not claim a Grade 8 sub-strand", () => {
@@ -64,12 +69,13 @@ test("the heart lesson credits its models and does not claim a Grade 8 sub-stran
   assert.match(readFileSync(new URL("../public/lessons/ATTRIBUTION.txt", import.meta.url), "utf8"), /CC BY-SA 4\.0/);
 });
 
-test("Grade 8 sees the science lessons, and Grade 10 sees the rhythm lesson only with Music and Dance", async () => {
+test("Grade 8 sees the science lessons, and Grade 10 and 11 see a lesson only with its subject", async () => {
   const { lessonKeys } = await loadTypeScript(new URL("../src/features/student/animated-lessons/lesson-access.ts", import.meta.url));
   assert.deepEqual(lessonKeys(8, ["Mathematics"]), ["the-cell", "circulatory-system", "menstrual-cycle"]);
   assert.deepEqual(lessonKeys(10, ["English", "Music and Dance"]), ["semiquavers-and-triplets"]);
   assert.deepEqual(lessonKeys(10, ["English", "Biology"]), []);
   for (const grade of [7, 9, 11, null]) assert.deepEqual(lessonKeys(grade, ["Music and Dance"]), []);
+  assert.deepEqual(lessonKeys(11, ["English", "Biology"]), ["cycle-hormones"]);
   const hub = read("MyResources.tsx");
   assert.match(hub, /section!=='LESSONS'\|\|lessons/);
   assert.match(hub, /<AnimatedLessons keys=\{lessonList\}/);

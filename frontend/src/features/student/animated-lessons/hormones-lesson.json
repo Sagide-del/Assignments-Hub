@@ -1,0 +1,217 @@
+{
+ "files": {
+  "film": "/lessons/cycle-hormones.mp4",
+  "sound": "/lesson-audio/cycle-hormones.mp3",
+  "cover": "/lessons/cycle-hormones-cover.webp",
+  "question": "/lessons/cycle-hormones-question.webp",
+  "worksheet": "/lessons/cycle-hormones-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 8,
+  "sound": 1.6
+ },
+ "length": 230.1,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how the body knows when to start a period, and when to release an egg?"
+    },
+    {
+     "start": 6.26,
+     "text": "Did you know that four chemical messengers run the whole cycle? They are called hormones, and they travel in the blood."
+    },
+    {
+     "start": 13.12,
+     "text": "Welcome back to Assignment Hub. This is part two of the menstrual cycle: the hormones."
+    }
+   ]
+  },
+  {
+   "id": "meet",
+   "title": "Meet the four hormones",
+   "start": 19.0,
+   "lines": [
+    {
+     "start": 19.75,
+     "text": "This is the brain, cut down the middle. Hanging below it is the pituitary gland, about the size of a pea."
+    },
+    {
+     "start": 26.22,
+     "text": "The pituitary makes two of our hormones. FSH, follicle stimulating hormone, and LH, luteinising hormone."
+    },
+    {
+     "start": 33.62,
+     "text": "The ovaries make the other two: oestrogen, and progesterone."
+    },
+    {
+     "start": 37.61,
+     "text": "So remember it this way. The pituitary's two hormones act on the ovary. The ovary's two hormones act on the lining of the uterus, and they also report back to the brain."
+    }
+   ]
+  },
+  {
+   "id": "menses",
+   "title": "Stage 1: Menstruation",
+   "start": 47.79,
+   "lines": [
+    {
+     "start": 48.54,
+     "text": "Stage one, menstruation. Oestrogen and progesterone are both low. Without them, the thick lining breaks down, and the period begins."
+    },
+    {
+     "start": 56.94,
+     "text": "Low levels also free the pituitary to release more FSH."
+    }
+   ]
+  },
+  {
+   "id": "follicular",
+   "title": "Stage 2: Follicular phase",
+   "start": 60.92,
+   "lines": [
+    {
+     "start": 61.67,
+     "text": "Stage two, the follicular phase. FSH reaches the ovary, and a follicle begins to grow. A follicle is the small sac that holds an egg."
+    },
+    {
+     "start": 70.52,
+     "text": "The growing follicle makes oestrogen. Oestrogen repairs the lining, and makes it thick again."
+    },
+    {
+     "start": 76.14,
+     "text": "Oestrogen also tells the pituitary to make less FSH. So, usually, only one follicle becomes fully ripe."
+    },
+    {
+     "start": 83.4,
+     "text": "Be careful here. The follicular phase is counted from day one, so it overlaps with menstruation."
+    }
+   ]
+  },
+  {
+   "id": "ovulation",
+   "title": "Stage 3: Ovulation",
+   "start": 89.11,
+   "lines": [
+    {
+     "start": 89.86,
+     "text": "Stage three, ovulation. When oestrogen has been very high for about two days, it does the opposite. It makes the pituitary release a sudden surge of LH."
+    },
+    {
+     "start": 99.85,
+     "text": "About a day and a half after the surge begins, the ripe follicle bursts, and the egg is released. In our example, that is near day fourteen."
+    }
+   ]
+  },
+  {
+   "id": "luteal",
+   "title": "Stage 4: Luteal phase",
+   "start": 107.92,
+   "lines": [
+    {
+     "start": 108.67,
+     "text": "Stage four, the luteal phase. LH turns the empty follicle into a yellow body, called the corpus luteum."
+    },
+    {
+     "start": 115.71,
+     "text": "The corpus luteum makes progesterone, and some oestrogen. Progesterone keeps the lining thick, and ready for a fertilised egg."
+    },
+    {
+     "start": 123.69,
+     "text": "Together, they hold back FSH and LH. So no new egg ripens."
+    }
+   ]
+  },
+  {
+   "id": "no",
+   "title": "If the egg is not fertilised",
+   "start": 128.36,
+   "lines": [
+    {
+     "start": 129.11,
+     "text": "What happens next depends on the egg. If it is not fertilised, the corpus luteum breaks down after about two weeks."
+    },
+    {
+     "start": 136.15,
+     "text": "Progesterone and oestrogen fall. The lining breaks down, and that is day one again."
+    }
+   ]
+  },
+  {
+   "id": "yes",
+   "title": "If the egg is fertilised",
+   "start": 141.25,
+   "lines": [
+    {
+     "start": 142.0,
+     "text": "If the egg is fertilised, the tiny embryo settles in the lining, and makes a new hormone, called hCG."
+    },
+    {
+     "start": 148.6,
+     "text": "hCG keeps the corpus luteum working. So progesterone stays high, the lining stays, and periods stop. Later, the placenta takes over."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 158.13,
+   "lines": [
+    {
+     "start": 158.88,
+     "text": "Now put it all on one graph. The top shows the four hormones. The bottom shows the thickness of the lining."
+    },
+    {
+     "start": 165.52,
+     "text": "Start with LH. It has one tall, narrow peak, just before ovulation. FSH has a smaller peak at the same time."
+    },
+    {
+     "start": 173.64,
+     "text": "Next, oestrogen. It peaks just before LH. Then it rises again, but lower, in the luteal phase."
+    },
+    {
+     "start": 180.4,
+     "text": "Then, progesterone. It stays low until after ovulation, and it is highest near day twenty one."
+    },
+    {
+     "start": 186.82,
+     "text": "Now look down. As oestrogen rises, the lining grows. When oestrogen and progesterone fall, the lining breaks down."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 194.92,
+   "lines": [
+    {
+     "start": 195.67,
+     "text": "True or false? Progesterone causes ovulation. You have five seconds."
+    },
+    {
+     "start": 206.08,
+     "text": "False. A surge of LH causes ovulation. Progesterone rises after ovulation, and keeps the lining thick."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 213.42,
+   "lines": [
+    {
+     "start": 214.17,
+     "text": "So remember. FSH ripens the follicle. Oestrogen rebuilds the lining. LH releases the egg. Progesterone keeps the lining."
+    },
+    {
+     "start": 223.62,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

@@ -6,3 +6,10 @@ Changes: parts selected, cut open, coloured, lit, animated and filmed. Blood cel
 blood tube, food and blood pressure monitor are Assignment Hub's own models.
 The film and pictures are shared under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 The Assignment Hub name and logo are not part of that licence. No endorsement is implied.
+
+Hormones of the menstrual cycle: film and pictures (files that start with cycle-hormones)
+Brain model: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS).
+Source: the same Z-Anatomy release as above. Original BodyParts3D notice: CC-BY-SA 2.1 Japan.
+Changes: parts selected, cut down the middle, coloured, lit, animated and filmed. All other models are Assignment Hub's own.
+The film and pictures are shared under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+The Assignment Hub name and logo are not part of that licence. No endorsement is implied.

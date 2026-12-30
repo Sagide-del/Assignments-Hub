@@ -2,6 +2,8 @@ import cell from "./cell-lesson.json";
 import cellParts from "./cell-parts.json";
 import circulation from "./circulation-lesson.json";
 import circulationParts from "./circulation-parts.json";
+import hormones from "./hormones-lesson.json";
+import hormonesParts from "./hormones-parts.json";
 import menstrual from "./menstrual-lesson.json";
 import menstrualParts from "./menstrual-parts.json";
 import rhythm from "./rhythm-lesson.json";
@@ -93,6 +95,27 @@ export const MENSTRUAL: Lesson = {
     { ask: "Which of these needs a check at a clinic?", options: ["A cycle of 30 days", "A period that lasts 4 days", "Bleeding between periods"], answer: "Bleeding between periods", why: "The other two are common in healthy cycles." },
   ],
   worksheet: "Label the organs, order the stages, work out cycle lengths and make a plan.",
+};
+
+export const HORMONES: Lesson = {
+  ...hormones, title: "Hormones of the menstrual cycle", subject: "Biology", about: "Biology, Grade 11. Covers the role of hormones in human reproduction, in sub-strand 3.1, Reproduction in Animals.",
+  find: {
+    stopAt: startOf(hormones.scenes, "check") - 0.05, ask: "Tap the hormone that keeps the lining thick after ovulation.", picture: "Four hormone curves over 28 days, above the thickness of the lining. Choose a curve.", answer: "progesterone", shapes: hormonesParts,
+    notes: {
+      oestrogen: "Curve A is oestrogen. It rebuilds the lining before ovulation.",
+      lh: "Curve B is LH. Its surge releases the egg.",
+      progesterone: "Correct. Curve C is progesterone, from the corpus luteum.",
+      fsh: "Curve D is FSH. It ripens the follicle.",
+    },
+  },
+  quick: [
+    { ask: "Which hormone makes a follicle grow in the ovary?", options: ["FSH", "Progesterone", "hCG"], answer: "FSH", why: "FSH is follicle stimulating hormone. It comes from the pituitary gland." },
+    { ask: "What makes progesterone after ovulation?", options: ["The pituitary gland", "The corpus luteum", "The lining of the uterus"], answer: "The corpus luteum", why: "LH turns the empty follicle into the corpus luteum." },
+    { ask: "The egg is not fertilised. What happens to oestrogen and progesterone?", options: ["Both fall", "Both rise", "Only oestrogen falls"], answer: "Both fall", why: "The corpus luteum breaks down, so it stops making them. The lining then breaks down." },
+    { ask: "How does hCG stop the next period?", options: ["It releases another egg", "It keeps the corpus luteum working", "It lowers progesterone"], answer: "It keeps the corpus luteum working", why: "Progesterone then stays high, so the lining stays in place." },
+  ],
+  worksheet: "Read the graph, match each hormone to its work and explain what happens to the egg.",
+  credit: { text: "Brain model: Z-Anatomy (Gauthier Kervyn and Marcin Zielinski), derived from BodyParts3D (Kousaku Okubo, DBCLS), adapted. The film and its pictures are shared under", licence: "CC BY-SA 4.0", link: "https://creativecommons.org/licenses/by-sa/4.0/" },
 };
 
 export const RHYTHM: Lesson = {

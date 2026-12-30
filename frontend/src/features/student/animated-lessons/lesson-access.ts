@@ -1,6 +1,8 @@
-/** The lessons that belong to this learner. In Grade 10 the lesson is for those who take Music and Dance. */
+/** The lessons that belong to this learner. In Grades 10 and 11 a lesson is for those who take its subject. */
 export function lessonKeys(grade: number | null, subjects?: string[]): string[] {
   if (grade === 8) return ["the-cell", "circulatory-system", "menstrual-cycle"];
-  if (grade === 10 && (!subjects || subjects.some((subject) => /music|dance/i.test(subject)))) return ["semiquavers-and-triplets"];
+  const takes = (name: RegExp) => !subjects || subjects.some((subject) => name.test(subject));
+  if (grade === 10 && takes(/music|dance/i)) return ["semiquavers-and-triplets"];
+  if (grade === 11 && takes(/biology/i)) return ["cycle-hormones"];
   return [];
 }
