@@ -7,7 +7,7 @@ const STRUCTURES: [letter: string, name: string, family: string][] = [["A", "Pro
 /** A row leaves blank whatever is marked with an asterisk. */
 const FORMULAS: [name: string, carbons: string, general: string, formula: string][] = [["Pentane", "5", "CₙH₂ₙ₊₂", "*C₅H₁₂"], ["Propene", "*3", "CₙH₂ₙ", "C₃H₆"], ["*Heptane", "7", "CₙH₂ₙ₊₂", "C₇H₁₆"], ["But-2-yne", "4", "*CₙH₂ₙ₋₂", "C₄H₆"]];
 const KINDS: [text: string, answer: string][] = [["Butane", "S"], ["Ethene", "U"], ["Propyne", "U"], ["Hexane", "S"]];
-const FACTS: [text: string, answer: string][] = [["A carbon atom makes four bonds.", "True"], ["Ethane turns bromine water colourless.", "False"], ["Members of a homologous series differ by CH₂.", "True"], ["Methane boils at a higher temperature than butane.", "False"]];
+const FACTS: [text: string, answer: string][] = [["A carbon atom makes four bonds.", "True"], ["Ethane decolourises bromine water.", "False"], ["Ethane and propane differ by CH₂.", "True"], ["Methane boils at a higher temperature than butane.", "False"]];
 const EXPLAIN: [question: string, answer: string][] = [["Two gas jars have lost their labels. One gas is ethane and the other is ethene. How can bromine water show which is which?", "Bubble each gas through bromine water. Ethene turns it from orange to colourless. With ethane it stays orange."], ["At 25 °C, butane is a gas but pentane is a liquid. Explain why.", "Pentane has longer molecules, which attract each other more strongly. It boils at 36 °C, above 25 °C. Butane boils at about 0 °C."]];
 
 /** One A4 page to go with the lesson. */
@@ -17,12 +17,12 @@ export function HydrocarbonsWorksheet({ answers = false }: { answers?: boolean }
   const part = (text: string) => text.startsWith("*") ? <Fill width={110}>{text.slice(1)}</Fill> : text;
   return (
     <div data-worksheet-print className="bg-white leading-snug text-[#101820] [&_h2]:leading-snug [&_li]:leading-snug [&_td]:leading-snug" style={{ fontFamily: "'Assignment Hub Sans',Arial,sans-serif" }}>
-      <SheetHeader heading="h1" accent={accent} answers={answers} kicker="Chemistry worksheet, Grade 11" title="Hydrocarbons: alkanes, alkenes and alkynes" instructions="Watch the lesson first. In the pictures, each line is one bond." />
+      <SheetHeader heading="h1" accent={accent} answers={answers} kicker="Chemistry worksheet, Grade 11" title="Hydrocarbons" instructions="Watch the lesson first. In the pictures, each line is one bond." />
       <section {...box}>
         <h2 className="text-sm font-bold"><Num n={1} accent={accent} />Name each hydrocarbon and its family.</h2>
         <div className="mt-1 flex items-center gap-5">
-          <img src={HYDROCARBONS.files.worksheet} alt="Four structures, A to D, drawn with every atom and bond" width={330} height={186} className="shrink-0" />
-          <ol className="space-y-2 text-sm">{STRUCTURES.map(([letter, name, family]) => <li key={letter}>{letter}. <Fill width={150}>{`${name}, ${family}`}</Fill></li>)}</ol>
+          <img src={HYDROCARBONS.files.worksheet} alt="Four structures, A to D, drawn with every atom and bond" width={300} height={169} className="shrink-0" />
+          <ol className="space-y-1.5 text-sm">{STRUCTURES.map(([letter, name, family]) => <li key={letter}>{letter}. <Fill width={150}>{`${name}, ${family}`}</Fill></li>)}</ol>
         </div>
       </section>
       <section {...box}>
