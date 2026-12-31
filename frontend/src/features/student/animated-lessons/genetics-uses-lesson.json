@@ -1,0 +1,151 @@
+{
+ "files": {
+  "film": "/lessons/uses-of-genetics.mp4",
+  "sound": "/lesson-audio/uses-of-genetics.mp3",
+  "cover": "/lessons/uses-of-genetics-cover.webp",
+  "question": "/lessons/uses-of-genetics-question.webp",
+  "worksheet": "/lessons/uses-of-genetics-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.1
+ },
+ "length": 160.29,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how bacteria can make medicine for people with diabetes?"
+    },
+    {
+     "start": 5.73,
+     "text": "Did you know that human insulin, made by bacteria, has been used since nineteen eighty-two?"
+    },
+    {
+     "start": 11.46,
+     "text": "Welcome to Assignment Hub. This is genetics: how we use it."
+    }
+   ]
+  },
+  {
+   "id": "insulin",
+   "title": "Making insulin",
+   "start": 16.06,
+   "lines": [
+    {
+     "start": 16.81,
+     "text": "Scientists take the human gene for insulin, and cut open a ring of bacterial DNA, called a plasmid. Enzymes cut and join the DNA."
+    },
+    {
+     "start": 26.05,
+     "text": "The plasmid goes into a bacterium. The bacteria multiply, and make human insulin. Growth hormone and some enzymes are made in a similar way."
+    }
+   ]
+  },
+  {
+   "id": "medicine",
+   "title": "Counselling and gene therapy",
+   "start": 34.87,
+   "lines": [
+    {
+     "start": 35.62,
+     "text": "In genetic counselling, a family learns its risk of a genetic disorder. The counsellor explains the choices, but the family decides."
+    },
+    {
+     "start": 44.28,
+     "text": "In gene therapy, doctors treat a disorder by adding, replacing or changing a gene in a patient's cells. It is still new, and very costly."
+    }
+   ]
+  },
+  {
+   "id": "farm",
+   "title": "Better crops and animals",
+   "start": 52.89,
+   "lines": [
+    {
+     "start": 53.64,
+     "text": "In selective breeding, farmers choose parents with useful features, over many generations. Crossing two different lines can give strong hybrids, such as hybrid maize."
+    },
+    {
+     "start": 64.24,
+     "text": "Dairy farmers can cross a high-milk breed, such as the Friesian, with a hardy breed, such as the Sahiwal."
+    }
+   ]
+  },
+  {
+   "id": "gmo",
+   "title": "Genetically modified organisms",
+   "start": 70.17,
+   "lines": [
+    {
+     "start": 70.92,
+     "text": "A genetically modified organism has had its genetic material changed in a laboratory. Bt cotton has a gene from a bacterium. It makes a protein that kills some insect pests. Kenya approved it for farmers in twenty nineteen."
+    },
+    {
+     "start": 85.36,
+     "text": "Possible benefits: less pest damage, and less spraying. Concerns: resistant pests, spread of genes to wild plants, and the cost and control of seed. Good answers give both sides."
+    }
+   ]
+  },
+  {
+   "id": "forensic",
+   "title": "DNA testing",
+   "start": 96.47,
+   "lines": [
+    {
+     "start": 97.22,
+     "text": "Everyone's DNA is different, except for identical twins. From blood or hair roots, scientists make a pattern of bands called a DNA profile."
+    },
+    {
+     "start": 106.72,
+     "text": "At a crime scene, the profile is compared with each suspect. In a parentage test, every band in the child must come from the mother or the father."
+    }
+   ]
+  },
+  {
+   "id": "ethics",
+   "title": "Think about ethics",
+   "start": 115.34,
+   "lines": [
+    {
+     "start": 116.09,
+     "text": "These uses raise questions. Who should see your genetic information? Who can afford treatment? Should we change the genes of a baby?"
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 123.99,
+   "lines": [
+    {
+     "start": 124.74,
+     "text": "True or false? Selective breeding always needs a laboratory to change genes. You have five seconds."
+    },
+    {
+     "start": 136.8,
+     "text": "False. Farmers choose which parents to breed. They have done so for thousands of years."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 141.92,
+   "lines": [
+    {
+     "start": 142.67,
+     "text": "So remember. Medicine: insulin, counselling and gene therapy. Farming: breeding and GMOs. The law: DNA profiles. And every use has questions of right and wrong."
+    },
+    {
+     "start": 153.79,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

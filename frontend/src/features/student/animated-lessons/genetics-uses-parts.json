@@ -1,0 +1,22 @@
+[
+ {
+  "part": "gene-transfer",
+  "words": "Card A. Bacteria make human insulin",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "new-gene",
+  "words": "Card B. A cotton plant gets a gene from a bacterium",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "chosen-parents",
+  "words": "Card C. A farmer breeds from the best dairy cows",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "band-pattern",
+  "words": "Card D. A DNA profile helps the police",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

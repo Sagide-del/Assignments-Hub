@@ -1,0 +1,22 @@
+[
+ {
+  "part": "one-antigen",
+  "words": "Card A. I A, I O",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "both-antigens",
+  "words": "Card B. I A, I B",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "two-copies",
+  "words": "Card C. I B, I B",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "no-antigens",
+  "words": "Card D. I O, I O",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

@@ -2,6 +2,20 @@ import cell from "./cell-lesson.json";
 import cellParts from "./cell-parts.json";
 import circulation from "./circulation-lesson.json";
 import circulationParts from "./circulation-parts.json";
+import blood from "./genetics-blood-lesson.json";
+import bloodParts from "./genetics-blood-parts.json";
+import dna from "./genetics-dna-lesson.json";
+import dnaParts from "./genetics-dna-parts.json";
+import mutation from "./genetics-mutation-lesson.json";
+import mutationParts from "./genetics-mutation-parts.json";
+import pedigree from "./genetics-pedigree-lesson.json";
+import pedigreeParts from "./genetics-pedigree-parts.json";
+import sexlink from "./genetics-sexlink-lesson.json";
+import sexlinkParts from "./genetics-sexlink-parts.json";
+import uses from "./genetics-uses-lesson.json";
+import usesParts from "./genetics-uses-parts.json";
+import variation from "./genetics-variation-lesson.json";
+import variationParts from "./genetics-variation-parts.json";
 import hormones from "./hormones-lesson.json";
 import hormonesParts from "./hormones-parts.json";
 import hydrocarbons from "./hydrocarbons-lesson.json";
@@ -160,6 +174,109 @@ export const MENDEL: Lesson = {
     { ask: "A test cross gives 26 round and 24 wrinkled peas. What is the genotype of the round parent?", options: ["RR", "Rr", "rr"], answer: "Rr", why: "Wrinkled offspring need an r from each parent, so the round parent carries r." },
   ],
   worksheet: "Name the genotypes, complete a Punnett square, and plan a test cross.",
+};
+
+type Topic = "variation" | "dna" | "blood" | "sexlink" | "mutation" | "pedigree" | "uses";
+/** The rest of the genetics series. Mendel's first law comes between DNA and blood groups. */
+export const GENETICS: Record<Topic, Lesson> = {
+  variation: {
+    ...variation, title: "Genetics: variation", subject: "Biology", about: "Biology, Grade 12. Covers the kinds and causes of variation, in sub-strand 1.1, Genetics. Also supports General Science 1.3, Introduction to Genetics.",
+    find: {
+      stopAt: startOf(variation.scenes, "check") - 0.05, ask: "Tap the feature that shows continuous variation.", picture: "Four cards, each with one feature. Choose a card.", answer: "full-range", shapes: variationParts,
+      notes: { "separate-groups": "Card A is blood group. It has separate groups: A, B, AB and O.", "full-range": "Correct. Body mass has a full range of values.", "two-groups": "Card C is the Rhesus factor. A person is positive or negative.", "one-gene": "Card D is albinism. In the common forms, one gene decides it." },
+    },
+    quick: [
+      { ask: "Which graph shows discontinuous variation?", options: ["Separate bars", "A smooth bell curve", "A straight line"], answer: "Separate bars", why: "Each group is separate, with nothing in between." },
+      { ask: "What happens in crossing over?", options: ["Paired chromosomes swap pieces", "A sperm meets an egg", "A base is lost"], answer: "Paired chromosomes swap pieces", why: "Each chromosome then carries a new mix of alleles." },
+      { ask: "Which one makes completely new alleles?", options: ["Random fertilisation", "Mutation", "Independent assortment"], answer: "Mutation", why: "The other two only make new combinations of alleles that are already there." },
+      { ask: "Two plants have the same genes, but one grows taller in better soil. Is this difference inherited?", options: ["Yes", "No"], answer: "No", why: "The environment caused it. The genes are the same." },
+    ],
+    worksheet: "Read two graphs, compare the kinds of variation and explain why variation matters.",
+  },
+  dna: {
+    ...dna, title: "Genetics: DNA and RNA", subject: "Biology", about: "Biology, Grade 12. Covers DNA, RNA, replication and making a protein, in sub-strand 1.1, Genetics.",
+    find: {
+      stopAt: startOf(dna.scenes, "check") - 0.05, ask: "Tap the DNA strand that pairs with T A C G.", picture: "Four cards, each with four bases. Choose a card.", answer: "partner-strand", shapes: dnaParts,
+      notes: { "has-uracil": "Card A has U, so it is RNA. DNA has T.", "same-strand": "Card B is the same strand again. T pairs with A, not with T.", "partner-strand": "Correct. T with A, A with T, C with G and G with C.", "mixed-up": "Card D does not follow the pairs. The first base must be A, because A pairs with T." },
+    },
+    quick: [
+      { ask: "Which base is found in RNA but not in DNA?", options: ["Thymine", "Uracil", "Guanine"], answer: "Uracil", why: "Uracil takes the place of thymine in RNA." },
+      { ask: "In a piece of DNA, 20% of the bases are cytosine. How much is guanine?", options: ["20%", "30%", "80%"], answer: "20%", why: "C pairs with G, so the amounts are equal." },
+      { ask: "How many bases code for one amino acid?", options: ["1", "2", "3"], answer: "3", why: "Three bases are one codon." },
+      { ask: "A gene is copied into messenger RNA. What is this called?", options: ["Replication", "Transcription", "Mutation"], answer: "Transcription", why: "Replication copies DNA into DNA." },
+    ],
+    worksheet: "Write the matching strands, compare DNA with RNA and work out amounts of bases.",
+  },
+  blood: {
+    ...blood, title: "Genetics: blood groups and incomplete dominance", subject: "Biology", about: "Biology, Grade 12. Covers incomplete dominance, codominance, ABO blood groups and the Rhesus factor, in sub-strand 1.1, Genetics. Also supports General Science 1.3, Introduction to Genetics.",
+    find: {
+      stopAt: startOf(blood.scenes, "check") - 0.05, ask: "Tap the genotype of blood group AB.", picture: "Four cards, each with one genotype. Choose a card.", answer: "both-antigens", shapes: bloodParts,
+      notes: { "one-antigen": "Card A is group A, because the O allele is recessive.", "both-antigens": "Correct. The two alleles are codominant, so both antigens show.", "two-copies": "Card C is group B.", "no-antigens": "Card D is group O. Its cells carry no A or B antigens." },
+    },
+    quick: [
+      { ask: "A red flower crossed with a white one gives only pink. What is this called?", options: ["Codominance", "Incomplete dominance", "Sex linkage"], answer: "Incomplete dominance", why: "The heterozygote is in between the two parents." },
+      { ask: "One parent is IᴬIᴼ and the other is IᴮIᴼ. What is the chance of a group O child?", options: ["1 in 4", "1 in 2", "No chance"], answer: "1 in 4", why: "Only one box in four of the Punnett square is IᴼIᴼ." },
+      { ask: "Can a parent with group AB normally have a group O child?", options: ["Yes", "No"], answer: "No", why: "The parent always passes on Iᴬ or Iᴮ, and a group O child has neither." },
+      { ask: "When can the Rhesus factor cause a problem in pregnancy?", options: ["Rh− mother, Rh+ baby", "Rh+ mother, Rh− baby", "Both are Rh+"], answer: "Rh− mother, Rh+ baby", why: "Her body may make antibodies that can harm a later Rh+ baby. Anti-D helps to prevent this." },
+    ],
+    worksheet: "Name blood groups and genotypes, complete a Punnett square and solve a family puzzle.",
+  },
+  sexlink: {
+    ...sexlink, title: "Genetics: sex determination and sex linkage", subject: "Biology", about: "Biology, Grade 12. Covers sex determination and sex-linked features, in sub-strand 1.1, Genetics.",
+    find: {
+      stopAt: startOf(sexlink.scenes, "check") - 0.05, ask: "Tap the genotype of a carrier of colour blindness.", picture: "Four cards, each with one genotype. Capital B is normal vision. Choose a card.", answer: "hidden-allele", shapes: sexlinkParts,
+      notes: { "no-copy": "Card A is a female with two normal alleles. She does not carry it.", "affected-male": "Card B is a colour-blind male. He has only one X.", "usual-male": "Card C is a male with normal colour vision.", "hidden-allele": "Correct. She has one normal allele, so she usually sees colours normally." },
+    },
+    quick: [
+      { ask: "Which sperm gives a girl?", options: ["One that carries X", "One that carries Y"], answer: "One that carries X", why: "Every egg carries an X, so an X sperm gives XX." },
+      { ask: "Why is haemophilia more common in males?", options: ["The allele is on the Y", "They have only one X", "Males have more blood"], answer: "They have only one X", why: "The allele is recessive and on the X, so one copy is enough in a male." },
+      { ask: "A mother is a carrier and the father has normal vision. How many of the sons are expected to be colour blind?", options: ["None", "Half", "All"], answer: "Half", why: "Each son gets one of her two X chromosomes." },
+      { ask: "A colour-blind father and a mother with two normal alleles have children. Who carries the allele?", options: ["All the sons", "All the daughters", "Nobody"], answer: "All the daughters", why: "Every daughter gets his X. Every son gets his Y." },
+    ],
+    worksheet: "Name the sex chromosomes, complete a Punnett square and explain who is affected.",
+  },
+  mutation: {
+    ...mutation, title: "Genetics: mutations", subject: "Biology", about: "Biology, Grade 12. Covers gene and chromosome mutations and genetic disorders, in sub-strand 1.1, Genetics. Also supports General Science 1.3, Introduction to Genetics.",
+    find: {
+      stopAt: startOf(mutation.scenes, "check") - 0.05, ask: "The normal chromosome is A B C D E. Tap the inversion.", picture: "Four cards, each with a changed chromosome. Choose a card.", answer: "piece-turned", shapes: mutationParts,
+      notes: { "piece-lost": "Card A is a deletion. C is lost.", "piece-repeated": "Card B is a duplication. C is there twice.", "piece-turned": "Correct. The piece B C D is turned round.", "piece-swapped": "Card D is a translocation. P Q came from another chromosome." },
+    },
+    quick: [
+      { ask: "GAG becomes GTG. What kind of gene mutation is this?", options: ["Substitution", "Insertion", "Deletion"], answer: "Substitution", why: "One base is replaced by another. This is the change in sickle cell." },
+      { ask: "Which mutation can be passed to a child?", options: ["One in a skin cell", "One in a gamete", "One in a muscle cell"], answer: "One in a gamete", why: "Only gametes carry genes to the next generation." },
+      { ask: "How many chromosomes do most people with Down syndrome have?", options: ["45", "46", "47"], answer: "47", why: "There is usually an extra copy of chromosome 21." },
+      { ask: "Both parents are carriers of albinism. What is the chance for each child?", options: ["1 in 4", "1 in 2", "Every child"], answer: "1 in 4", why: "A child needs the recessive allele from both parents." },
+    ],
+    worksheet: "Name chromosome mutations, compare three conditions and explain their effects.",
+  },
+  pedigree: {
+    ...pedigree, title: "Genetics: pedigree charts", subject: "Biology", about: "Biology, Grade 12. Covers reading a family chart and working out genotypes, in sub-strand 1.1, Genetics.",
+    find: {
+      stopAt: startOf(pedigree.scenes, "check") - 0.05, ask: "Tap the symbol for a male who has the condition.", picture: "Four symbols from a family chart. Choose a card.", answer: "affected-male", shapes: pedigreeParts,
+      notes: { "affected-female": "Card A is a female who has the condition.", "unaffected-male": "Card B is a male who does not have the condition.", "affected-male": "Correct. A square is a male, and shading means affected.", "unaffected-female": "Card D is a female who does not have the condition." },
+    },
+    quick: [
+      { ask: "Two unaffected parents have an affected child. What does this show?", options: ["The allele is recessive", "The allele is dominant", "It is not genetic"], answer: "The allele is recessive", why: "It was hidden in both parents." },
+      { ask: "A child has albinism (nn). The parents are unaffected. What are their genotypes?", options: ["NN and NN", "Nn and Nn", "NN and Nn"], answer: "Nn and Nn", why: "The child got one n from each parent." },
+      { ask: "Two affected parents have an unaffected child. What does this show?", options: ["The allele is recessive", "The allele is dominant"], answer: "The allele is dominant", why: "Two parents with a recessive condition could pass on only the recessive allele." },
+      { ask: "Why do we sometimes write N– and not a full genotype?", options: ["The person is ill", "The second allele is not known", "The person has one allele"], answer: "The second allele is not known", why: "An unaffected person could be NN or Nn." },
+    ],
+    worksheet: "Work out six genotypes from a family chart and find the risk for the next baby.",
+  },
+  uses: {
+    ...uses, title: "Genetics: how we use it", subject: "Biology", about: "Biology, Grade 12. Covers uses of genetics in medicine, farming and the law, in sub-strand 1.1, Genetics. Also supports General Science 1.3, Introduction to Genetics.",
+    find: {
+      stopAt: startOf(uses.scenes, "check") - 0.05, ask: "Tap the example of selective breeding.", picture: "Four cards, each with one use of genetics. Choose a card.", answer: "chosen-parents", shapes: usesParts,
+      notes: { "gene-transfer": "Card A is genetic engineering. A human gene was put into bacteria.", "new-gene": "Card B is a genetically modified organism.", "chosen-parents": "Correct. The farmer chooses parents with useful features.", "band-pattern": "Card D is DNA profiling." },
+    },
+    quick: [
+      { ask: "What is a plasmid?", options: ["A ring of bacterial DNA", "A kind of insulin", "A blood cell"], answer: "A ring of bacterial DNA", why: "It can carry a new gene into a bacterium." },
+      { ask: "Who decides after genetic counselling?", options: ["The counsellor", "The family", "The police"], answer: "The family", why: "The counsellor explains the risk and the choices." },
+      { ask: "In a parentage test, where must every band in the child come from?", options: ["The mother or the father", "The mother only", "Anyone"], answer: "The mother or the father", why: "A child gets all of its DNA from its two parents." },
+      { ask: "Which of these is a concern about Bt cotton?", options: ["Pests may become resistant", "It needs more spraying", "It is a human gene"], answer: "Pests may become resistant", why: "A good answer also gives a benefit, such as less pest damage." },
+    ],
+    worksheet: "Compare DNA profiles, weigh benefits and concerns, and put the insulin steps in order.",
+  },
 };
 
 export const RHYTHM: Lesson = {

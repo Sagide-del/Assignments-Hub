@@ -1,0 +1,147 @@
+{
+ "files": {
+  "film": "/lessons/blood-groups.mp4",
+  "sound": "/lesson-audio/blood-groups.mp3",
+  "cover": "/lessons/blood-groups-cover.webp",
+  "question": "/lessons/blood-groups-question.webp",
+  "worksheet": "/lessons/blood-groups-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 141.58,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a mother with blood group A, and a father with blood group B, can have a child with group O?"
+    },
+    {
+     "start": 7.88,
+     "text": "Did you know that one gene decides all four of these groups?"
+    },
+    {
+     "start": 11.67,
+     "text": "Welcome to Assignment Hub. This is genetics: beyond simple dominance."
+    }
+   ]
+  },
+  {
+   "id": "incomplete",
+   "title": "Incomplete dominance",
+   "start": 16.87,
+   "lines": [
+    {
+     "start": 17.62,
+     "text": "Sometimes, no allele is fully dominant. Cross a red four o'clock flower with a white one, and all the offspring are pink. This is incomplete dominance. The heterozygote is in between."
+    },
+    {
+     "start": 28.49,
+     "text": "Now cross two pink flowers. You get one red, to two pink, to one white. The phenotypic ratio is the same as the genotypic ratio."
+    }
+   ]
+  },
+  {
+   "id": "codom",
+   "title": "Codominance",
+   "start": 37.08,
+   "lines": [
+    {
+     "start": 37.83,
+     "text": "In codominance, both alleles show fully. They do not blend. In blood group AB, the red blood cells carry both A and B antigens."
+    }
+   ]
+  },
+  {
+   "id": "abo",
+   "title": "The ABO blood groups",
+   "start": 46.4,
+   "lines": [
+    {
+     "start": 47.15,
+     "text": "The ABO gene has three alleles. Iᴬ and Iᴮ are codominant. Iᴼ is recessive to both. Each person has only two of the three."
+    },
+    {
+     "start": 55.71,
+     "text": "Group A is IᴬIᴬ or IᴬIᴼ. Group B is IᴮIᴮ or IᴮIᴼ. Group AB is IᴬIᴮ. Group O is IᴼIᴼ."
+    }
+   ]
+  },
+  {
+   "id": "cross",
+   "title": "Solve the puzzle",
+   "start": 64.62,
+   "lines": [
+    {
+     "start": 65.37,
+     "text": "Now the puzzle. The mother is group A, IᴬIᴼ. The father is group B, IᴮIᴼ."
+    },
+    {
+     "start": 70.94,
+     "text": "Fill the Punnett square. One box is AB. One is A. One is B. And one is O. So each group has a chance of one in four."
+    }
+   ]
+  },
+  {
+   "id": "rhesus",
+   "title": "The Rhesus factor",
+   "start": 78.35,
+   "lines": [
+    {
+     "start": 79.1,
+     "text": "The Rhesus factor is separate. Rhesus positive is dominant. Rhesus negative is recessive."
+    },
+    {
+     "start": 85.21,
+     "text": "If a Rhesus negative mother carries a Rhesus positive baby, her body may make antibodies. These can harm a later Rhesus positive baby. An injection of anti-D helps to prevent this."
+    }
+   ]
+  },
+  {
+   "id": "parent",
+   "title": "Blood groups and parentage",
+   "start": 96.92,
+   "lines": [
+    {
+     "start": 97.67,
+     "text": "Blood groups can rule out a parent, but they cannot prove one. A parent with group AB cannot normally have a child with group O. For proof, a DNA test is needed."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 107.63,
+   "lines": [
+    {
+     "start": 108.38,
+     "text": "True or false? Two parents with blood group O can have a child with group A. You have five seconds."
+    },
+    {
+     "start": 120.11,
+     "text": "False. Group O parents have only the Iᴼ allele, so their children are normally group O."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 125.49,
+   "lines": [
+    {
+     "start": 126.24,
+     "text": "So remember. Incomplete dominance: in between. Codominance: both show. ABO has three alleles, and Rhesus positive is dominant."
+    },
+    {
+     "start": 135.09,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

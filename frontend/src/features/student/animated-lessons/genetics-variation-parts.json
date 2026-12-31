@@ -1,0 +1,22 @@
+[
+ {
+  "part": "separate-groups",
+  "words": "Card A. Blood group",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "full-range",
+  "words": "Card B. Body mass",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "two-groups",
+  "words": "Card C. Rhesus factor",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "one-gene",
+  "words": "Card D. Albinism",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

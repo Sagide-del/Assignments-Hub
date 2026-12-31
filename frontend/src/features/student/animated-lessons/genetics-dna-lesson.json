@@ -1,0 +1,155 @@
+{
+ "files": {
+  "film": "/lessons/dna-and-rna.mp4",
+  "sound": "/lesson-audio/dna-and-rna.mp3",
+  "cover": "/lessons/dna-and-rna-cover.webp",
+  "question": "/lessons/dna-and-rna-question.webp",
+  "worksheet": "/lessons/dna-and-rna-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.1
+ },
+ "length": 151.98,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how one tiny cell can hold the instructions for a whole human being?"
+    },
+    {
+     "start": 6.15,
+     "text": "Did you know that the DNA from just one of your cells, stretched out, would be about two metres long?"
+    },
+    {
+     "start": 12.32,
+     "text": "Welcome to Assignment Hub. This is genetics: DNA and RNA."
+    }
+   ]
+  },
+  {
+   "id": "shape",
+   "title": "The structure of DNA",
+   "start": 17.47,
+   "lines": [
+    {
+     "start": 18.22,
+     "text": "DNA is a double helix. It looks like a twisted ladder."
+    },
+    {
+     "start": 22.27,
+     "text": "It is built from units called nucleotides. Each one has a sugar, a phosphate and a base. Sugar and phosphate make the sides of the ladder. Pairs of bases make the rungs."
+    }
+   ]
+  },
+  {
+   "id": "pairs",
+   "title": "Base pairing",
+   "start": 32.62,
+   "lines": [
+    {
+     "start": 33.37,
+     "text": "There are four bases. Adenine pairs with thymine. Cytosine pairs with guanine. A with T, and C with G, always."
+    },
+    {
+     "start": 41.2,
+     "text": "So if one strand reads ATGC, the other strand reads TACG."
+    },
+    {
+     "start": 46.09,
+     "text": "Look at human DNA. The amount of A is almost the same as T, and C is almost the same as G. Pairing explains why."
+    }
+   ]
+  },
+  {
+   "id": "rna",
+   "title": "RNA is different",
+   "start": 53.55,
+   "lines": [
+    {
+     "start": 54.3,
+     "text": "RNA is different in three ways. It usually has one strand. Its sugar is ribose, not deoxyribose. And it has uracil in place of thymine."
+    }
+   ]
+  },
+  {
+   "id": "copy",
+   "title": "DNA replication",
+   "start": 63.37,
+   "lines": [
+    {
+     "start": 64.12,
+     "text": "Before a cell divides, it copies its DNA. This is replication."
+    },
+    {
+     "start": 68.69,
+     "text": "The two strands separate. Free nucleotides pair with each strand. An enzyme joins them together. The result is two identical molecules, each with one old strand and one new strand."
+    }
+   ]
+  },
+  {
+   "id": "script",
+   "title": "Transcription",
+   "start": 79.91,
+   "lines": [
+    {
+     "start": 80.66,
+     "text": "To make a protein, the cell first copies one gene into messenger RNA. This is transcription, and it happens in the nucleus."
+    },
+    {
+     "start": 88.93,
+     "text": "Where the DNA has A, the RNA gets U. Where it has T, the RNA gets A. So TAC on the DNA becomes AUG on the messenger RNA."
+    }
+   ]
+  },
+  {
+   "id": "codon",
+   "title": "Codons",
+   "start": 98.53,
+   "lines": [
+    {
+     "start": 99.28,
+     "text": "The messenger RNA goes to a ribosome. There, it is read three bases at a time. Three bases are a codon, and each codon stands for one amino acid, or for stop."
+    },
+    {
+     "start": 110.33,
+     "text": "AUG stands for methionine. The order of codons gives the order of amino acids, and that decides the protein."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 117.77,
+   "lines": [
+    {
+     "start": 118.52,
+     "text": "True or false? In RNA, adenine pairs with thymine. You have five seconds."
+    },
+    {
+     "start": 128.95,
+     "text": "False. RNA has no thymine. In RNA, adenine pairs with uracil."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 134.04,
+   "lines": [
+    {
+     "start": 134.79,
+     "text": "So remember. A with T, and C with G. Replication copies the DNA. Transcription makes messenger RNA. And three bases code for one amino acid."
+    },
+    {
+     "start": 145.49,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

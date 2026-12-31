@@ -1,0 +1,155 @@
+{
+ "files": {
+  "film": "/lessons/pedigree-charts.mp4",
+  "sound": "/lesson-audio/pedigree-charts.mp3",
+  "cover": "/lessons/pedigree-charts-cover.webp",
+  "question": "/lessons/pedigree-charts-question.webp",
+  "worksheet": "/lessons/pedigree-charts-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 141.2,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a doctor can work out a family's risk, just by drawing circles and squares?"
+    },
+    {
+     "start": 7.07,
+     "text": "Did you know that one small chart can show who carries a hidden allele?"
+    },
+    {
+     "start": 11.24,
+     "text": "Welcome to Assignment Hub. This is genetics: pedigree charts."
+    }
+   ]
+  },
+  {
+   "id": "signs",
+   "title": "Learn the symbols",
+   "start": 16.08,
+   "lines": [
+    {
+     "start": 16.83,
+     "text": "A square is a male. A circle is a female. A shaded shape is a person who has the condition."
+    },
+    {
+     "start": 22.75,
+     "text": "A line across joins two parents. A line down leads to their children, in order of birth. Roman numerals number the generations."
+    }
+   ]
+  },
+  {
+   "id": "read",
+   "title": "Recessive or dominant?",
+   "start": 30.69,
+   "lines": [
+    {
+     "start": 31.44,
+     "text": "Here is a family with albinism. The parents are not affected, but one child is. What does that tell you?"
+    },
+    {
+     "start": 38.04,
+     "text": "The allele must be recessive. Both parents carry it, but it does not show. If unaffected parents have an affected child, think recessive."
+    }
+   ]
+  },
+  {
+   "id": "fill",
+   "title": "Work out the genotypes",
+   "start": 46.26,
+   "lines": [
+    {
+     "start": 47.01,
+     "text": "Let big N stand for the normal allele, and small n for albinism. Start with the affected child. She must be nn."
+    },
+    {
+     "start": 55.21,
+     "text": "She got one small n from each parent. So both parents are Nn."
+    },
+    {
+     "start": 60.26,
+     "text": "Her brother is not affected. He may be NN or Nn. We cannot be sure, so write N–."
+    }
+   ]
+  },
+  {
+   "id": "sex",
+   "title": "Is it sex-linked?",
+   "start": 67.33,
+   "lines": [
+    {
+     "start": 68.08,
+     "text": "Now a family with haemophilia. Look at who is affected. Only males. And the allele passes through an unaffected mother, who is a carrier."
+    },
+    {
+     "start": 76.45,
+     "text": "Affected fathers do not pass it to their sons. This pattern suggests a recessive allele on the X."
+    }
+   ]
+  },
+  {
+   "id": "dom",
+   "title": "A dominant pattern",
+   "start": 82.48,
+   "lines": [
+    {
+     "start": 83.23,
+     "text": "If a condition is dominant, every affected person usually has an affected parent, and it appears in every generation. If two affected parents have an unaffected child, the allele must be dominant."
+    }
+   ]
+  },
+  {
+   "id": "risk",
+   "title": "Work out the risk",
+   "start": 95.59,
+   "lines": [
+    {
+     "start": 96.34,
+     "text": "Two carriers of a recessive condition are expecting a baby. The chance that the baby is affected is one in four."
+    },
+    {
+     "start": 103.45,
+     "text": "It is the same chance in every pregnancy. The chart shows a risk, not a certainty."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 108.68,
+   "lines": [
+    {
+     "start": 109.43,
+     "text": "True or false? If two unaffected parents have an affected child, the allele is dominant. You have five seconds."
+    },
+    {
+     "start": 122.03,
+     "text": "False. The allele was hidden in both parents, so it is recessive."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 125.77,
+   "lines": [
+    {
+     "start": 126.52,
+     "text": "So remember. Square for male, circle for female, shaded for affected. Start with the recessive people, then work out their parents."
+    },
+    {
+     "start": 134.71,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

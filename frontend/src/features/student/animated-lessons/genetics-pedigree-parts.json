@@ -1,0 +1,22 @@
+[
+ {
+  "part": "affected-female",
+  "words": "Card A. A shaded circle",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "unaffected-male",
+  "words": "Card B. An empty square",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "affected-male",
+  "words": "Card C. A shaded square",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "unaffected-female",
+  "words": "Card D. An empty circle",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

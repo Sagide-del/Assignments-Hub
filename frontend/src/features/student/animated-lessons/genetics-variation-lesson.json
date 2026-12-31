@@ -1,0 +1,148 @@
+{
+ "files": {
+  "film": "/lessons/genetic-variation.mp4",
+  "sound": "/lesson-audio/genetic-variation.mp3",
+  "cover": "/lessons/genetic-variation-cover.webp",
+  "question": "/lessons/genetic-variation-question.webp",
+  "worksheet": "/lessons/genetic-variation-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.1
+ },
+ "length": 160.54,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why you do not look exactly like your brother or sister, even with the same parents?"
+    },
+    {
+     "start": 7.32,
+     "text": "Did you know that one couple could make trillions of different combinations of chromosomes?"
+    },
+    {
+     "start": 12.4,
+     "text": "Welcome to Assignment Hub. This is genetics: variation."
+    }
+   ]
+  },
+  {
+   "id": "types",
+   "title": "Two kinds of variation",
+   "start": 16.96,
+   "lines": [
+    {
+     "start": 17.71,
+     "text": "Variation means the differences between individuals of the same species. There are two kinds."
+    },
+    {
+     "start": 23.77,
+     "text": "Discontinuous variation has separate groups, with nothing in between. Your blood group is A, B, AB or O. It is controlled by one gene, or a few, and the environment hardly changes it."
+    },
+    {
+     "start": 35.69,
+     "text": "Continuous variation has a full range. Height is an example. So are body mass and skin colour. Many genes act together, and the environment also has an effect."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graphs",
+   "start": 45.83,
+   "lines": [
+    {
+     "start": 46.58,
+     "text": "Draw a graph of each. Blood groups give separate bars. Heights give a smooth curve, shaped like a bell. Most people are near the middle, and few are very short or very tall."
+    }
+   ]
+  },
+  {
+   "id": "meiosis",
+   "title": "How meiosis makes variation",
+   "start": 56.48,
+   "lines": [
+    {
+     "start": 57.23,
+     "text": "Where does variation come from? Start with meiosis, the cell division that makes gametes."
+    },
+    {
+     "start": 62.76,
+     "text": "First, crossing over. Chromosomes of a pair lie side by side, and swap pieces. Each one now carries a new mix of alleles."
+    },
+    {
+     "start": 70.93,
+     "text": "Second, independent assortment. Each pair lines up on its own, either way round. With twenty-three pairs, that gives more than eight million combinations in the gametes of one person."
+    }
+   ]
+  },
+  {
+   "id": "fert",
+   "title": "Fertilisation and mutation",
+   "start": 81.86,
+   "lines": [
+    {
+     "start": 82.61,
+     "text": "Third, random fertilisation. Any sperm can meet any egg, so the combinations multiply."
+    },
+    {
+     "start": 88.61,
+     "text": "Fourth, mutation. This is a change in the genetic material, and it is the only source of completely new alleles."
+    },
+    {
+     "start": 95.92,
+     "text": "The environment causes variation too. Two maize plants with the same genes grow differently in rich soil and in poor soil. But that difference is not inherited."
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "title": "Why variation matters",
+   "start": 105.98,
+   "lines": [
+    {
+     "start": 106.73,
+     "text": "Why does it matter? Imagine a new disease in a field of maize. If all the plants are the same, all of them may die."
+    },
+    {
+     "start": 113.6,
+     "text": "If they vary, some may resist the disease. They survive, and pass on their alleles. Variation helps a species to survive change, and it adds to biodiversity."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 123.75,
+   "lines": [
+    {
+     "start": 124.5,
+     "text": "True or false? Height is an example of discontinuous variation. You have five seconds."
+    },
+    {
+     "start": 135.95,
+     "text": "False. Height has a full range of values, so it is continuous variation."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 140.64,
+   "lines": [
+    {
+     "start": 141.39,
+     "text": "So remember. Discontinuous: separate groups. Continuous: a full range. Meiosis, random fertilisation and mutation create genetic variation, and the environment adds to the differences."
+    },
+    {
+     "start": 154.05,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

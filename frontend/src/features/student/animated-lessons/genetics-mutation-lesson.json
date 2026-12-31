@@ -1,0 +1,144 @@
+{
+ "files": {
+  "film": "/lessons/mutations.mp4",
+  "sound": "/lesson-audio/mutations.mp3",
+  "cover": "/lessons/mutations-cover.webp",
+  "question": "/lessons/mutations-question.webp",
+  "worksheet": "/lessons/mutations-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.1
+ },
+ "length": 155.21,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how one wrong letter, out of billions, can change the shape of your blood cells?"
+    },
+    {
+     "start": 6.77,
+     "text": "Did you know that the same change can also protect people from severe malaria?"
+    },
+    {
+     "start": 11.53,
+     "text": "Welcome to Assignment Hub. This is genetics: mutations."
+    }
+   ]
+  },
+  {
+   "id": "what",
+   "title": "What is a mutation?",
+   "start": 16.16,
+   "lines": [
+    {
+     "start": 16.91,
+     "text": "A mutation is a change in the genetic material. It can happen by chance when DNA is copied. Radiation, such as X-rays, and some chemicals make it more likely."
+    },
+    {
+     "start": 27.75,
+     "text": "Many mutations have no effect. Some are harmful, and a few are useful. Only a mutation in a gamete, or in a cell that makes gametes, can be inherited."
+    }
+   ]
+  },
+  {
+   "id": "gene",
+   "title": "Gene mutations",
+   "start": 36.56,
+   "lines": [
+    {
+     "start": 37.31,
+     "text": "A gene mutation changes the bases in one gene. In substitution, one base is replaced by another. In insertion, a base is added. In deletion, a base is lost."
+    },
+    {
+     "start": 48.39,
+     "text": "Insertion and deletion can shift every codon that follows, so their effect is often greater."
+    }
+   ]
+  },
+  {
+   "id": "chrom",
+   "title": "Chromosome mutations",
+   "start": 54.11,
+   "lines": [
+    {
+     "start": 54.86,
+     "text": "A chromosome mutation is larger. Deletion: a piece is lost. Duplication: a piece is repeated. Inversion: a piece is turned round. Translocation: a piece moves to another chromosome."
+    },
+    {
+     "start": 67.56,
+     "text": "The number can change too. Most people with Down syndrome have an extra copy of chromosome twenty-one, so they have forty-seven chromosomes."
+    }
+   ]
+  },
+  {
+   "id": "sickle",
+   "title": "Sickle cell",
+   "start": 76.01,
+   "lines": [
+    {
+     "start": 76.76,
+     "text": "In sickle cell, one base is substituted. The codon GAG becomes GTG. One amino acid changes in haemoglobin."
+    },
+    {
+     "start": 85.74,
+     "text": "When oxygen is low, the red blood cells bend into a sickle shape. They can block small blood vessels, and cause pain."
+    },
+    {
+     "start": 92.94,
+     "text": "A person with two copies has sickle cell disease. A person with one copy has sickle cell trait, is usually well, and has some protection against severe malaria."
+    }
+   ]
+  },
+  {
+   "id": "albino",
+   "title": "Albinism",
+   "start": 102.58,
+   "lines": [
+    {
+     "start": 103.33,
+     "text": "In albinism, the body makes little or no melanin, the pigment in skin, hair and eyes. The common forms are recessive, and not on the sex chromosomes."
+    },
+    {
+     "start": 112.89,
+     "text": "Two parents who are carriers have a one in four chance of a child with albinism, in every pregnancy. It is not a curse, and nobody is to blame. The skin needs protection from the sun."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 123.65,
+   "lines": [
+    {
+     "start": 124.4,
+     "text": "True or false? All mutations are harmful. You have five seconds."
+    },
+    {
+     "start": 133.98,
+     "text": "False. Many have no effect, and a few are useful."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 136.86,
+   "lines": [
+    {
+     "start": 137.61,
+     "text": "So remember. Gene mutations change bases. Chromosome mutations change large pieces, or the number of chromosomes. And a mutation can be harmful, harmless or useful."
+    },
+    {
+     "start": 148.72,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

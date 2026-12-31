@@ -1,0 +1,144 @@
+{
+ "files": {
+  "film": "/lessons/sex-linkage.mp4",
+  "sound": "/lesson-audio/sex-linkage.mp3",
+  "cover": "/lessons/sex-linkage-cover.webp",
+  "question": "/lessons/sex-linkage-question.webp",
+  "worksheet": "/lessons/sex-linkage-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 149.29,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why red-green colour blindness is much more common in boys than in girls?"
+    },
+    {
+     "start": 6.92,
+     "text": "Did you know that about one man in twelve, in some populations, has it, but only about one woman in two hundred?"
+    },
+    {
+     "start": 13.97,
+     "text": "Welcome to Assignment Hub. This is genetics: sex determination, and sex linkage."
+    }
+   ]
+  },
+  {
+   "id": "sex",
+   "title": "Boy or girl?",
+   "start": 20.19,
+   "lines": [
+    {
+     "start": 20.94,
+     "text": "Humans have twenty-three pairs of chromosomes. One pair decides the sex. Females have two X chromosomes. Males have an X and a Y."
+    },
+    {
+     "start": 29.94,
+     "text": "Every egg carries an X. Half the sperm carry an X, and half carry a Y. An X sperm gives a girl. A Y sperm gives a boy."
+    },
+    {
+     "start": 38.07,
+     "text": "So each pregnancy has about a one in two chance of a girl, and one in two of a boy. The mother does not decide it."
+    }
+   ]
+  },
+  {
+   "id": "link",
+   "title": "What is sex linkage?",
+   "start": 45.16,
+   "lines": [
+    {
+     "start": 45.91,
+     "text": "The X chromosome is much larger than the Y, and carries many more genes. A gene on a sex chromosome is sex-linked."
+    },
+    {
+     "start": 53.62,
+     "text": "The allele for red-green colour blindness is recessive, and it is on the X. A girl needs two copies to be colour blind. A boy has only one X, so one copy is enough."
+    }
+   ]
+  },
+  {
+   "id": "cross",
+   "title": "A carrier mother",
+   "start": 64.15,
+   "lines": [
+    {
+     "start": 64.9,
+     "text": "A woman with one copy can usually see colours normally. She is a carrier. Cross a carrier with a man who has normal colour vision."
+    },
+    {
+     "start": 72.7,
+     "text": "The daughters all see normally, but half of them are expected to be carriers. Half of the sons are expected to be colour blind."
+    },
+    {
+     "start": 80.52,
+     "text": "Notice that a father gives his sons a Y, not an X. So he cannot pass an X-linked allele to his sons."
+    }
+   ]
+  },
+  {
+   "id": "haem",
+   "title": "Haemophilia",
+   "start": 86.99,
+   "lines": [
+    {
+     "start": 87.74,
+     "text": "Haemophilia works in the same way. The blood is slow to clot, because a clotting factor is missing or low. It is also recessive, and on the X."
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "title": "Hairy pinna and baldness",
+   "start": 96.18,
+   "lines": [
+    {
+     "start": 96.93,
+     "text": "The curriculum also lists hairy pinna and premature baldness. Hairy ears have long been described as Y-linked, passed from father to son, although scientists still debate this."
+    },
+    {
+     "start": 107.59,
+     "text": "Baldness is more complicated. Several genes and hormones are involved, and one of those genes is on the X."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 114.21,
+   "lines": [
+    {
+     "start": 114.96,
+     "text": "True or false? A colour-blind father passes the allele to all his sons. You have five seconds."
+    },
+    {
+     "start": 126.63,
+     "text": "False. His sons get his Y chromosome. It is his daughters who all receive his X."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 132.11,
+   "lines": [
+    {
+     "start": 132.86,
+     "text": "So remember. XX is female, and XY is male. Sons get their X from their mother. And one recessive allele on the X is enough to affect a male."
+    },
+    {
+     "start": 142.79,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

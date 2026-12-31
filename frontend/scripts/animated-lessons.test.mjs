@@ -4,7 +4,8 @@ import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
 const read = (path) => readFileSync(new URL(`../src/features/student/${path}`, import.meta.url), "utf8");
-const LESSONS = ["cell", "circulation", "menstrual", "hormones", "hydrocarbons", "mendel", "rhythm"];
+const SERIES = ["variation", "dna", "blood", "sexlink", "mutation", "pedigree", "uses"].map((topic) => `genetics-${topic}`);
+const LESSONS = [...SERIES, "cell", "circulation", "menstrual", "hormones", "hydrocarbons", "mendel", "rhythm"];
 const load = (name) => JSON.parse(read(`animated-lessons/${name}-lesson.json`));
 
 const size = (path) => statSync(new URL(`../public${path}`, import.meta.url)).size;
@@ -36,7 +37,7 @@ test("every part in a question can be tapped and is described without its name",
   for (const name of LESSONS) {
     const shapes = JSON.parse(read(`animated-lessons/${name}-parts.json`));
     // The rhythm, hormone, hydrocarbon and genetics worksheets number their own pictures, so they need no points.
-    const points = ["rhythm", "hormones", "hydrocarbons", "mendel"].includes(name) ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
+    const points = ["rhythm", "hormones", "hydrocarbons", "mendel", ...SERIES].includes(name) ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
     for (const { part, words, path } of shapes) {
       if (points) assert.ok(points[part], part);
       assert.match(path, /^M\d+ \d+L.*Z$/, part);
@@ -48,7 +49,7 @@ test("every part in a question can be tapped and is described without its name",
 
 test("each quick question offers its own answer", () => {
   const rows = [...read("animated-lessons/lesson-data.ts").matchAll(/options: (\[.*?\]), answer: (".*?"), why/g)];
-  assert.equal(rows.length, 28);
+  assert.equal(rows.length, 56);
   for (const [, options, answer] of rows) assert.ok(JSON.parse(options).includes(JSON.parse(answer)));
 });
 
@@ -69,7 +70,7 @@ test("the hydrocarbons lesson names its Grade 11 sub-strand and is not a free sa
 
 test("the genetics lesson names its Grade 12 sub-strand and is not a free sample", () => {
   assert.match(read("animated-lessons/lesson-data.ts"), /Biology, Grade 12\..*sub-strand 1\.1, Genetics/);
-  for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /mendel/i, path);
+  for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /mendel|genetic|dna-and-rna|blood-groups|sex-linkage|pedigree/i, path);
 });
 
 test("the heart lesson credits its models and does not claim a Grade 8 sub-strand", () => {
@@ -89,8 +90,8 @@ test("Grade 8 sees the science lessons, and Grades 10 to 12 see a lesson only wi
   assert.deepEqual(lessonKeys(11, ["Chemistry"]), ["hydrocarbons"]);
   assert.deepEqual(lessonKeys(11, ["Biology", "Chemistry"]), ["cycle-hormones", "hydrocarbons"]);
   assert.deepEqual(lessonKeys(10, ["Chemistry"]), []);
-  assert.deepEqual(lessonKeys(12, ["Biology"]), ["mendels-first-law"]);
-  assert.deepEqual(lessonKeys(12, ["General Science"]), ["mendels-first-law"]);
+  assert.deepEqual(lessonKeys(12, ["Biology"]), ["genetic-variation", "dna-and-rna", "mendels-first-law", "blood-groups", "sex-linkage", "mutations", "pedigree-charts", "uses-of-genetics"]);
+  assert.deepEqual(lessonKeys(12, ["General Science"]), ["genetic-variation", "mendels-first-law", "blood-groups", "mutations", "uses-of-genetics"]);
   assert.deepEqual(lessonKeys(12, ["Chemistry", "Physics"]), []);
   const hub = read("MyResources.tsx");
   assert.match(hub, /section!=='LESSONS'\|\|lessons/);

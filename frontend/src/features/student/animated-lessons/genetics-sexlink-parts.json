@@ -1,0 +1,22 @@
+[
+ {
+  "part": "no-copy",
+  "words": "Card A. X B, X B",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "affected-male",
+  "words": "Card B. X b, Y",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "usual-male",
+  "words": "Card C. X B, Y",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "hidden-allele",
+  "words": "Card D. X B, X b",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]
