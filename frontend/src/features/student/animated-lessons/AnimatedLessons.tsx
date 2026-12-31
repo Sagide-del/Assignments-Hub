@@ -6,16 +6,17 @@ import { CellWorksheet } from "./CellWorksheet";
 import { CirculationWorksheet } from "./CirculationWorksheet";
 import { HormonesWorksheet } from "./HormonesWorksheet";
 import { HydrocarbonsWorksheet } from "./HydrocarbonsWorksheet";
+import { MendelWorksheet } from "./MendelWorksheet";
 import { MenstrualWorksheet } from "./MenstrualWorksheet";
 import { RhythmWorksheet } from "./RhythmWorksheet";
-import { CELL, CIRCULATION, HORMONES, HYDROCARBONS, MENSTRUAL, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
+import { CELL, CIRCULATION, HORMONES, HYDROCARBONS, MENDEL, MENSTRUAL, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-40";
 const outline = `${button} border border-slate-300 bg-white text-slate-900`;
 const dark = `${button} bg-[#101820] text-white`;
 
 type Sheet = (props: { answers?: boolean }) => ReactElement;
-const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "menstrual-cycle": { lesson: MENSTRUAL, Sheet: MenstrualWorksheet }, "cycle-hormones": { lesson: HORMONES, Sheet: HormonesWorksheet }, hydrocarbons: { lesson: HYDROCARBONS, Sheet: HydrocarbonsWorksheet }, "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
+const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "menstrual-cycle": { lesson: MENSTRUAL, Sheet: MenstrualWorksheet }, "cycle-hormones": { lesson: HORMONES, Sheet: HormonesWorksheet }, hydrocarbons: { lesson: HYDROCARBONS, Sheet: HydrocarbonsWorksheet }, "mendels-first-law": { lesson: MENDEL, Sheet: MendelWorksheet }, "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
 
 /** `keys` are the lessons that belong to this learner. */
 export function AnimatedLessons({ keys }: { keys: string[] }) {

@@ -1,0 +1,22 @@
+[
+ {
+  "part": "pure-parents",
+  "words": "Card A. A homozygous round pea crossed with a wrinkled pea",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "two-hybrids",
+  "words": "Card B. Two heterozygous round peas crossed",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "half-and-half",
+  "words": "Card C. A heterozygous round pea crossed with a wrinkled pea",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "both-recessive",
+  "words": "Card D. Two wrinkled peas crossed",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

@@ -6,6 +6,8 @@ import hormones from "./hormones-lesson.json";
 import hormonesParts from "./hormones-parts.json";
 import hydrocarbons from "./hydrocarbons-lesson.json";
 import hydrocarbonsParts from "./hydrocarbons-parts.json";
+import mendel from "./mendel-lesson.json";
+import mendelParts from "./mendel-parts.json";
 import menstrual from "./menstrual-lesson.json";
 import menstrualParts from "./menstrual-parts.json";
 import rhythm from "./rhythm-lesson.json";
@@ -138,6 +140,26 @@ export const HYDROCARBONS: Lesson = {
     { ask: "But-1-ene and but-2-ene are isomers. What does this mean?", options: ["Same molecular formula, different structures", "Different molecular formulas, same structure", "Same number of bonds, different elements"], answer: "Same molecular formula, different structures", why: "Both are C₄H₈, but the double bond is in a different place." },
   ],
   worksheet: "Name four structures, work out formulas and plan the bromine water test.",
+};
+
+export const MENDEL: Lesson = {
+  ...mendel, title: "Genetics: Mendel's first law", subject: "Biology", about: "Biology, Grade 12. Covers Mendel's first law, genetic crosses and the test cross, in sub-strand 1.1, Genetics. Also supports General Science 1.3, Introduction to Genetics.",
+  find: {
+    stopAt: startOf(mendel.scenes, "check") - 0.05, ask: "Tap the cross that gives 3 round to 1 wrinkled.", picture: "Four cards, each with two parent peas and their genotypes. Choose a card.", answer: "two-hybrids", shapes: mendelParts,
+    notes: {
+      "pure-parents": "Card A is RR × rr. Every offspring is Rr, so all are round.",
+      "two-hybrids": "Correct. Rr × Rr gives 1 RR, 2 Rr and 1 rr, so 3 round to 1 wrinkled.",
+      "half-and-half": "Card C is Rr × rr. Half the offspring are Rr and half are rr, so the ratio is 1 to 1.",
+      "both-recessive": "Card D is rr × rr. Every offspring is rr, so all are wrinkled.",
+    },
+  },
+  quick: [
+    { ask: "Round (R) is dominant to wrinkled (r). Which genotype gives a wrinkled pea?", options: ["RR", "Rr", "rr"], answer: "rr", why: "A recessive allele shows only when there are two copies." },
+    { ask: "What does Mendel's first law say about the two alleles of a gene?", options: ["They blend together", "They separate when gametes form", "They both go into every gamete"], answer: "They separate when gametes form", why: "Each gamete carries only one allele of the gene." },
+    { ask: "What is the genotypic ratio from Rr × Rr?", options: ["1 : 2 : 1", "3 : 1", "1 : 1"], answer: "1 : 2 : 1", why: "It is 1 RR : 2 Rr : 1 rr. The 3 : 1 ratio is for the phenotypes." },
+    { ask: "A test cross gives 26 round and 24 wrinkled peas. What is the genotype of the round parent?", options: ["RR", "Rr", "rr"], answer: "Rr", why: "Wrinkled offspring need an r from each parent, so the round parent carries r." },
+  ],
+  worksheet: "Name the genotypes, complete a Punnett square, and plan a test cross.",
 };
 
 export const RHYTHM: Lesson = {

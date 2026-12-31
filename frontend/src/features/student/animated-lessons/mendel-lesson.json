@@ -1,0 +1,186 @@
+{
+ "files": {
+  "film": "/lessons/mendels-first-law.mp4",
+  "sound": "/lesson-audio/mendels-first-law.mp3",
+  "cover": "/lessons/mendels-first-law-cover.webp",
+  "question": "/lessons/mendels-first-law-question.webp",
+  "worksheet": "/lessons/mendels-first-law-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 5,
+  "sound": 1.4
+ },
+ "length": 198.79,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a feature can disappear in the children, then come back in the grandchildren?"
+    },
+    {
+     "start": 6.79,
+     "text": "Did you know that a monk called Gregor Mendel worked it out by counting thousands of peas?"
+    },
+    {
+     "start": 12.09,
+     "text": "Welcome to Assignment Hub. This is genetics: Mendel's first law."
+    }
+   ]
+  },
+  {
+   "id": "words",
+   "title": "The words you need",
+   "start": 17.01,
+   "lines": [
+    {
+     "start": 17.76,
+     "text": "Peas can be round, or wrinkled. One gene controls this difference. A gene is a section of a chromosome that controls a characteristic."
+    },
+    {
+     "start": 26.21,
+     "text": "Chromosomes come in pairs, one from each parent. So each pea has two copies of the gene. The different forms of a gene are called alleles."
+    },
+    {
+     "start": 34.52,
+     "text": "R is the allele for round. r is the allele for wrinkled. Round is dominant, so one R is enough. Wrinkled is recessive. It shows only with two copies of r."
+    },
+    {
+     "start": 45.91,
+     "text": "Two alleles that are the same: homozygous. Two that are different: heterozygous."
+    },
+    {
+     "start": 50.56,
+     "text": "The alleles a pea has are its genotype. What you can see is its phenotype."
+    }
+   ]
+  },
+  {
+   "id": "first",
+   "title": "The first cross",
+   "start": 55.24,
+   "lines": [
+    {
+     "start": 55.99,
+     "text": "Mendel crossed pure-breeding round peas with pure-breeding wrinkled peas. RR with rr."
+    },
+    {
+     "start": 63.07,
+     "text": "In the first generation, called F1, every pea was round. Each one has one R and one r. The wrinkled form is hidden, but it is not lost."
+    }
+   ]
+  },
+  {
+   "id": "law",
+   "title": "Mendel's first law",
+   "start": 72.04,
+   "lines": [
+    {
+     "start": 72.79,
+     "text": "Why? When gametes form, the two alleles separate. Each gamete carries only one of them. This is Mendel's first law, the law of segregation."
+    },
+    {
+     "start": 81.48,
+     "text": "So a heterozygous plant makes two kinds of gamete. Half carry R, and half carry r."
+    }
+   ]
+  },
+  {
+   "id": "square",
+   "title": "Draw the Punnett square",
+   "start": 87.42,
+   "lines": [
+    {
+     "start": 88.17,
+     "text": "Now cross two F1 plants. Write the gametes of one parent along the top, and the gametes of the other parent down the side."
+    },
+    {
+     "start": 95.8,
+     "text": "Fill each box with one allele from the top, and one from the side. RR. Rr. Rr. And rr."
+    },
+    {
+     "start": 104.68,
+     "text": "Count the genotypes: 1 to 2 to 1. Now count the phenotypes: 3 round to 1 wrinkled. The wrinkled pea is back."
+    }
+   ]
+  },
+  {
+   "id": "count",
+   "title": "Mendel's real numbers",
+   "start": 112.17,
+   "lines": [
+    {
+     "start": 112.92,
+     "text": "Does it work with real peas? Mendel counted 5,474 round peas, and 1,850 wrinkled ones."
+    },
+    {
+     "start": 122.37,
+     "text": "That is 2.96 to 1. Very close to 3 to 1."
+    },
+    {
+     "start": 126.74,
+     "text": "But be careful. A ratio is a chance, not a promise. With only four peas, you may not get exactly three and one."
+    }
+   ]
+  },
+  {
+   "id": "test",
+   "title": "The test cross",
+   "start": 133.4,
+   "lines": [
+    {
+     "start": 134.15,
+     "text": "Here is a round pea. Is it RR, or Rr? You cannot tell by looking. So cross it with a wrinkled pea. This is a test cross."
+    },
+    {
+     "start": 142.76,
+     "text": "If any offspring are wrinkled, the round parent is heterozygous. If there are many offspring, and all are round, it is almost certainly homozygous."
+    }
+   ]
+  },
+  {
+   "id": "exam",
+   "title": "Show every step",
+   "start": 151.17,
+   "lines": [
+    {
+     "start": 151.92,
+     "text": "In the exam, show every step. The parents' phenotypes. Their genotypes. The gametes, in circles. The offspring genotypes. Then the phenotypes, with the ratio."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 161.73,
+   "lines": [
+    {
+     "start": 162.48,
+     "text": "True or false? A wrinkled pea can have the genotype Rr. You have five seconds."
+    },
+    {
+     "start": 173.94,
+     "text": "False. Round is dominant, so one R makes the pea round. A wrinkled pea must have two copies of r."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 180.52,
+   "lines": [
+    {
+     "start": 181.27,
+     "text": "So remember. Alleles separate into gametes. A dominant allele shows with one copy. A recessive one needs two. And two heterozygous parents give a ratio of 3 to 1."
+    },
+    {
+     "start": 192.29,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}
