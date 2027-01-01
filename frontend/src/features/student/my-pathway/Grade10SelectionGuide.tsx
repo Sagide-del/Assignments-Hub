@@ -1,64 +1,83 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BookOpenCheck, Check, ChevronDown, Download, HeartHandshake, MapPinned, Plus, ShieldCheck } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Check, Download } from "lucide-react";
 import { api, apiErrorMessage } from "../../../api/axios";
 import { useAuthStore } from "../../../store/auth.store";
 import { EmptyState } from "../../../components/ui/Saas";
+import { AboutGuide } from "./guide/AboutGuide";
+import { CareersStep } from "./guide/CareersStep";
+import { CombinationsStep } from "./guide/CombinationsStep";
+import { InterestStep } from "./guide/InterestStep";
+import { PlanStep } from "./guide/PlanStep";
+import { ResultsStep } from "./guide/ResultsStep";
+import { secondary, type Guide, type GuidePatch } from "./guide/shared";
 
-type Combination = { id: string; code: string; subjects: string[]; pathway: string; track: string; careers: string[]; why_it_matches?: string; curriculum?: { practice: { percent: number; answers: number } | null; strengths: string[]; to_build: string[]; competencies: string[] }; preparation?: { average: number | null; indicators: { subject: string; score: number | null }[] } };
-type Guide = { catalog_count: number; matches: Combination[]; catalog: Combination[]; score_source: string; scores: { subject: string; percentage?: number; performance_level?: string }[]; choice: { combination_id: string | null; combination: Combination | null } | null; advisory: string };
-type Profile = { learner_interests: string[]; learner_aspiration: string; learner_confidence: string; family_hopes: string; family_questions: string; support_needs: string[]; exploration_actions: string[]; decision_status: "EXPLORING" | "SHORTLISTED" | "READY_TO_DISCUSS"; review_date: string };
-const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50";
-const PATHWAYS = ["STEM", "Social Sciences", "Arts and Sports Science"];
-const emptyProfile: Profile = { learner_interests: [], learner_aspiration: "", learner_confidence: "", family_hopes: "", family_questions: "", support_needs: [], exploration_actions: [], decision_status: "EXPLORING", review_date: "" };
-const listValue = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 8);
-
-function saveFile(blob: Blob) { const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "assignment-hub-grade-10-decision-brief.pdf"; link.click(); URL.revokeObjectURL(url); }
+const KEYS = ["interests", "results", "careers", "combinations", "plan"] as const;
+type Key = (typeof KEYS)[number];
 
 export function Grade10SelectionGuide() {
-  const user = useAuthStore((state) => state.user); const client = useQueryClient();
-  const grade = Number(user?.grade?.match(/\d+/)?.[0]); const key = ["grade10-guide", user?.id];
-  const [profile, setProfile] = useState<Profile>(emptyProfile); const [expanded, setExpanded] = useState<"record" | "evidence" | null>("record"); const [filter, setFilter] = useState(""); const [status, setStatus] = useState("");
-  const guide = useQuery({ queryKey: key, queryFn: () => api.post<Guide>("/career/recommend-combinations", {}).then((r) => r.data), enabled: grade === 9, staleTime: 300000 });
-  const profileQuery = useQuery({ queryKey: ["grade10-profile", user?.id], queryFn: () => api.get<Profile>("/career/decision-profile").then((r) => r.data), enabled: grade === 9 });
-  useEffect(() => { if (profileQuery.data) setProfile(profileQuery.data); }, [profileQuery.data]);
-  const saveProfile = useMutation({ mutationFn: () => api.put<Profile>("/career/decision-profile", profile).then((r) => r.data), onSuccess: (saved) => { setProfile(saved); client.setQueryData(["grade10-profile", user?.id], saved); setStatus("Your decision record is saved. You can now use it with a parent, teacher or career adviser."); }, onError: (error) => setStatus(apiErrorMessage(error, "We could not save the decision record.")) });
-  const shortlist = useMutation({ mutationFn: (combination_id: string) => api.post("/career/selection", { combination_id }), onSuccess: () => { setProfile((current) => ({ ...current, decision_status: "SHORTLISTED" })); setStatus("Saved as a discussion shortlist. It does not enrol the learner or make a placement decision."); void client.invalidateQueries({ queryKey: key }); }, onError: (error) => setStatus(apiErrorMessage(error, "We could not save this option.")) });
-  const brief = useMutation({ mutationFn: () => api.get<Blob>("/career/decision-brief.pdf", { responseType: "blob" }).then((r) => r.data), onSuccess: saveFile, onError: (error) => setStatus(apiErrorMessage(error, "We could not prepare the PDF.")) });
-  if (grade !== 9) return <EmptyState title="This pathway decision workspace is for Grade 9 learners." />;
-  if (guide.isPending || profileQuery.isPending) return <EmptyState title="Preparing your Grade 10 decision workspace…" />;
-  if (guide.isError || !guide.data) return <EmptyState title="Your pathway decision workspace is temporarily unavailable." />;
-  const data = guide.data; const options = (data.matches.length ? data.matches : data.catalog).filter((option) => !filter || option.pathway === filter).slice(0, 3);
-  const evidenceState = data.scores.length ? `${data.scores.length} results recorded` : "Results still needed";
-  const update = <K extends keyof Profile>(key: K, value: Profile[K]) => setProfile((current) => ({ ...current, [key]: value }));
-  return <div className="mx-auto max-w-7xl space-y-6 pb-12 text-slate-900">
-    <header className="overflow-hidden rounded-3xl border border-[#17372e] bg-[#10251f] px-6 py-7 text-white shadow-[0_20px_55px_rgba(16,37,31,.15)] sm:px-9 sm:py-8">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"><div className="max-w-2xl"><div className="flex items-center gap-3 text-[#c9f35b]"><img src="/logo.png" alt="Assignment Hub" className="size-10 rounded-xl bg-white object-contain p-1.5"/><span className="text-[11px] font-bold uppercase tracking-[.2em]">Assignment Hub · Grade 9 assessment</span></div><h1 className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Career readiness assessment.</h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">Use this with a learner and parent during a guidance conversation. It records evidence, not assumptions, then produces a two-page brief for the next school discussion.</p></div><button onClick={() => brief.mutate()} disabled={brief.isPending} className={`${btn} bg-[#b5e61d] text-[#10251f] hover:bg-[#c8f45c]`}><Download size={17}/>{brief.isPending ? "Preparing report…" : "Generate 2-page report"}</button></div>
-      <div className="mt-7 grid gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/15 sm:grid-cols-3"><StatusCell number="01" label="Listen" detail="Capture learner and parent voice" active/><StatusCell number="02" label="Evidence" detail={evidenceState}/><StatusCell number="03" label="Discuss" detail={profile.review_date ? `Review: ${profile.review_date}` : "Create a school discussion plan"}/></div>
-    </header>
-    {status ? <p role="status" className="rounded-xl border border-[#d6e9ac] bg-[#f5fae9] px-4 py-3 text-sm text-[#405715]">{status}</p> : null}
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <main className="space-y-5">
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><SectionHead icon={<HeartHandshake size={18}/>} eyebrow="Part 1 of 3 · guided conversation" title="Learner and family perspective" description="Ask these prompts aloud. Record the learner’s wording first, then add the parent perspective." open={expanded === "record"} onClick={() => setExpanded(expanded === "record" ? null : "record")}/>{expanded === "record" ? <div className="grid gap-5 border-t border-slate-100 p-5 sm:p-6"><div className="rounded-xl border border-[#dce8c4] bg-[#f7faef] px-4 py-3 text-sm leading-6 text-[#405715]"><b>Facilitator prompt:</b> “Which school experiences make you curious or proud? What would you like to understand better before choosing Grade 10 subjects?”</div><div className="grid gap-4 sm:grid-cols-2"><Field label="What does the learner enjoy?" hint="Comma separated, e.g. design, health, problem solving"><input value={profile.learner_interests.join(", ")} onChange={(event) => update("learner_interests", listValue(event.target.value))} placeholder="Activities, subjects or problems they enjoy" className="field"/></Field><Field label="Career area to explore" hint="Record an area of curiosity, not a fixed future job."><input value={profile.learner_aspiration} onChange={(event) => update("learner_aspiration", event.target.value)} placeholder="e.g. architecture, media or nursing" className="field"/></Field></div><Field label="Learner reflection" hint="What feels easy, difficult, exciting or uncertain right now?"><textarea value={profile.learner_confidence} onChange={(event) => update("learner_confidence", event.target.value)} rows={3} placeholder="Write the learner’s own words…" className="field resize-y"/></Field><div className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2"><Field label="Parent or guardian hopes" hint="Capture hopes, not a prescribed career."><textarea value={profile.family_hopes} onChange={(event) => update("family_hopes", event.target.value)} rows={3} placeholder="What would you like this next stage to support?" className="field resize-y"/></Field><Field label="Questions to take to school" hint="For example, subject availability or learner support."><textarea value={profile.family_questions} onChange={(event) => update("family_questions", event.target.value)} rows={3} placeholder="What needs clarification before a decision?" className="field resize-y"/></Field></div><div className="grid gap-4 sm:grid-cols-2"><Field label="Support to plan" hint="Comma separated. Avoid private financial details."><input value={profile.support_needs.join(", ")} onChange={(event) => update("support_needs", listValue(event.target.value))} placeholder="e.g. maths support, subject teacher meeting" className="field"/></Field><Field label="Review date"><input type="date" value={profile.review_date} onChange={(event) => update("review_date", event.target.value)} className="field"/></Field></div><div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs leading-5 text-slate-500">This evidence is private to the learner and is included in the two-page school report.</p><button onClick={() => saveProfile.mutate()} disabled={saveProfile.isPending} className={`${btn} bg-[#10251f] text-white hover:bg-[#1d4035]`}>{saveProfile.isPending ? "Saving…" : "Save Part 1"}<ArrowRight size={16}/></button></div></div> : null}</section>
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><SectionHead icon={<BookOpenCheck size={18}/>} eyebrow="Part 2 of 3 · academic evidence" title="Results with context" description="Use the Grade 9 report or KJSEA indicator. Missing evidence is shown honestly in the report." open={expanded === "evidence"} onClick={() => setExpanded(expanded === "evidence" ? null : "evidence")}/>{expanded === "evidence" ? <div className="border-t border-slate-100 p-5 sm:p-6"><EvidenceEditor existing={data.scores} onSaved={() => void guide.refetch()} /></div> : null}</section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Part 3 of 3 · decision discussion</p><h2 className="mt-1 text-xl font-semibold tracking-[-.03em] text-[#10251f]">CBC combinations to investigate</h2><p className="mt-1 text-sm leading-6 text-slate-500">Read the code and subject set together. Shortlist only the option the learner wants to take to the school conversation.</p></div><select value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"><option value="">All pathway areas</option>{PATHWAYS.map((item) => <option key={item}>{item}</option>)}</select></div><div className="mt-5 space-y-3">{options.map((option, index) => <OptionRow key={option.id} option={option} index={index + 1} selected={data.choice?.combination_id === option.id} onShortlist={() => shortlist.mutate(option.id)} busy={shortlist.isPending}/>)}</div>{!options.length ? <EmptyState title="No matching options yet. Record learner interests or adjust the pathway area." /> : null}</section>
-      </main>
-      <aside className="space-y-5"><section className="rounded-2xl border border-[#dce8c4] bg-[#f6f9ec] p-5"><p className="eyebrow text-[#668000]">Assessment integrity</p><h2 className="mt-2 text-lg font-semibold tracking-[-.03em] text-[#10251f]">What this tool does well</h2><ul className="mt-4 space-y-3 text-sm leading-5 text-slate-600"><li className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-[#668000]"/>Brings learner, parent and teacher evidence into one place.</li><li className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-[#668000]"/>Uses CBC pathway names, tracks and reviewed combination codes.</li><li className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-[#668000]"/>Makes uncertainty visible instead of pretending to predict a future.</li></ul></section><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><MapPinned size={18} className="text-[#668000]"/><h2 className="mt-3 text-lg font-semibold tracking-[-.03em] text-[#10251f]">Before the meeting</h2><ol className="mt-3 space-y-3 text-sm leading-5 text-slate-600"><li><b className="mr-2 text-[#10251f]">1.</b>Add Grade 9 evidence.</li><li><b className="mr-2 text-[#10251f]">2.</b>Shortlist one option to discuss.</li><li><b className="mr-2 text-[#10251f]">3.</b>Download the brief and write down the school’s advice.</li></ol></section><section className="rounded-2xl bg-[#10251f] p-5 text-white"><ShieldCheck size={18} className="text-[#b5e61d]"/><h2 className="mt-3 text-base font-semibold">Important boundary</h2><p className="mt-2 text-xs leading-5 text-slate-300">Assignment Hub does not submit placement applications or confirm entry. The school remains the authority for availability and formal selection guidance.</p></section></aside>
+  const user = useAuthStore((state) => state.user), client = useQueryClient(), [params, setParams] = useSearchParams();
+  const grade = Number(user?.grade?.match(/\d+/)?.[0]), key = ["grade10-guide", user?.id];
+  const [start, setStart] = useState<Key | null>(null), [about, setAbout] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const nav = useRef<HTMLElement>(null), shownStep = params.get("step");
+  // On a phone the steps scroll sideways; keep the current one in view.
+  useEffect(() => { const bar = nav.current, on = bar?.querySelector<HTMLElement>("[aria-current]"); if (bar && on) bar.scrollLeft = on.offsetLeft - 16; }, [shownStep]);
+  const guide = useQuery({ queryKey: key, queryFn: () => api.get<Guide>("/career/guide").then((r) => r.data), enabled: grade === 9, staleTime: 300000 });
+  const store = useMutation({
+    mutationFn: (patch: GuidePatch) => api.put<Guide>("/career/guide", patch).then((r) => r.data),
+    onMutate: () => { setError(""); setNotice(""); },
+    onSuccess: (data) => { client.setQueryData(key, data); setNotice("Saved"); },
+    onError: (e) => setError(apiErrorMessage(e, "That was not saved. Check your connection and try again.")),
+  });
+  const report = useMutation({
+    mutationFn: () => api.get<Blob>("/career/decision-brief.pdf", { responseType: "blob" }).then((r) => r.data),
+    onMutate: () => setError(""),
+    onSuccess: (blob) => { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "grade-10-selection-report.pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
+    onError: () => setError("The report could not be prepared. Please try again."),
+  });
+  if (grade !== 9) return <EmptyState title="This guide is for Grade 9 learners choosing senior school subjects." />;
+  if (guide.isPending) return <div aria-busy="true" aria-label="Loading your guide" className="space-y-5"><div className="h-9 w-72 animate-pulse rounded bg-slate-200" /><div className="h-14 animate-pulse rounded-xl bg-slate-100" /><div className="h-96 animate-pulse rounded-xl bg-slate-100" /></div>;
+  if (guide.isError || !guide.data) return <div className="space-y-4"><EmptyState title="Your guide could not be loaded." /><button type="button" className={secondary} onClick={() => void guide.refetch()}>Try again</button></div>;
+  const data = guide.data, saved = data.saved, i = data.interests;
+  const steps: { key: Key; name: string; state: string; done: boolean }[] = [
+    { key: "interests", name: "Interests", state: i.complete ? "Done" : i.answered ? `${i.answered} of ${i.total}` : "10 minutes", done: i.complete },
+    { key: "results", name: "Results", state: data.results.length ? `${data.results.length} entered` : "Not added", done: data.results.length > 0 },
+    { key: "careers", name: "Careers", state: saved.careers.length ? `${saved.careers.length} chosen` : "None chosen", done: saved.careers.length > 0 },
+    { key: "combinations", name: "Combinations", state: saved.shortlist.length ? `${saved.shortlist.length} shortlisted` : "None yet", done: saved.shortlist.length > 0 },
+    { key: "plan", name: "Plan", state: saved.schools.length ? `${saved.schools.length} of 8 schools` : "Not started", done: saved.schools.length === 8 },
+  ];
+  // Chosen once when the guide opens, so finishing a step never moves the learner away from its result.
+  const opening = start ?? steps.find((s) => !s.done)?.key ?? "combinations";
+  if (!start) setStart(opening);
+  const asked = params.get("step") as Key, active = KEYS.includes(asked) ? asked : opening;
+  const go = (step: Key) => { setError(""); setNotice(""); setParams({ step }); window.scrollTo({ top: 0 }); };
+  const props = { guide: data, saving: store.isPending, next: () => go(KEYS[Math.min(KEYS.indexOf(active) + 1, KEYS.length - 1)]), save: (patch: GuidePatch, then?: () => void) => store.mutate(patch, { onSuccess: () => then?.() }) };
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 pb-16">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div><h1 className="text-2xl font-semibold tracking-tight text-[#101820] sm:text-3xl">Grade 10 selection guide</h1><p className="mt-1.5 text-sm text-slate-600">Find the senior school subjects that fit you, then plan your schools. <button type="button" onClick={() => setAbout(true)} className="font-semibold text-[#4f6b00] underline underline-offset-2">How this works</button></p></div>
+        <button type="button" className={secondary} disabled={report.isPending} onClick={() => report.mutate()}><Download className="h-4 w-4" aria-hidden="true" />{report.isPending ? "Preparing" : "Download report"}</button>
+      </header>
+      <nav ref={nav} aria-label="Guide steps" className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <ol className="flex min-w-max lg:grid lg:min-w-0 lg:grid-cols-5">
+          {steps.map((s, n) => {
+            const on = s.key === active;
+            return (
+              <li key={s.key} className="border-r border-slate-200 last:border-0">
+                <button type="button" aria-current={on ? "step" : undefined} onClick={() => go(s.key)} className={`flex h-full w-full items-center gap-3 border-b-2 px-4 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4f6b00] ${on ? "border-[#4f6b00] bg-[#f8fbef]" : "border-transparent hover:bg-slate-50"}`}>
+                  <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${s.done ? "bg-[#b5e61d] text-[#101820]" : on ? "bg-[#101820] text-white" : "bg-slate-100 text-slate-600"}`}>{s.done ? <Check className="h-4 w-4" strokeWidth={3} /> : n + 1}</span>
+                  <span><span className="block text-sm font-semibold text-[#101820]">{s.name}</span><span className="block whitespace-nowrap text-xs text-slate-500">{s.state}</span></span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</p> : null}
+      <p role="status" className="sr-only">{notice}</p>
+      {active === "interests" ? <InterestStep {...props} /> : active === "results" ? <ResultsStep {...props} refresh={() => guide.refetch()} /> : active === "careers" ? <CareersStep {...props} /> : active === "combinations" ? <CombinationsStep {...props} /> : <PlanStep {...props} onDownload={() => report.mutate()} downloading={report.isPending} />}
+      <AboutGuide open={about} onClose={() => setAbout(false)} />
     </div>
-  </div>;
+  );
 }
-
-function StatusCell({ number, label, detail, active = false }: { number: string; label: string; detail: string; active?: boolean }) { return <div className={`bg-[#10251f] px-4 py-3 ${active ? "" : "bg-white/[.05]"}`}><span className="text-[10px] font-bold tracking-[.16em] text-[#b5e61d]">{number}</span><p className="mt-1 text-sm font-bold">{label}</p><p className="mt-1 text-xs text-slate-300">{detail}</p></div>; }
-function SectionHead({ icon, eyebrow, title, description, open, onClick }: { icon: ReactNode; eyebrow: string; title: string; description: string; open: boolean; onClick: () => void }) { return <button onClick={onClick} className="flex w-full items-center gap-4 p-5 text-left sm:p-6"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eef4e6] text-[#668000]">{icon}</span><span className="min-w-0 flex-1"><span className="eyebrow">{eyebrow}</span><span className="mt-1 block text-xl font-semibold tracking-[-.03em] text-[#10251f]">{title}</span><span className="mt-1 block text-sm leading-5 text-slate-500">{description}</span></span><ChevronDown size={18} className={`shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`}/></button>; }
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) { return <label className="block text-sm font-bold text-slate-700"><span>{label}</span>{hint ? <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">{hint}</span> : null}<span className="mt-2 block">{children}</span></label>; }
-/** The learner's own marked work beside an option. It never decides who may choose it. */
-function CurriculumEvidence({ of: e }: { of: NonNullable<Combination["curriculum"]> }) {
-  const line = (label: string, items: string[]) => items.length ? <li><b className="text-slate-700">{label}:</b> {items.join(", ")}</li> : null;
-  return <ul aria-label="From your marked work" className="mt-2 space-y-1 text-xs leading-5 text-slate-500">
-    {e.practice ? <li><b className="text-slate-700">Your marked work in these areas:</b> {e.practice.percent}% from {e.practice.answers} answers</li> : null}
-    {line("Strong topics", e.strengths)}{line("Topics to build", e.to_build)}{line("Competencies you have practised", e.competencies)}
-    <li>This is guidance for a discussion, not an entry requirement.</li>
-  </ul>;
-}
-function OptionRow({ option, index, selected, onShortlist, busy }: { option: Combination; index: number; selected: boolean; onShortlist: () => void; busy: boolean }) { return <article className={`rounded-xl border p-4 transition sm:p-5 ${selected ? "border-[#a3c55e] bg-[#f6faed]" : "border-slate-200 hover:border-slate-300"}`}><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#10251f] px-2 py-1 text-[10px] font-bold tracking-wide text-white">OPTION {index}</span><span className="text-xs font-bold text-[#668000]">{option.pathway}</span>{selected ? <span className="rounded-full bg-[#dcefb5] px-2 py-1 text-[10px] font-bold text-[#405715]">DISCUSSION SHORTLIST</span> : null}</div><h3 className="mt-3 text-base font-bold text-[#10251f]"><span className="font-mono text-[#668000]">{option.code}</span> <span className="mx-1 text-slate-300">/</span> {option.track}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{option.subjects.join(" • ")}</p>{option.careers.length ? <p className="mt-2 text-xs leading-5 text-slate-500"><b className="text-slate-700">Career areas to research:</b> {option.careers.join(", ")}</p> : null}{option.preparation?.average !== null && option.preparation?.average !== undefined ? <p className="mt-2 text-xs font-semibold text-[#405715]">Recorded preparation indicator: {option.preparation.average}%</p> : null}{option.curriculum ? <CurriculumEvidence of={option.curriculum} /> : null}</div><button onClick={onShortlist} disabled={busy || selected} className={`${btn} shrink-0 border border-[#10251f] text-[#10251f] hover:bg-[#10251f] hover:text-white disabled:bg-[#10251f] disabled:text-white`}>{selected ? "Shortlisted" : "Shortlist"}<ArrowRight size={15}/></button></div></article>; }
-function EvidenceEditor({ existing, onSaved }: { existing: Guide["scores"]; onSaved: () => void }) { const [value, setValue] = useState(existing.map((row) => `${row.subject}: ${typeof row.percentage === "number" ? row.percentage : row.performance_level ?? ""}`).join("\n")); const [message, setMessage] = useState(""); const save = useMutation({ mutationFn: () => { const results = value.split("\n").map((line) => line.split(":")).filter((parts) => parts.length === 2).map(([subject, score]) => { const clean = score.trim().toUpperCase(); return /^\d+(\.\d+)?$/.test(clean) ? { subject: subject.trim(), percentage: Number(clean) } : { subject: subject.trim(), performance_level: clean }; }).filter((entry) => entry.subject && (typeof entry.percentage === "number" ? entry.percentage >= 0 && entry.percentage <= 100 : /^(EE|ME|AE|BE)[12]?$/.test(entry.performance_level))); return api.put("/career/kjsea-results", { results }); }, onSuccess: () => { setMessage("Evidence saved."); onSaved(); }, onError: (error) => setMessage(apiErrorMessage(error, "Use one subject and a percentage or EE, ME, AE or BE level per line.")) }); return <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end"><div><p className="text-sm leading-6 text-slate-600">Enter one result per line. Examples: <b>Mathematics: 64</b> or <b>English: ME2</b>. These remain learner-reported until the school confirms them.</p><textarea value={value} onChange={(event) => setValue(event.target.value)} rows={6} placeholder={"Mathematics: 64\nEnglish: ME2\nIntegrated Science: 58"} className="field mt-3 resize-y"/>{message ? <p className="mt-2 text-xs text-slate-600">{message}</p> : null}</div><button onClick={() => save.mutate()} disabled={save.isPending} className={`${btn} bg-[#10251f] text-white hover:bg-[#1d4035]`}>{save.isPending ? "Saving…" : "Save evidence"}<Plus size={15}/></button></div>; }

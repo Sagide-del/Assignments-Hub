@@ -11,8 +11,9 @@ for (let n = 0; n < 36; n++) {
     if (
       r.ok &&
       data.ready === true &&
-      data.version === 3 &&
-      data.catalogue_revision === "owner-portal-copy-20261113" &&
+      data.version === 4 &&
+      data.catalogue_revision === "2026-list-511" &&
+      data.catalogue_combinations >= 511 &&
       data.provided_combinations === 60 &&
       data.results_storage === true
     ) {

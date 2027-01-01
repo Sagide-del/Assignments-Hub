@@ -118,3 +118,22 @@ export class SaveKjseaResultsDto {
   @Type(() => KjseaResultEntryDto)
   results!: KjseaResultEntryDto[];
 }
+
+export class GuideSchoolDto {
+  @IsInt() @Min(0) @Max(7) slot!: number;
+  @IsString() @MaxLength(100) name!: string;
+  @IsString() @Matches(/^([A-Z]{2}\d{4})?$/) code!: string;
+  @IsBoolean() confirmed!: boolean;
+}
+/** Every part is optional: a part that is left out keeps its saved value. */
+export class SaveGuideDto {
+  @IsOptional() @IsArray() @ArrayMinSize(60) @ArrayMaxSize(60) @IsInt({ each: true }) @Min(-1, { each: true }) @Max(4, { each: true }) answers?: number[];
+  @IsOptional() @IsArray() @ArrayMaxSize(3) @ArrayUnique() @IsString({ each: true }) @Matches(/^\d{2}-\d{4}\.\d{2}$/, { each: true }) careers?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(3) @ArrayUnique() @IsString({ each: true }) @Matches(/^[A-Z]{2}\d{4}$/, { each: true }) shortlist?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(8) @ArrayUnique((school: GuideSchoolDto) => school.slot) @ValidateNested({ each: true }) @Type(() => GuideSchoolDto) schools?: GuideSchoolDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsInt({ each: true }) @Min(0, { each: true }) @Max(5, { each: true }) steps_done?: number[];
+  @IsOptional() @IsString() @MaxLength(500) learner_aspiration?: string;
+  @IsOptional() @IsString() @MaxLength(500) family_hopes?: string;
+  @IsOptional() @IsString() @MaxLength(700) family_questions?: string;
+  @IsOptional() @IsString() @Matches(/^(\d{4}-\d{2}-\d{2})?$/) review_date?: string;
+}

@@ -1,0 +1,1410 @@
+[
+{
+"id": "29-1216.00",
+"name": "Doctor",
+"onet_title": "General Internal Medicine Physicians",
+"route": "University",
+"subjects": [
+"Biology",
+"Chemistry",
+"Physics",
+"Core Mathematics"
+],
+"riasec": [
+4.43,
+6.81,
+1.44,
+6.08,
+2.1,
+3.63
+]
+},
+{
+"id": "29-1141.00",
+"name": "Nurse",
+"onet_title": "Registered Nurses",
+"route": "University or college",
+"subjects": [
+"Biology",
+"Chemistry"
+],
+"riasec": [
+3.46,
+4.71,
+1.34,
+5.57,
+2.38,
+4.75
+]
+},
+{
+"id": "29-1051.00",
+"name": "Pharmacist",
+"onet_title": "Pharmacists",
+"route": "University",
+"subjects": [
+"Chemistry",
+"Biology",
+"Core Mathematics"
+],
+"riasec": [
+2.82,
+5.67,
+1.48,
+4.88,
+2.62,
+4.56
+]
+},
+{
+"id": "29-1123.00",
+"name": "Physiotherapist",
+"onet_title": "Physical Therapists",
+"route": "University or college",
+"subjects": [
+"Biology",
+"Physics",
+"Sports & Recreation"
+],
+"riasec": [
+4.33,
+4.87,
+2.17,
+5.91,
+2.49,
+3.07
+]
+},
+{
+"id": "29-2011.00",
+"name": "Medical laboratory scientist",
+"onet_title": "Medical and Clinical Laboratory Technologists",
+"route": "University or college",
+"subjects": [
+"Biology",
+"Chemistry"
+],
+"riasec": [
+5.81,
+6.15,
+1.13,
+2.77,
+1.51,
+4.99
+]
+},
+{
+"id": "29-1131.00",
+"name": "Veterinary doctor",
+"onet_title": "Veterinarians",
+"route": "University",
+"subjects": [
+"Biology",
+"Chemistry",
+"Agriculture"
+],
+"riasec": [
+5.98,
+5.98,
+1.0,
+3.45,
+1.7,
+3.47
+]
+},
+{
+"id": "29-1031.00",
+"name": "Nutritionist",
+"onet_title": "Dietitians and Nutritionists",
+"route": "University or college",
+"subjects": [
+"Home Science",
+"Biology",
+"Chemistry"
+],
+"riasec": [
+3.03,
+4.8,
+2.4,
+5.5,
+3.42,
+3.35
+]
+},
+{
+"id": "19-1029.04",
+"name": "Biologist",
+"onet_title": "Biologists",
+"route": "University",
+"subjects": [
+"Biology",
+"Chemistry",
+"General Science"
+],
+"riasec": [
+4.11,
+7.0,
+2.4,
+2.62,
+2.76,
+4.45
+]
+},
+{
+"id": "19-2031.00",
+"name": "Chemist",
+"onet_title": "Chemists",
+"route": "University",
+"subjects": [
+"Chemistry",
+"Physics",
+"Core Mathematics"
+],
+"riasec": [
+5.67,
+6.71,
+1.52,
+1.14,
+1.6,
+4.81
+]
+},
+{
+"id": "19-2012.00",
+"name": "Physicist",
+"onet_title": "Physicists",
+"route": "University",
+"subjects": [
+"Physics",
+"Core Mathematics"
+],
+"riasec": [
+4.94,
+7.0,
+2.75,
+2.12,
+1.77,
+4.8
+]
+},
+{
+"id": "19-2041.00",
+"name": "Environmental scientist",
+"onet_title": "Environmental Scientists and Specialists, Including Health",
+"route": "University",
+"subjects": [
+"General Science",
+"Geography",
+"Biology",
+"Chemistry"
+],
+"riasec": [
+4.76,
+7.0,
+1.87,
+2.75,
+2.56,
+4.32
+]
+},
+{
+"id": "17-2051.00",
+"name": "Civil engineer",
+"onet_title": "Civil Engineers",
+"route": "University",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Building & Construction"
+],
+"riasec": [
+6.43,
+5.15,
+2.21,
+1.69,
+2.66,
+4.61
+]
+},
+{
+"id": "17-2071.00",
+"name": "Electrical engineer",
+"onet_title": "Electrical Engineers",
+"route": "University",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Electricity"
+],
+"riasec": [
+6.02,
+5.45,
+2.12,
+1.72,
+2.44,
+4.43
+]
+},
+{
+"id": "17-2141.00",
+"name": "Mechanical engineer",
+"onet_title": "Mechanical Engineers",
+"route": "University",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Power Mechanics",
+"Metal Work"
+],
+"riasec": [
+6.39,
+5.12,
+2.02,
+1.22,
+1.97,
+4.83
+]
+},
+{
+"id": "17-2011.00",
+"name": "Aerospace engineer",
+"onet_title": "Aerospace Engineers",
+"route": "University",
+"subjects": [
+"Aviation",
+"Physics",
+"Core Mathematics"
+],
+"riasec": [
+5.65,
+6.05,
+2.35,
+1.25,
+2.52,
+4.44
+]
+},
+{
+"id": "17-1011.00",
+"name": "Architect",
+"onet_title": "Architects, Except Landscape and Naval",
+"route": "University",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Fine Arts",
+"Building & Construction"
+],
+"riasec": [
+4.92,
+3.88,
+4.13,
+2.53,
+3.65,
+4.44
+]
+},
+{
+"id": "15-1252.00",
+"name": "Software developer",
+"onet_title": "Software Developers",
+"route": "University or college",
+"subjects": [
+"Computer Studies",
+"Core Mathematics"
+],
+"riasec": [
+3.61,
+6.05,
+2.37,
+1.81,
+1.87,
+5.62
+]
+},
+{
+"id": "15-2051.00",
+"name": "Data scientist",
+"onet_title": "Data Scientists",
+"route": "University",
+"subjects": [
+"Computer Studies",
+"Core Mathematics"
+],
+"riasec": [
+2.17,
+6.98,
+2.61,
+1.66,
+1.71,
+5.39
+]
+},
+{
+"id": "15-1212.00",
+"name": "Cybersecurity analyst",
+"onet_title": "Information Security Analysts",
+"route": "University or college",
+"subjects": [
+"Computer Studies",
+"Core Mathematics"
+],
+"riasec": [
+3.56,
+5.4,
+1.34,
+2.11,
+2.85,
+6.08
+]
+},
+{
+"id": "15-2011.00",
+"name": "Actuary",
+"onet_title": "Actuaries",
+"route": "University",
+"subjects": [
+"Core Mathematics",
+"Business Studies"
+],
+"riasec": [
+1.78,
+4.45,
+1.13,
+2.49,
+3.33,
+6.29
+]
+},
+{
+"id": "15-1232.00",
+"name": "Computer support technician",
+"onet_title": "Computer User Support Specialists",
+"route": "College",
+"subjects": [
+"Computer Studies",
+"Electricity"
+],
+"riasec": [
+4.13,
+3.77,
+1.0,
+3.31,
+2.36,
+6.02
+]
+},
+{
+"id": "53-2011.00",
+"name": "Airline pilot",
+"onet_title": "Airline Pilots, Copilots, and Flight Engineers",
+"route": "Flying school",
+"subjects": [
+"Aviation",
+"Physics",
+"Core Mathematics",
+"Geography"
+],
+"riasec": [
+4.74,
+3.15,
+1.44,
+2.5,
+3.81,
+4.7
+]
+},
+{
+"id": "49-3011.00",
+"name": "Aircraft technician",
+"onet_title": "Aircraft Mechanics and Service Technicians",
+"route": "College",
+"subjects": [
+"Aviation",
+"Physics",
+"Metal Work"
+],
+"riasec": [
+6.7,
+3.81,
+1.0,
+1.31,
+1.84,
+4.7
+]
+},
+{
+"id": "47-2111.00",
+"name": "Electrician",
+"onet_title": "Electricians",
+"route": "College",
+"subjects": [
+"Electricity",
+"Physics"
+],
+"riasec": [
+7.0,
+2.7,
+1.24,
+1.32,
+1.81,
+4.09
+]
+},
+{
+"id": "49-3023.00",
+"name": "Motor vehicle technician",
+"onet_title": "Automotive Service Technicians and Mechanics",
+"route": "College",
+"subjects": [
+"Power Mechanics",
+"Physics",
+"Metal Work"
+],
+"riasec": [
+7.0,
+3.58,
+1.0,
+1.45,
+1.6,
+4.31
+]
+},
+{
+"id": "51-4121.00",
+"name": "Welder and fabricator",
+"onet_title": "Welders, Cutters, Solderers, and Brazers",
+"route": "College",
+"subjects": [
+"Metal Work",
+"Building & Construction"
+],
+"riasec": [
+7.0,
+2.08,
+1.4,
+1.08,
+1.53,
+3.65
+]
+},
+{
+"id": "51-4041.00",
+"name": "Machinist",
+"onet_title": "Machinists",
+"route": "College",
+"subjects": [
+"Metal Work",
+"Power Mechanics"
+],
+"riasec": [
+7.0,
+3.7,
+1.95,
+1.16,
+1.21,
+4.4
+]
+},
+{
+"id": "47-2031.00",
+"name": "Carpenter",
+"onet_title": "Carpenters",
+"route": "College",
+"subjects": [
+"Wood Work",
+"Building & Construction"
+],
+"riasec": [
+6.75,
+1.91,
+2.18,
+1.9,
+1.79,
+3.46
+]
+},
+{
+"id": "51-7011.00",
+"name": "Furniture maker",
+"onet_title": "Cabinetmakers and Bench Carpenters",
+"route": "College",
+"subjects": [
+"Wood Work",
+"Fine Arts"
+],
+"riasec": [
+7.0,
+2.05,
+2.5,
+1.11,
+1.23,
+3.38
+]
+},
+{
+"id": "27-1021.00",
+"name": "Product designer",
+"onet_title": "Commercial and Industrial Designers",
+"route": "University or college",
+"subjects": [
+"Wood Work",
+"Metal Work",
+"Fine Arts"
+],
+"riasec": [
+4.62,
+4.06,
+5.54,
+1.84,
+3.7,
+3.47
+]
+},
+{
+"id": "11-9021.00",
+"name": "Construction manager",
+"onet_title": "Construction Managers",
+"route": "University or college",
+"subjects": [
+"Building & Construction",
+"Business Studies"
+],
+"riasec": [
+4.68,
+3.18,
+1.7,
+2.35,
+5.73,
+4.8
+]
+},
+{
+"id": "11-9013.00",
+"name": "Farmer and agribusiness owner",
+"onet_title": "Farmers, Ranchers, and Other Agricultural Managers",
+"route": "University or college",
+"subjects": [
+"Agriculture",
+"Business Studies"
+],
+"riasec": [
+5.16,
+2.74,
+1.06,
+2.63,
+5.52,
+4.53
+]
+},
+{
+"id": "19-1013.00",
+"name": "Crop and soil scientist",
+"onet_title": "Soil and Plant Scientists",
+"route": "University",
+"subjects": [
+"Agriculture",
+"Biology",
+"Chemistry"
+],
+"riasec": [
+6.43,
+6.71,
+2.11,
+1.67,
+1.71,
+3.41
+]
+},
+{
+"id": "19-1023.00",
+"name": "Marine and wildlife scientist",
+"onet_title": "Zoologists and Wildlife Biologists",
+"route": "University",
+"subjects": [
+"Marine & Fisheries",
+"Biology",
+"Geography"
+],
+"riasec": [
+5.43,
+6.99,
+2.31,
+2.55,
+2.33,
+3.7
+]
+},
+{
+"id": "45-3031.00",
+"name": "Fisher",
+"onet_title": "Fishing and Hunting Workers",
+"route": "On the job or college",
+"subjects": [
+"Marine & Fisheries"
+],
+"riasec": [
+7.0,
+2.27,
+1.06,
+1.03,
+1.99,
+3.29
+]
+},
+{
+"id": "53-5021.00",
+"name": "Ship captain",
+"onet_title": "Captains, Mates, and Pilots of Water Vessels",
+"route": "Maritime college",
+"subjects": [
+"Marine & Fisheries",
+"Geography",
+"Physics"
+],
+"riasec": [
+5.61,
+2.64,
+1.0,
+1.88,
+4.22,
+4.56
+]
+},
+{
+"id": "35-1011.00",
+"name": "Chef",
+"onet_title": "Chefs and Head Cooks",
+"route": "College",
+"subjects": [
+"Home Science",
+"Business Studies"
+],
+"riasec": [
+4.84,
+1.68,
+2.72,
+2.95,
+5.13,
+4.35
+]
+},
+{
+"id": "27-1022.00",
+"name": "Fashion designer",
+"onet_title": "Fashion Designers",
+"route": "University or college",
+"subjects": [
+"Home Science",
+"Fine Arts"
+],
+"riasec": [
+4.34,
+2.17,
+7.0,
+2.35,
+3.96,
+2.94
+]
+},
+{
+"id": "11-9081.00",
+"name": "Hotel manager",
+"onet_title": "Lodging Managers",
+"route": "University or college",
+"subjects": [
+"Home Science",
+"Business Studies",
+"French",
+"German"
+],
+"riasec": [
+2.69,
+1.1,
+1.43,
+4.31,
+6.21,
+5.22
+]
+},
+{
+"id": "17-1022.00",
+"name": "Land surveyor",
+"onet_title": "Surveyors",
+"route": "University or college",
+"subjects": [
+"Geography",
+"Core Mathematics",
+"Physics"
+],
+"riasec": [
+5.25,
+4.73,
+2.12,
+1.63,
+1.88,
+5.29
+]
+},
+{
+"id": "19-3051.00",
+"name": "Urban and regional planner",
+"onet_title": "Urban and Regional Planners",
+"route": "University",
+"subjects": [
+"Geography",
+"Business Studies",
+"History & Citizenship"
+],
+"riasec": [
+3.22,
+5.31,
+3.06,
+3.03,
+4.46,
+3.96
+]
+},
+{
+"id": "19-3092.00",
+"name": "Geographer",
+"onet_title": "Geographers",
+"route": "University",
+"subjects": [
+"Geography",
+"General Science"
+],
+"riasec": [
+5.11,
+6.74,
+3.69,
+2.72,
+2.1,
+3.69
+]
+},
+{
+"id": "13-2011.00",
+"name": "Accountant",
+"onet_title": "Accountants and Auditors",
+"route": "University or college",
+"subjects": [
+"Business Studies",
+"Core Mathematics"
+],
+"riasec": [
+1.14,
+3.57,
+1.08,
+2.13,
+3.87,
+7.0
+]
+},
+{
+"id": "19-3011.00",
+"name": "Economist",
+"onet_title": "Economists",
+"route": "University",
+"subjects": [
+"Business Studies",
+"Core Mathematics",
+"Geography"
+],
+"riasec": [
+1.35,
+7.0,
+2.43,
+2.4,
+3.93,
+4.53
+]
+},
+{
+"id": "11-2021.00",
+"name": "Marketing manager",
+"onet_title": "Marketing Managers",
+"route": "University or college",
+"subjects": [
+"Business Studies",
+"Media Technology"
+],
+"riasec": [
+1.0,
+2.9,
+2.45,
+2.82,
+7.0,
+4.7
+]
+},
+{
+"id": "13-1071.00",
+"name": "Human resources officer",
+"onet_title": "Human Resources Specialists",
+"route": "University or college",
+"subjects": [
+"Business Studies",
+"History & Citizenship"
+],
+"riasec": [
+1.03,
+2.52,
+1.35,
+3.78,
+5.67,
+5.52
+]
+},
+{
+"id": "23-1011.00",
+"name": "Lawyer",
+"onet_title": "Lawyers",
+"route": "University",
+"subjects": [
+"History & Citizenship",
+"Literature in English",
+"Christian Religious Education",
+"Islamic Religious Education"
+],
+"riasec": [
+1.12,
+4.38,
+2.4,
+3.48,
+5.51,
+4.59
+]
+},
+{
+"id": "19-3094.00",
+"name": "Political scientist",
+"onet_title": "Political Scientists",
+"route": "University",
+"subjects": [
+"History & Citizenship",
+"Geography"
+],
+"riasec": [
+1.0,
+6.71,
+3.87,
+3.42,
+3.61,
+3.52
+]
+},
+{
+"id": "19-3093.00",
+"name": "Historian",
+"onet_title": "Historians",
+"route": "University",
+"subjects": [
+"History & Citizenship",
+"Literature in English"
+],
+"riasec": [
+2.39,
+5.32,
+3.7,
+3.22,
+2.35,
+4.87
+]
+},
+{
+"id": "25-2031.00",
+"name": "Secondary school teacher",
+"onet_title": "Secondary School Teachers, Except Special and Career/Technical Education",
+"route": "University",
+"subjects": [
+"Literature in English",
+"Fasihi ya Kiswahili",
+"History & Citizenship",
+"Geography",
+"Christian Religious Education",
+"Islamic Religious Education",
+"Hindu Religious Education"
+],
+"riasec": [
+2.73,
+3.19,
+3.77,
+7.0,
+2.9,
+3.61
+]
+},
+{
+"id": "21-1021.00",
+"name": "Social worker",
+"onet_title": "Child, Family, and School Social Workers",
+"route": "University or college",
+"subjects": [
+"History & Citizenship",
+"Christian Religious Education",
+"Islamic Religious Education",
+"Hindu Religious Education",
+"Kenya Sign Language"
+],
+"riasec": [
+1.7,
+3.32,
+2.9,
+6.85,
+2.94,
+3.57
+]
+},
+{
+"id": "19-3033.00",
+"name": "Counselling psychologist",
+"onet_title": "Clinical and Counseling Psychologists",
+"route": "University",
+"subjects": [
+"Biology",
+"Christian Religious Education",
+"Islamic Religious Education",
+"Hindu Religious Education"
+],
+"riasec": [
+1.05,
+5.58,
+3.06,
+6.57,
+2.65,
+3.49
+]
+},
+{
+"id": "21-2011.00",
+"name": "Religious leader",
+"onet_title": "Clergy",
+"route": "University or college",
+"subjects": [
+"Christian Religious Education",
+"Islamic Religious Education",
+"Hindu Religious Education"
+],
+"riasec": [
+2.1,
+2.11,
+3.44,
+5.91,
+4.17,
+2.89
+]
+},
+{
+"id": "27-3091.00",
+"name": "Interpreter and translator",
+"onet_title": "Interpreters and Translators",
+"route": "University or college",
+"subjects": [
+"French",
+"German",
+"Arabic",
+"Mandarin Chinese",
+"Kenya Sign Language",
+"Indigenous Language",
+"Fasihi ya Kiswahili"
+],
+"riasec": [
+1.89,
+3.19,
+4.28,
+3.48,
+1.9,
+4.79
+]
+},
+{
+"id": "39-7011.00",
+"name": "Tour guide",
+"onet_title": "Tour Guides and Escorts",
+"route": "College",
+"subjects": [
+"French",
+"German",
+"Mandarin Chinese",
+"Geography",
+"History & Citizenship",
+"Indigenous Language"
+],
+"riasec": [
+3.33,
+2.4,
+3.46,
+5.35,
+3.64,
+2.85
+]
+},
+{
+"id": "25-1124.00",
+"name": "Language lecturer",
+"onet_title": "Foreign Language and Literature Teachers, Postsecondary",
+"route": "University",
+"subjects": [
+"French",
+"German",
+"Arabic",
+"Mandarin Chinese",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+],
+"riasec": [
+2.11,
+4.52,
+4.06,
+7.0,
+2.52,
+3.53
+]
+},
+{
+"id": "25-2057.00",
+"name": "Special needs teacher",
+"onet_title": "Special Education Teachers, Middle School",
+"route": "University or college",
+"subjects": [
+"Kenya Sign Language"
+],
+"riasec": [
+2.32,
+3.92,
+3.96,
+7.0,
+1.8,
+3.3
+]
+},
+{
+"id": "27-3023.00",
+"name": "Journalist",
+"onet_title": "News Analysts, Reporters, and Journalists",
+"route": "University or college",
+"subjects": [
+"Literature in English",
+"Fasihi ya Kiswahili",
+"Media Technology",
+"History & Citizenship"
+],
+"riasec": [
+1.47,
+4.16,
+5.09,
+2.8,
+3.95,
+3.64
+]
+},
+{
+"id": "27-3043.00",
+"name": "Writer",
+"onet_title": "Writers and Authors",
+"route": "University or college",
+"subjects": [
+"Literature in English",
+"Fasihi ya Kiswahili",
+"Theatre & Film",
+"Indigenous Language"
+],
+"riasec": [
+1.0,
+3.25,
+6.68,
+2.86,
+4.75,
+3.34
+]
+},
+{
+"id": "27-3041.00",
+"name": "Editor",
+"onet_title": "Editors",
+"route": "University or college",
+"subjects": [
+"Literature in English",
+"Fasihi ya Kiswahili"
+],
+"riasec": [
+1.03,
+2.9,
+5.39,
+2.56,
+4.13,
+4.68
+]
+},
+{
+"id": "27-2042.00",
+"name": "Musician",
+"onet_title": "Musicians and Singers",
+"route": "University or college",
+"subjects": [
+"Music & Dance"
+],
+"riasec": [
+2.87,
+1.53,
+6.66,
+3.41,
+3.42,
+2.17
+]
+},
+{
+"id": "27-2041.00",
+"name": "Music director and composer",
+"onet_title": "Music Directors and Composers",
+"route": "University or college",
+"subjects": [
+"Music & Dance"
+],
+"riasec": [
+2.07,
+2.28,
+7.0,
+3.04,
+4.82,
+2.63
+]
+},
+{
+"id": "27-2031.00",
+"name": "Dancer",
+"onet_title": "Dancers",
+"route": "College",
+"subjects": [
+"Music & Dance",
+"Theatre & Film"
+],
+"riasec": [
+4.83,
+1.43,
+6.39,
+3.65,
+3.18,
+1.61
+]
+},
+{
+"id": "27-2011.00",
+"name": "Actor",
+"onet_title": "Actors",
+"route": "University or college",
+"subjects": [
+"Theatre & Film",
+"Literature in English"
+],
+"riasec": [
+2.29,
+2.16,
+7.0,
+4.08,
+4.0,
+1.81
+]
+},
+{
+"id": "27-2012.00",
+"name": "Film producer and director",
+"onet_title": "Producers and Directors",
+"route": "University or college",
+"subjects": [
+"Theatre & Film",
+"Media Technology"
+],
+"riasec": [
+2.13,
+2.24,
+6.14,
+3.12,
+5.78,
+3.56
+]
+},
+{
+"id": "27-4032.00",
+"name": "Film and video editor",
+"onet_title": "Film and Video Editors",
+"route": "University or college",
+"subjects": [
+"Media Technology",
+"Theatre & Film",
+"Computer Studies"
+],
+"riasec": [
+3.14,
+1.91,
+5.61,
+1.96,
+3.08,
+3.75
+]
+},
+{
+"id": "27-4014.00",
+"name": "Sound engineer",
+"onet_title": "Sound Engineering Technicians",
+"route": "College",
+"subjects": [
+"Music & Dance",
+"Media Technology",
+"Electricity"
+],
+"riasec": [
+5.14,
+2.68,
+4.45,
+1.69,
+2.16,
+4.22
+]
+},
+{
+"id": "27-1013.00",
+"name": "Fine artist",
+"onet_title": "Fine Artists, Including Painters, Sculptors, and Illustrators",
+"route": "University or college",
+"subjects": [
+"Fine Arts"
+],
+"riasec": [
+4.05,
+2.68,
+7.0,
+2.28,
+2.37,
+2.34
+]
+},
+{
+"id": "27-1024.00",
+"name": "Graphic designer",
+"onet_title": "Graphic Designers",
+"route": "University or college",
+"subjects": [
+"Fine Arts",
+"Media Technology",
+"Computer Studies"
+],
+"riasec": [
+3.38,
+2.86,
+7.0,
+2.16,
+3.43,
+3.92
+]
+},
+{
+"id": "27-1014.00",
+"name": "Animator",
+"onet_title": "Special Effects Artists and Animators",
+"route": "University or college",
+"subjects": [
+"Fine Arts",
+"Media Technology",
+"Computer Studies"
+],
+"riasec": [
+3.71,
+2.77,
+7.0,
+2.18,
+2.62,
+3.13
+]
+},
+{
+"id": "27-2022.00",
+"name": "Sports coach",
+"onet_title": "Coaches and Scouts",
+"route": "University or college",
+"subjects": [
+"Sports & Recreation",
+"Biology"
+],
+"riasec": [
+4.25,
+2.15,
+2.43,
+5.31,
+5.15,
+3.45
+]
+},
+{
+"id": "27-2021.00",
+"name": "Professional athlete",
+"onet_title": "Athletes and Sports Competitors",
+"route": "Sports academy",
+"subjects": [
+"Sports & Recreation"
+],
+"riasec": [
+5.18,
+1.4,
+2.14,
+4.3,
+4.53,
+3.01
+]
+},
+{
+"id": "39-9031.00",
+"name": "Fitness trainer",
+"onet_title": "Exercise Trainers and Group Fitness Instructors",
+"route": "College",
+"subjects": [
+"Sports & Recreation",
+"Biology"
+],
+"riasec": [
+5.23,
+2.71,
+2.4,
+5.62,
+3.51,
+2.98
+]
+},
+{
+"id": "29-9091.00",
+"name": "Athletic trainer",
+"onet_title": "Athletic Trainers",
+"route": "University",
+"subjects": [
+"Sports & Recreation",
+"Biology"
+],
+"riasec": [
+5.63,
+4.4,
+1.15,
+5.75,
+2.24,
+3.22
+]
+},
+{
+"id": "11-9072.00",
+"name": "Sports and recreation manager",
+"onet_title": "Entertainment and Recreation Managers, Except Gambling",
+"route": "University or college",
+"subjects": [
+"Sports & Recreation",
+"Business Studies"
+],
+"riasec": [
+3.35,
+1.96,
+1.98,
+3.93,
+6.25,
+5.04
+]
+}
+]

@@ -3391,6 +3391,7 @@ model Grade10CombinationChoice {
   exploration_actions String[]         @default([])
   decision_status     String           @default("EXPLORING")
   review_date         DateTime?
+  guide_state         Json?
   updated_at          DateTime         @updatedAt
   student             User             @relation(fields: [student_id, school_id], references: [id, schoolId], onDelete: Cascade)
   combination         MoE_Combination? @relation(fields: [combination_id], references: [id], onDelete: Restrict)

@@ -16,6 +16,7 @@ import {
   pathwayKey,
   relatedTrackNames,
 } from "./matcher.engine";
+import { buildGuide, CAREERS, INTEREST_ITEMS, TYPE_INFO } from "./guide.engine";
 import {
   ImportCombinationsDto,
   JuniorScoreDto,
@@ -49,8 +50,9 @@ export class MatcherService {
     await this.prisma.student_KJSEA_Result.count();
     return {
       ready: true,
-      version: 3,
-      catalogue_revision: "owner-portal-copy-20261113",
+      version: 4,
+      catalogue_revision: "2026-list-511",
+      catalogue_combinations: await this.prisma.moE_Combination.count(),
       provided_combinations: await this.prisma.moE_Combination.count({
         where: { code: { in: suppliedCombinations.map((c) => c.code) } },
       }),
@@ -152,6 +154,64 @@ export class MatcherService {
       review_date: record?.review_date ? record.review_date.toISOString().slice(0, 10) : "",
       updated_at: record?.updated_at ?? null,
     };
+  }
+  /** Everything the Grade 10 selection guide shows, worked out from the learner's own saved record. */
+  async guide(actor: AuthenticatedUser) {
+    const student = await this.assertStudent(actor);
+    const [rows, record, saved] = await Promise.all([
+      this.catalog(),
+      this.prisma.grade10CombinationChoice.findUnique({ where: { student_id: student.id } }),
+      this.prisma.student_KJSEA_Result.findUnique({ where: { student_id_school_id: { student_id: student.id, school_id: student.schoolId } } }),
+    ]);
+    const state = this.guideState(record?.guide_state), results = this.cleanResults(saved?.scores_json);
+    const known = new Set(rows.map((r) => r.code));
+    // A combination saved in the earlier guide carries over as the first choice.
+    const earlier = record?.guide_state ? undefined : rows.find((r) => r.id === record?.combination_id)?.code;
+    if (earlier) state.shortlist = [earlier];
+    return {
+      student: { name: student.name, grade: student.grade },
+      items: INTEREST_ITEMS.map((i) => i.text), types: TYPE_INFO, results, ...buildGuide(rows, results, state.answers, state.careers),
+      saved: { ...state, shortlist: state.shortlist.filter((c) => known.has(c)), ...this.planText(record) }, updated_at: record?.updated_at ?? null,
+    };
+  }
+  private planText(record: any) {
+    const { learner_aspiration, family_hopes, family_questions, review_date } = this.profilePayload(record);
+    return { learner_aspiration, family_hopes, family_questions, review_date };
+  }
+  private guideState(value: unknown) {
+    const v = (value && typeof value === "object" ? value : {}) as Record<string, any>, list = (x: unknown) => (Array.isArray(x) ? x : []);
+    return {
+      answers: list(v.answers) as number[], careers: list(v.careers).filter((id) => CAREERS.some((c) => c.id === id)) as string[], shortlist: list(v.shortlist) as string[],
+      schools: list(v.schools) as { slot: number; name: string; code: string; confirmed: boolean }[], steps_done: list(v.steps_done) as number[],
+    };
+  }
+  async saveGuide(actor: AuthenticatedUser, dto: import("./matcher.dto").SaveGuideDto) {
+    const student = await this.assertStudent(actor);
+    const record = await this.prisma.grade10CombinationChoice.findUnique({ where: { student_id: student.id } });
+    const state = this.guideState(record?.guide_state);
+    if (!record?.guide_state && record?.combination_id) {
+      const earlier = await this.prisma.moE_Combination.findFirst({ where: { id: record.combination_id }, select: { code: true } });
+      if (earlier) state.shortlist = [earlier.code];
+    }
+    if (dto.careers?.some((id) => !CAREERS.some((c) => c.id === id))) throw new BadRequestException("Choose careers from the list.");
+    let choice = {};
+    if (dto.shortlist) {
+      const found = await this.prisma.moE_Combination.findMany({ where: { code: { in: dto.shortlist }, is_verified: true }, select: { id: true, code: true } });
+      if (found.length !== dto.shortlist.length) throw new BadRequestException("Choose combinations from the list.");
+      // First on the shortlist is the learner's first choice elsewhere in the app. It never changes enrolment.
+      choice = { combination_id: found.find((f) => f.code === dto.shortlist![0])?.id ?? null, track_id: null, decision_status: found.length ? "SHORTLISTED" : "EXPLORING" };
+    }
+    const guide_state = {
+      answers: dto.answers ?? state.answers, careers: dto.careers ?? state.careers, shortlist: dto.shortlist ?? state.shortlist, steps_done: dto.steps_done ?? state.steps_done,
+      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: s.name.trim(), code: s.code, confirmed: s.confirmed })).filter((s) => s.name || s.code),
+    };
+    const text = (value?: string) => (value === undefined ? undefined : value.trim() || null);
+    const data = {
+      school_id: student.schoolId, guide_state, ...choice, learner_aspiration: text(dto.learner_aspiration), family_hopes: text(dto.family_hopes), family_questions: text(dto.family_questions),
+      review_date: dto.review_date === undefined ? undefined : dto.review_date ? new Date(`${dto.review_date}T00:00:00.000Z`) : null,
+    };
+    await this.prisma.grade10CombinationChoice.upsert({ where: { student_id: student.id }, create: { student_id: student.id, ...data }, update: data });
+    return this.guide(actor);
   }
   async saveResults(actor: AuthenticatedUser, dto: SaveKjseaResultsDto) {
     const student = await this.assertStudent(actor),

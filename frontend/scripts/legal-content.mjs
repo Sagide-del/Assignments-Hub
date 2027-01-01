@@ -18,6 +18,7 @@ export const legalPages = [
         ['Learning records', 'Answers, marks, teacher comments, practice results, report cards, study plans, lab work, music projects, community service activities, projects and hours.', 'You and your teachers'],
         ['Files you add', 'Assignment files, report cards, evidence photos and documents. Community service photos have hidden details such as location removed before they are saved.', 'You'],
         ['Support needs', 'Answers to the optional support questionnaire. These may be about health or disability. Nobody has to fill it in.', 'You'],
+        ['Grade 10 selection guide', 'A Grade 9 learner’s answers about activities they enjoy, results they enter, careers, subject choices and schools, and notes about the family conversation.', 'You'],
         ['Career documents', 'What teachers and trainees type into a CV, cover letter or interview practice.', 'You'],
         ['Payments', 'The phone number that paid, the amount, the date, the receipt number and the status. We never receive your M-Pesa PIN.', 'You and the payment company'],
         ['Use and security', 'Sign-in times, type of device, internet address for security events, and a record of important actions.', 'Your device'])],

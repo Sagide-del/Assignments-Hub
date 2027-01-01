@@ -1,0 +1,5112 @@
+[
+{
+"code": "AS1001",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Arabic",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1002",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Biology",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1003",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Business Studies",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1004",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Computer Studies",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1005",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Christian Religious Education",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1006",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Islamic Religious Education",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1007",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Hindu Religious Education",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1008",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1009",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"French",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1010",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"General Science",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1011",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Geography",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1012",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"German",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1013",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"History & Citizenship",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1014",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Literature in English",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1015",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Mandarine Chinese",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1016",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Core Mathematics",
+"Fine Arts",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1017",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Sports & Recreation",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1018",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Arabic",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1019",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Biology",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1020",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Business Studies",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1021",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Computer Studies",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1022",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Christian Religious Education",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1023",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Islamic Religious Education",
+"Music & Dance"
+]
+},
+{
+"code": "AS1024",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Hindu Religious Education",
+"Music & Dance"
+]
+},
+{
+"code": "AS1025",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1026",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"French",
+"Music & Dance"
+]
+},
+{
+"code": "AS1027",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"General Science",
+"Music & Dance"
+]
+},
+{
+"code": "AS1028",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Geography",
+"Music & Dance"
+]
+},
+{
+"code": "AS1029",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"German",
+"Music & Dance"
+]
+},
+{
+"code": "AS1030",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"History & Citizenship",
+"Music & Dance"
+]
+},
+{
+"code": "AS1031",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Literature in English",
+"Music & Dance"
+]
+},
+{
+"code": "AS1032",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Mandarine Chinese",
+"Music & Dance"
+]
+},
+{
+"code": "AS1033",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Core Mathematics",
+"Fine Arts",
+"Music & Dance"
+]
+},
+{
+"code": "AS1034",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Music & Dance",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS1035",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fine Arts",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1036",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Arabic",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1037",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Biology",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1038",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Business Studies",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1039",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Computer Studies",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1040",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Christian Religious Education",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1041",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Islamic Religious Education",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1042",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Hindu Religious Education",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1043",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1044",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"French",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1045",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"General Science",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1046",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Geography",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1047",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"German",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1048",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"History & Citizenship",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1049",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Literature in English",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1050",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Mandarine Chinese",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1051",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Core Mathematics",
+"Music & Dance",
+"Theatre & Film"
+]
+},
+{
+"code": "AS1052",
+"pathway": "Arts & Sports Science",
+"track": "Arts",
+"subjects": [
+"Music & Dance",
+"Sports & Recreation",
+"Theatre & Film"
+]
+},
+{
+"code": "AS2001",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Arabic",
+"Biology",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2002",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Business Studies",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2003",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Computer Studies",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2004",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Christian Religious Education",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2005",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Hindu Religious Education",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2006",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Islamic Religious Education",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2007",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Fasihi ya Kiswahili",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2008",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"French",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2009",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Geography",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2010",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"German",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2011",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"History & Citizenship",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2012",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Literature in English",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2013",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Mandarine Chinese",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2014",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2015",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Biology",
+"Media Technology",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2016",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Arabic",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2017",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Business Studies",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2018",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2019",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Christian Religious Education",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2020",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Islamic Religious Education",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2021",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Hindu Religious Education",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2022",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Fasihi ya Kiswahili",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2023",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"French",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2024",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Geography",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2025",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"German",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2026",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"History & Citizenship",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2027",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Literature in English",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2028",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Mandarine Chinese",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2029",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Sports & Recreation"
+]
+},
+{
+"code": "AS2030",
+"pathway": "Arts & Sports Science",
+"track": "Sports",
+"subjects": [
+"General Science",
+"Media Technology",
+"Sports & Recreation"
+]
+},
+{
+"code": "SS1001",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1002",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1003",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Christian Religious Education",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1004",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Business Studies",
+"French"
+]
+},
+{
+"code": "SS1005",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Hindu Religious Education",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1006",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Computer Studies",
+"French"
+]
+},
+{
+"code": "SS1007",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Indigenous Language",
+"Islamic Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS1008",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Christian Religious Education",
+"French"
+]
+},
+{
+"code": "SS1009",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS1010",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Computer Studies",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1011",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS1012",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1013",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1014",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"General Science"
+]
+},
+{
+"code": "SS1015",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"Geography"
+]
+},
+{
+"code": "SS1016",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"History & Citizenship"
+]
+},
+{
+"code": "SS1017",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1018",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Indigenous Language",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1020",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Core Mathematics",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1021",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Fasihi ya Kiswahili",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1022",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Indigenous Language",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1023",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1024",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"History & Citizenship",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1025",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"German",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1026",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Kenya Sign Language",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1027",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Geography",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1028",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Computer Studies",
+"Fasihi ya Kiswahili",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1029",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"General Science",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1030",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Christian Religious Education",
+"Fasihi ya Kiswahili",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1031",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Islamic Religious Education",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1032",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"French",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1033",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Hindu Religious Education",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1034",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Christian Religious Education",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1035",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"French",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1036",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Hindu Religious Education",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1037",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"General Science",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1038",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Indigenous Language",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS1039",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Geography",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1040",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Computer Studies",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1041",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"History & Citizenship",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1042",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1043",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Fasihi ya Kiswahili",
+"Indigenous Language"
+]
+},
+{
+"code": "SS1045",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"French",
+"German"
+]
+},
+{
+"code": "SS1046",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Core Mathematics",
+"French",
+"German"
+]
+},
+{
+"code": "SS1047",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Computer Studies",
+"French",
+"German"
+]
+},
+{
+"code": "SS1048",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Christian Religious Education",
+"French",
+"German"
+]
+},
+{
+"code": "SS1049",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"German",
+"History & Citizenship"
+]
+},
+{
+"code": "SS1050",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"German",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS1051",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"Geography",
+"German"
+]
+},
+{
+"code": "SS1052",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"German",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS1053",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"General Science",
+"German"
+]
+},
+{
+"code": "SS1054",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"General Science",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1055",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"Geography",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1056",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"History & Citizenship",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1057",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Business Studies",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1058",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Computer Studies",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1059",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Christian Religious Education",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1060",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"General Science",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1061",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Geography",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1062",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Islamic Religious Education",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1063",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Hindu Religious Education",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1064",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"French",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1065",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"German",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1066",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"General Science",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1067",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"History & Citizenship",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1068",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Indigenous Language",
+"Literature in English",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1069",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Core Mathematics",
+"Indigenous Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1070",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Geography",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1071",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Indigenous Language",
+"Kenya Sign Language",
+"Literature in English"
+]
+},
+{
+"code": "SS1072",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"History & Citizenship",
+"Kenya Sign Language"
+]
+},
+{
+"code": "SS1073",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Arabic",
+"Kenya Sign Language",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1075",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"French",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1076",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Computer Studies",
+"French",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1077",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Christian Religious Education",
+"French",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1078",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"Islamic Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1079",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"French",
+"Hindu Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1080",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Literature in English"
+]
+},
+{
+"code": "SS1081",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"History & Citizenship",
+"Literature in English"
+]
+},
+{
+"code": "SS1082",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Literature in English",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS1083",
+"pathway": "Social Sciences",
+"track": "Languages & Literature",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Kenya Sign Language",
+"Literature in English"
+]
+},
+{
+"code": "SS2001",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"Geography"
+]
+},
+{
+"code": "SS2002",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"German",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2003",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"German",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2004",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"History & Citizenship",
+"Literature in English"
+]
+},
+{
+"code": "SS2005",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"German"
+]
+},
+{
+"code": "SS2006",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2007",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2008",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2009",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2010",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"German",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2011",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Islamic Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2012",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Hindu Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2013",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"General Science",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2014",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Hindu Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2015",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Islamic Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2016",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"French",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2017",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2018",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2019",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2020",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2021",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Christian Religious Education"
+]
+},
+{
+"code": "SS2022",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2023",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2024",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2025",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2026",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2029",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Christian Religious Education",
+"Geography"
+]
+},
+{
+"code": "SS2030",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2031",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Geography",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2032",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2033",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2034",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "SS2035",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Fasihi ya Kiswahili",
+"Geography"
+]
+},
+{
+"code": "SS2036",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2037",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Geography",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2038",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"French",
+"Geography",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2039",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"French",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2040",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"French",
+"Geography"
+]
+},
+{
+"code": "SS2041",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"General Science",
+"Geography",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2042",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"General Science",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2043",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"General Science",
+"Geography"
+]
+},
+{
+"code": "SS2044",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"German",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2045",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"German",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2046",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Geography",
+"German"
+]
+},
+{
+"code": "SS2047",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Geography",
+"Literature in English"
+]
+},
+{
+"code": "SS2048",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"Islamic Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2049",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"Hindu Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2050",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Geography",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2051",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"Islamic Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2052",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"Hindu Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2053",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Christian Religious Education",
+"Geography"
+]
+},
+{
+"code": "SS2054",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2057",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Christian Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2058",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2059",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2060",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2061",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Literature in English"
+]
+},
+{
+"code": "SS2062",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Computer Studies",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2063",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Computer Studies",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2064",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Computer Studies",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2065",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Indigenous Language"
+]
+},
+{
+"code": "SS2066",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"German"
+]
+},
+{
+"code": "SS2067",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Geography"
+]
+},
+{
+"code": "SS2068",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"French",
+"Geography"
+]
+},
+{
+"code": "SS2069",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"Fasihi ya Kiswahili",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2070",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Fasihi ya Kiswahili",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2071",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Fasihi ya Kiswahili",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2072",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"French",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2073",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Geography"
+]
+},
+{
+"code": "SS2074",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"French",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2075",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"French",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2076",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"General Science",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2077",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"General Science",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2078",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"General Science",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2079",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"German",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2080",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"German",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2081",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"German",
+"Hindu Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2082",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"History & Citizenship",
+"Literature in English"
+]
+},
+{
+"code": "SS2083",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"History & Citizenship",
+"Islamic Religious Education",
+"Literature in English"
+]
+},
+{
+"code": "SS2084",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Business Studies",
+"Geography"
+]
+},
+{
+"code": "SS2085",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Hindu Religious Education",
+"History & Citizenship",
+"Literature in English"
+]
+},
+{
+"code": "SS2086",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Hindu Religious Education",
+"History & Citizenship",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2087",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"History & Citizenship",
+"Islamic Religious Education",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2088",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Christian Religious Education",
+"History & Citizenship",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2089",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Christian Religious Education",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2090",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"History & Citizenship",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2092",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Geography",
+"History & Citizenship",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2093",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2094",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Business Studies",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2095",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2096",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2097",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"French",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2098",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2099",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"German",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2100",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"History & Citizenship",
+"Literature in English"
+]
+},
+{
+"code": "SS2101",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"History & Citizenship",
+"Mandarine Chinese"
+]
+},
+{
+"code": "SS2102",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"History & Citizenship"
+]
+},
+{
+"code": "SS2103",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Business Studies",
+"Christian Religious Education"
+]
+},
+{
+"code": "SS2104",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Business Studies",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2105",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Arabic",
+"Business Studies",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2106",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"Computer Studies"
+]
+},
+{
+"code": "SS2107",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2108",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2109",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"Fasihi ya Kiswahili"
+]
+},
+{
+"code": "SS2110",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2111",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Fasihi ya Kiswahili",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2112",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"French"
+]
+},
+{
+"code": "SS2113",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"French",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2114",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"French",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2115",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Christian Religious Education",
+"General Science"
+]
+},
+{
+"code": "SS2116",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Islamic Religious Education"
+]
+},
+{
+"code": "SS2117",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Hindu Religious Education"
+]
+},
+{
+"code": "SS2118",
+"pathway": "Social Sciences",
+"track": "Humanities & Business Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Kenya Sign Language"
+]
+},
+{
+"code": "ST1001",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"Biology"
+]
+},
+{
+"code": "ST1002",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Aviation",
+"Biology"
+]
+},
+{
+"code": "ST1003",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Business Studies"
+]
+},
+{
+"code": "ST1004",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Chemistry"
+]
+},
+{
+"code": "ST1006",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Metal Work"
+]
+},
+{
+"code": "ST1009",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Wood Work"
+]
+},
+{
+"code": "ST1010",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"Chemistry"
+]
+},
+{
+"code": "ST1011",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Aviation",
+"Chemistry"
+]
+},
+{
+"code": "ST1012",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Building & Construction",
+"Chemistry"
+]
+},
+{
+"code": "ST1013",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Chemistry"
+]
+},
+{
+"code": "ST1014",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Chemistry",
+"Computer Studies"
+]
+},
+{
+"code": "ST1017",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Chemistry",
+"Home Science"
+]
+},
+{
+"code": "ST1019",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Chemistry",
+"Metal Work"
+]
+},
+{
+"code": "ST1020",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Chemistry",
+"Physics"
+]
+},
+{
+"code": "ST1021",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Chemistry",
+"Power Mechanics"
+]
+},
+{
+"code": "ST1023",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"General Science"
+]
+},
+{
+"code": "ST1025",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Building & Construction",
+"General Science"
+]
+},
+{
+"code": "ST1027",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Computer Studies",
+"General Science"
+]
+},
+{
+"code": "ST1028",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Geography"
+]
+},
+{
+"code": "ST1029",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Home Science"
+]
+},
+{
+"code": "ST1030",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"Physics"
+]
+},
+{
+"code": "ST1031",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Aviation",
+"Physics"
+]
+},
+{
+"code": "ST1032",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Building & Construction",
+"Physics"
+]
+},
+{
+"code": "ST1033",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Physics"
+]
+},
+{
+"code": "ST1036",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Physics"
+]
+},
+{
+"code": "ST1037",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Home Science",
+"Physics"
+]
+},
+{
+"code": "ST1038",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Marine & Fisheries",
+"Physics"
+]
+},
+{
+"code": "ST1040",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Power Mechanics"
+]
+},
+{
+"code": "ST1041",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Physics",
+"Wood Work"
+]
+},
+{
+"code": "ST1042",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Agriculture",
+"Biology",
+"Chemistry"
+]
+},
+{
+"code": "ST1043",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Aviation",
+"Biology",
+"Chemistry"
+]
+},
+{
+"code": "ST1044",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Biology",
+"Building & Construction",
+"Chemistry"
+]
+},
+{
+"code": "ST1045",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Biology",
+"Business Studies",
+"Chemistry"
+]
+},
+{
+"code": "ST1046",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Biology",
+"Chemistry",
+"Computer Studies"
+]
+},
+{
+"code": "ST1047",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST1048",
+"pathway": "STEM",
+"track": "Pure Sciences",
+"subjects": [
+"Biology",
+"Chemistry",
+"Physics"
+]
+},
+{
+"code": "ST2001",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Electricity"
+]
+},
+{
+"code": "ST2002",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"General Science"
+]
+},
+{
+"code": "ST2003",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2004",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2006",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST2007",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Physics"
+]
+},
+{
+"code": "ST2009",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Wood Work"
+]
+},
+{
+"code": "ST2010",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Aviation",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2011",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Biology",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2012",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Building & Construction",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2013",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Chemistry",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2014",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Geography"
+]
+},
+{
+"code": "ST2015",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2016",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2017",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST2018",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Physics"
+]
+},
+{
+"code": "ST2019",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Home Science",
+"Wood Work"
+]
+},
+{
+"code": "ST2020",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Aviation",
+"Computer Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2022",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Building & Construction",
+"Computer Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2023",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2024",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Chemistry",
+"Computer Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2025",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Electricity",
+"Home Science"
+]
+},
+{
+"code": "ST2026",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Home Science"
+]
+},
+{
+"code": "ST2027",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Home Science"
+]
+},
+{
+"code": "ST2028",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Home Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2030",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Home Science",
+"Metal Work"
+]
+},
+{
+"code": "ST2031",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Home Science",
+"Physics"
+]
+},
+{
+"code": "ST2032",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Computer Studies",
+"Home Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST2038",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Computer Studies"
+]
+},
+{
+"code": "ST2039",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Electricity"
+]
+},
+{
+"code": "ST2041",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Biology",
+"Home Science"
+]
+},
+{
+"code": "ST2043",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Aviation",
+"Business Studies"
+]
+},
+{
+"code": "ST2044",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Biology",
+"Business Studies"
+]
+},
+{
+"code": "ST2045",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Building & Construction",
+"Business Studies"
+]
+},
+{
+"code": "ST2046",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Chemistry"
+]
+},
+{
+"code": "ST2047",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Computer Studies"
+]
+},
+{
+"code": "ST2048",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Electricity"
+]
+},
+{
+"code": "ST2049",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"General Science"
+]
+},
+{
+"code": "ST2050",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Geography"
+]
+},
+{
+"code": "ST2051",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2052",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST2053",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Physics"
+]
+},
+{
+"code": "ST2054",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Power Mechanics"
+]
+},
+{
+"code": "ST2055",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Wood Work"
+]
+},
+{
+"code": "ST2056",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Aviation",
+"Computer Studies"
+]
+},
+{
+"code": "ST2057",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Biology",
+"Computer Studies"
+]
+},
+{
+"code": "ST2058",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Building & Construction",
+"Computer Studies"
+]
+},
+{
+"code": "ST2059",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Chemistry",
+"Computer Studies"
+]
+},
+{
+"code": "ST2060",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Electricity"
+]
+},
+{
+"code": "ST2061",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"General Science"
+]
+},
+{
+"code": "ST2062",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Geography"
+]
+},
+{
+"code": "ST2063",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2064",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2065",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"Computer Studies"
+]
+},
+{
+"code": "ST2066",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST2067",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Physics"
+]
+},
+{
+"code": "ST2068",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Power Mechanics"
+]
+},
+{
+"code": "ST2069",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Computer Studies",
+"Wood Work"
+]
+},
+{
+"code": "ST2070",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Aviation",
+"Geography"
+]
+},
+{
+"code": "ST2071",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Biology",
+"Geography"
+]
+},
+{
+"code": "ST2072",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Core Mathematics",
+"Agriculture",
+"Geography"
+]
+},
+{
+"code": "ST2073",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST2074",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Building & Construction",
+"Geography"
+]
+},
+{
+"code": "ST2075",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Physics"
+]
+},
+{
+"code": "ST2076",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST2078",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST2079",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Aviation",
+"Home Science"
+]
+},
+{
+"code": "ST2080",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Electricity",
+"Geography"
+]
+},
+{
+"code": "ST2081",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Biology",
+"Home Science"
+]
+},
+{
+"code": "ST2082",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"General Science",
+"Geography"
+]
+},
+{
+"code": "ST2083",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Building & Construction",
+"Home Science"
+]
+},
+{
+"code": "ST2084",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2085",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Business Studies",
+"Home Science"
+]
+},
+{
+"code": "ST2086",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Chemistry",
+"Home Science"
+]
+},
+{
+"code": "ST2087",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Electricity",
+"Home Science"
+]
+},
+{
+"code": "ST2088",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"General Science",
+"Home Science"
+]
+},
+{
+"code": "ST2089",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Geography",
+"Home Science"
+]
+},
+{
+"code": "ST2090",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Home Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST2092",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Home Science",
+"Metal Work"
+]
+},
+{
+"code": "ST2093",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Home Science",
+"Physics"
+]
+},
+{
+"code": "ST2094",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Home Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST2095",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Agriculture",
+"Home Science",
+"Wood Work"
+]
+},
+{
+"code": "ST2096",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Aviation",
+"Business Studies",
+"Computer Studies"
+]
+},
+{
+"code": "ST2097",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Biology",
+"Business Studies",
+"Computer Studies"
+]
+},
+{
+"code": "ST2098",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Building & Construction",
+"Business Studies",
+"Computer Studies"
+]
+},
+{
+"code": "ST2099",
+"pathway": "STEM",
+"track": "Applied Sciences",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Computer Studies"
+]
+},
+{
+"code": "ST3006",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"Electricity",
+"Geography"
+]
+},
+{
+"code": "ST3007",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"Geography",
+"Home Science"
+]
+},
+{
+"code": "ST3008",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"General Science",
+"Home Science"
+]
+},
+{
+"code": "ST3009",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"General Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3010",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Electricity",
+"General Science"
+]
+},
+{
+"code": "ST3011",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Media Technology",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3012",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"General Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3013",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3014",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Electricity",
+"Geography"
+]
+},
+{
+"code": "ST3015",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3016",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3017",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Electricity",
+"Geography"
+]
+},
+{
+"code": "ST3018",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Home Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3019",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Marine & Fisheries",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3020",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3021",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Media Technology",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3022",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3023",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Physics",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3024",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Electricity",
+"Geography"
+]
+},
+{
+"code": "ST3025",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3026",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Electricity",
+"Geography",
+"Physics"
+]
+},
+{
+"code": "ST3027",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Business Studies",
+"Wood Work"
+]
+},
+{
+"code": "ST3028",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Business Studies",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3029",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Wood Work"
+]
+},
+{
+"code": "ST3030",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3031",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3032",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3033",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3034",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Home Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3035",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Marine & Fisheries",
+"Wood Work"
+]
+},
+{
+"code": "ST3036",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Wood Work"
+]
+},
+{
+"code": "ST3037",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3038",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Physics",
+"Wood Work"
+]
+},
+{
+"code": "ST3039",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Home Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3040",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3041",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Marine & Fisheries",
+"Media Technology"
+]
+},
+{
+"code": "ST3042",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Marine & Fisheries",
+"Physics"
+]
+},
+{
+"code": "ST3043",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3044",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3045",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Home Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3046",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3048",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Home Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3049",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Marine & Fisheries",
+"Wood Work"
+]
+},
+{
+"code": "ST3050",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Marine & Fisheries",
+"Media Technology"
+]
+},
+{
+"code": "ST3051",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3052",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3053",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Media Technology",
+"Wood Work"
+]
+},
+{
+"code": "ST3054",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3055",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3056",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3057",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3058",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Home Science",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3059",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Marine & Fisheries"
+]
+},
+{
+"code": "ST3060",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Home Science",
+"Wood Work"
+]
+},
+{
+"code": "ST3061",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Marine & Fisheries",
+"Media Technology"
+]
+},
+{
+"code": "ST3062",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Marine & Fisheries",
+"Physics"
+]
+},
+{
+"code": "ST3063",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Marine & Fisheries",
+"Wood Work"
+]
+},
+{
+"code": "ST3064",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Wood Work"
+]
+},
+{
+"code": "ST3065",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Business Studies",
+"Media Technology"
+]
+},
+{
+"code": "ST3066",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Media Technology"
+]
+},
+{
+"code": "ST3067",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Media Technology"
+]
+},
+{
+"code": "ST3068",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3069",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Media Technology",
+"Wood Work"
+]
+},
+{
+"code": "ST3070",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Home Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3071",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Physics",
+"Wood Work"
+]
+},
+{
+"code": "ST3072",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Media Technology"
+]
+},
+{
+"code": "ST3073",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Media Technology",
+"Physics"
+]
+},
+{
+"code": "ST3074",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3075",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Home Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3076",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3077",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3078",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3079",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3080",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Home Science",
+"Media Technology"
+]
+},
+{
+"code": "ST3082",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Media Technology",
+"Physics"
+]
+},
+{
+"code": "ST3083",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Aviation",
+"Business Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST3084",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Business Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST3085",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Metal Work"
+]
+},
+{
+"code": "ST3086",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3087",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST3088",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Home Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3089",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Marine & Fisheries",
+"Metal Work"
+]
+},
+{
+"code": "ST3090",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Metal Work"
+]
+},
+{
+"code": "ST3091",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Media Technology",
+"Metal Work"
+]
+},
+{
+"code": "ST3092",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Metal Work",
+"Physics"
+]
+},
+{
+"code": "ST3093",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3094",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Home Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3095",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Marine & Fisheries",
+"Metal Work"
+]
+},
+{
+"code": "ST3096",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3097",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Media Technology",
+"Metal Work"
+]
+},
+{
+"code": "ST3098",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST3099",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Chemistry",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST3100",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST3101",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Home Science",
+"Metal Work"
+]
+},
+{
+"code": "ST3102",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Marine & Fisheries",
+"Metal Work"
+]
+},
+{
+"code": "ST3103",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Geography",
+"Metal Work"
+]
+},
+{
+"code": "ST3104",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Media Technology",
+"Metal Work"
+]
+},
+{
+"code": "ST3105",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Geography",
+"Metal Work",
+"Physics"
+]
+},
+{
+"code": "ST3106",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Biology",
+"Business Studies",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3107",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Chemistry",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3108",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Computer Studies",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3109",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"General Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3110",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Geography",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3111",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Home Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3112",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Marine & Fisheries",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3113",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"Business Studies",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3114",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Media Technology",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3115",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Business Studies",
+"Physics",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3116",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Computer Studies",
+"General Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3117",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Home Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3118",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"General Science",
+"Marine & Fisheries",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3119",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Core Mathematics",
+"General Science",
+"Power Mechanics"
+]
+},
+{
+"code": "ST3120",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Aviation",
+"Geography",
+"Media Technology"
+]
+},
+{
+"code": "ST3121",
+"pathway": "STEM",
+"track": "Technical Studies",
+"subjects": [
+"Aviation",
+"Geography",
+"Physics"
+]
+}
+]

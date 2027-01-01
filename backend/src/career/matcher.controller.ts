@@ -15,6 +15,7 @@ import { Public } from "../common/decorators/public.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
+import { guideView } from "./guide.engine";
 import { MatcherService } from "./matcher.service";
 import { CareerDecisionBriefService } from "./career-decision-brief.service";
 import {
@@ -23,6 +24,7 @@ import {
   SaveCombinationDto,
   SaveKjseaResultsDto,
   SaveDecisionProfileDto,
+  SaveGuideDto,
 } from "./matcher.dto";
 @Controller("career")
 export class MatcherController {
@@ -53,6 +55,16 @@ export class MatcherController {
   saveProfile(@CurrentUser() actor: AuthenticatedUser, @Body() dto: SaveDecisionProfileDto) {
     return this.matcher.saveProfile(actor, dto);
   }
+  @Get("guide")
+  @Roles(Role.STUDENT)
+  async guide(@CurrentUser() actor: AuthenticatedUser) {
+    return guideView(await this.matcher.guide(actor));
+  }
+  @Put("guide")
+  @Roles(Role.STUDENT)
+  async saveGuide(@CurrentUser() actor: AuthenticatedUser, @Body() dto: SaveGuideDto) {
+    return guideView(await this.matcher.saveGuide(actor, dto));
+  }
   @Post("recommend-combinations")
   @Roles(Role.STUDENT)
   recommend(
@@ -64,9 +76,8 @@ export class MatcherController {
   @Get("decision-brief.pdf")
   @Roles(Role.STUDENT)
   async downloadDecisionBrief(@CurrentUser() actor: AuthenticatedUser, @Res() response: Response) {
-    const [guide, student, profile] = await Promise.all([this.matcher.recommend(actor, {}), this.matcher.assertStudent(actor), this.matcher.profile(actor)]);
-    const pdf = await this.decisionBrief.render({ student, guide, profile });
-    response.set({ "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=assignment-hub-grade-10-decision-brief.pdf" });
+    const pdf = await this.decisionBrief.render(await this.matcher.guide(actor));
+    response.set({ "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=grade-10-selection-report.pdf" });
     response.send(pdf);
   }
   @Post("selection")
