@@ -4,12 +4,15 @@ import { ArrowLeft, Captions, CheckCircle2, ChevronLeft, ChevronRight, Clock3, P
 import { printRecallSheet } from "../recall-print";
 import { CellWorksheet } from "./CellWorksheet";
 import { CirculationWorksheet } from "./CirculationWorksheet";
-import { GeneticsWorksheet } from "./GeneticsWorksheet";
+import { SHEETS } from "./genetics-sheets";
 import { HormonesWorksheet } from "./HormonesWorksheet";
 import { HydrocarbonsWorksheet } from "./HydrocarbonsWorksheet";
 import { MendelWorksheet } from "./MendelWorksheet";
 import { MenstrualWorksheet } from "./MenstrualWorksheet";
+import { ORGANIC } from "./organic-data";
+import { ORGANIC_SHEETS } from "./organic-sheets";
 import { RhythmWorksheet } from "./RhythmWorksheet";
+import { SeriesWorksheet } from "./SeriesWorksheet";
 import { CELL, CIRCULATION, GENETICS, HORMONES, HYDROCARBONS, MENDEL, MENSTRUAL, RHYTHM, clock, placeAt, type Lesson, type Quick } from "./lesson-data";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-40";
@@ -17,8 +20,9 @@ const outline = `${button} border border-slate-300 bg-white text-slate-900`;
 const dark = `${button} bg-[#101820] text-white`;
 
 type Sheet = (props: { answers?: boolean }) => ReactElement;
-const genetics = (topic: keyof typeof GENETICS) => ({ lesson: GENETICS[topic], Sheet: ({ answers }: { answers?: boolean }) => <GeneticsWorksheet topic={topic} answers={answers} /> });
-const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "menstrual-cycle": { lesson: MENSTRUAL, Sheet: MenstrualWorksheet }, "cycle-hormones": { lesson: HORMONES, Sheet: HormonesWorksheet }, hydrocarbons: { lesson: HYDROCARBONS, Sheet: HydrocarbonsWorksheet }, "genetic-variation": genetics("variation"), "dna-and-rna": genetics("dna"), "mendels-first-law": { lesson: MENDEL, Sheet: MendelWorksheet }, "blood-groups": genetics("blood"), "sex-linkage": genetics("sexlink"), mutations: genetics("mutation"), "pedigree-charts": genetics("pedigree"), "uses-of-genetics": genetics("uses"), "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
+const genetics = (topic: keyof typeof GENETICS) => ({ lesson: GENETICS[topic], Sheet: ({ answers }: { answers?: boolean }) => <SeriesWorksheet sheet={SHEETS[topic]} image={GENETICS[topic].files.worksheet} subject="Biology" grade={12} answers={answers} /> });
+const organic = (topic: keyof typeof ORGANIC, grade: number) => ({ lesson: ORGANIC[topic], Sheet: ({ answers }: { answers?: boolean }) => <SeriesWorksheet sheet={ORGANIC_SHEETS[topic]} image={ORGANIC[topic].files.worksheet} subject="Chemistry" grade={grade} answers={answers} /> });
+const LESSONS: Record<string, { lesson: Lesson; Sheet: Sheet }> = { "the-cell": { lesson: CELL, Sheet: CellWorksheet }, "circulatory-system": { lesson: CIRCULATION, Sheet: CirculationWorksheet }, "menstrual-cycle": { lesson: MENSTRUAL, Sheet: MenstrualWorksheet }, "cycle-hormones": { lesson: HORMONES, Sheet: HormonesWorksheet }, hydrocarbons: { lesson: HYDROCARBONS, Sheet: HydrocarbonsWorksheet }, "crude-oil": organic("crude", 11), isomers: organic("isomer", 11), "making-hydrocarbons": organic("making", 11), "hydrocarbon-reactions": organic("react", 11), alkanols: organic("alkanol", 12), "alkanoic-acids": organic("acid", 12), "soaps-and-detergents": organic("soap", 12), polymers: organic("polymer", 12), "genetic-variation": genetics("variation"), "dna-and-rna": genetics("dna"), "mendels-first-law": { lesson: MENDEL, Sheet: MendelWorksheet }, "blood-groups": genetics("blood"), "sex-linkage": genetics("sexlink"), mutations: genetics("mutation"), "pedigree-charts": genetics("pedigree"), "uses-of-genetics": genetics("uses"), "semiquavers-and-triplets": { lesson: RHYTHM, Sheet: RhythmWorksheet } };
 
 /** `keys` are the lessons that belong to this learner. */
 export function AnimatedLessons({ keys }: { keys: string[] }) {

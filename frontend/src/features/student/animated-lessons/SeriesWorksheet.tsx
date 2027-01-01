@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
 import { Num, panel, Rule, SheetFooter, SheetHeader, washed } from "../../../components/print/Sheet";
 import { sheetAccent } from "../../../components/print/sheet-theme";
-import { SHEETS } from "./genetics-sheets";
-import { GENETICS } from "./lesson-data";
+import type { SeriesSheet } from "./genetics-sheets";
 
-const accent = sheetAccent("Biology");
 const RAISED: Record<string, string> = { "ᴬ": "A", "ᴮ": "B", "ᴼ": "O", "ᵇ": "b" };
 /** Raised allele letters as real superscripts, so they print in the same font as the rest. */
 const raise = (text: string): ReactNode => text.split(/([ᴬᴮᴼᵇ])/).map((part, i) => (RAISED[part] ? <sup key={i} className="text-[0.7em] leading-none">{RAISED[part]}</sup> : part));
 
-/** One A4 page for a lesson in the genetics series. */
-export function GeneticsWorksheet({ topic, answers = false }: { topic: keyof typeof GENETICS; answers?: boolean }) {
-  const { title, instructions, picture, words, facts, square, table, explain } = SHEETS[topic];
+/** One A4 page for a lesson in the genetics series or the organic chemistry series. */
+export function SeriesWorksheet({ sheet, image, subject, grade, answers = false }: { sheet: SeriesSheet; image?: string; subject: string; grade: number; answers?: boolean }) {
+  const { title, instructions, picture, words, facts, square, table, explain } = sheet, accent = sheetAccent(subject);
   const fill = (text: string, width: number | string = "100%") => (answers ? <b style={{ color: accent }}>{raise(text)}</b> : <Rule width={width} />);
   const cell = "px-2 py-0.5 text-left", box = { className: "mt-2 rounded-xl px-3 py-2", style: panel(accent) }, corner = "h-8 w-16 border border-slate-400 text-center text-sm";
   const grid = (head: string[], rows: string[][], given: (column: number) => boolean) => (
@@ -19,11 +17,11 @@ export function GeneticsWorksheet({ topic, answers = false }: { topic: keyof typ
   );
   return (
     <div data-worksheet-print className="bg-white leading-snug text-[#101820] [&_h2]:leading-snug [&_li]:leading-snug [&_td]:leading-snug" style={{ fontFamily: "'Assignment Hub Sans',Arial,sans-serif" }}>
-      <SheetHeader heading="h1" accent={accent} answers={answers} kicker="Biology worksheet, Grade 12" title={title} instructions={instructions.replace(/[ᴬᴮᴼᵇ]/g, (letter) => RAISED[letter])} />
+      <SheetHeader heading="h1" accent={accent} answers={answers} kicker={`${subject} worksheet, Grade ${grade}`} title={title} instructions={instructions.replace(/[ᴬᴮᴼᵇ]/g, (letter) => RAISED[letter])} />
       <section {...box}>
         <h2 className="text-sm font-bold"><Num n={1} accent={accent} />{picture.ask}</h2>
         <div className="mt-1 flex items-center gap-4">
-          <img src={GENETICS[topic].files.worksheet} alt={picture.alt} width={224} height={126} className="shrink-0 rounded" />
+          <img src={image} alt={picture.alt} width={224} height={126} className="shrink-0 rounded" />
           <div className="min-w-0 flex-1">{grid(picture.head, picture.rows, (i) => i === 0 || picture.head[i] === "Person")}</div>
         </div>
       </section>

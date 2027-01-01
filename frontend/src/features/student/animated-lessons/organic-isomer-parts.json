@@ -1,0 +1,22 @@
+[
+ {
+  "part": "three-in-line",
+  "words": "Card A. A chain of 3 carbons with 8 hydrogens",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "branched-four",
+  "words": "Card B. A chain of 3 carbons, and CH₃ on the middle carbon",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "five-in-line",
+  "words": "Card C. A chain of 5 carbons with 12 hydrogens",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "with-double-bond",
+  "words": "Card D. A chain of 4 carbons. Two lines join the first two carbons",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

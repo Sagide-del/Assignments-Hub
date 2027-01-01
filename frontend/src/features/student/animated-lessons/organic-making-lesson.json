@@ -1,0 +1,151 @@
+{
+ "files": {
+  "film": "/lessons/making-hydrocarbons.mp4",
+  "sound": "/lesson-audio/making-hydrocarbons.mp3",
+  "cover": "/lessons/making-hydrocarbons-cover.webp",
+  "question": "/lessons/making-hydrocarbons-question.webp",
+  "worksheet": "/lessons/making-hydrocarbons-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.9
+ },
+ "length": 135.1,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a chemist makes a gas that nobody can see, and catches it in a jar?"
+    },
+    {
+     "start": 6.6,
+     "text": "Did you know that ethene, the gas that ripens bananas, can be made from alcohol?"
+    },
+    {
+     "start": 11.72,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: preparing hydrocarbons in the laboratory."
+    }
+   ]
+  },
+  {
+   "id": "collect",
+   "title": "Collect a gas over water",
+   "start": 18.57,
+   "lines": [
+    {
+     "start": 19.32,
+     "text": "Many gases are collected over water. The gas travels along the delivery tube, and bubbles up into a jar full of water."
+    },
+    {
+     "start": 26.65,
+     "text": "As the jar fills with gas, the water is pushed down. This works for these gases, because they hardly dissolve in water."
+    }
+   ]
+  },
+  {
+   "id": "alkane",
+   "title": "Prepare methane and ethane",
+   "start": 33.8,
+   "lines": [
+    {
+     "start": 34.55,
+     "text": "To make methane, heat sodium ethanoate with soda lime. Soda lime contains sodium hydroxide."
+    },
+    {
+     "start": 41.41,
+     "text": "Use sodium propanoate instead, and you get ethane. The alkane has one carbon fewer than the salt."
+    }
+   ]
+  },
+  {
+   "id": "alkene",
+   "title": "Prepare ethene",
+   "start": 47.65,
+   "lines": [
+    {
+     "start": 48.4,
+     "text": "To make ethene, heat ethanol with concentrated sulphuric acid, to about one hundred and seventy degrees."
+    },
+    {
+     "start": 55.38,
+     "text": "The acid takes away water from the ethanol. So this is called dehydration."
+    }
+   ]
+  },
+  {
+   "id": "alkyne",
+   "title": "Prepare ethyne",
+   "start": 60.14,
+   "lines": [
+    {
+     "start": 60.89,
+     "text": "Ethyne needs no heating. Drip water slowly onto calcium carbide, and the gas comes off at once."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 67.16,
+   "lines": [
+    {
+     "start": 67.91,
+     "text": "If you measure the gas as you collect it, you get a curve like this. It is steep at first, because the reaction is fast."
+    },
+    {
+     "start": 74.67,
+     "text": "Then it becomes flat. The reaction has stopped, because one of the reactants is used up."
+    }
+   ]
+  },
+  {
+   "id": "safe",
+   "title": "Work safely",
+   "start": 79.66,
+   "lines": [
+    {
+     "start": 80.41,
+     "text": "These gases burn, and they can explode when mixed with air. Concentrated sulphuric acid burns the skin."
+    },
+    {
+     "start": 87.17,
+     "text": "So wear goggles, and do this only with your teacher. Take the delivery tube out of the water before you stop heating. If not, cold water is sucked back, and the hot glass can crack."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 97.55,
+   "lines": [
+    {
+     "start": 98.3,
+     "text": "True or false? Ethyne is prepared by heating ethanol. You have five seconds."
+    },
+    {
+     "start": 109.05,
+     "text": "False. Ethyne is made from water and calcium carbide. Ethanol gives ethene."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 114.34,
+   "lines": [
+    {
+     "start": 115.09,
+     "text": "So remember. Methane: sodium ethanoate and soda lime. Ethene: ethanol and hot concentrated sulphuric acid. Ethyne: water and calcium carbide. And all three can be collected over water."
+    },
+    {
+     "start": 128.61,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

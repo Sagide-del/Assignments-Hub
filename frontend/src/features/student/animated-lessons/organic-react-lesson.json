@@ -1,0 +1,136 @@
+{
+ "files": {
+  "film": "/lessons/hydrocarbon-reactions.mp4",
+  "sound": "/lesson-audio/hydrocarbon-reactions.mp3",
+  "cover": "/lessons/hydrocarbon-reactions-cover.webp",
+  "question": "/lessons/hydrocarbon-reactions-question.webp",
+  "worksheet": "/lessons/hydrocarbon-reactions-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.8
+ },
+ "length": 119.87,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why one gas burns with a clean, blue flame, and another gives black smoke?"
+    },
+    {
+     "start": 6.89,
+     "text": "Did you know that a hydrocarbon can be a fuel, and also the start of a plastic bag?"
+    },
+    {
+     "start": 12.3,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: the reactions of hydrocarbons."
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "title": "Combustion",
+   "start": 18.53,
+   "lines": [
+    {
+     "start": 19.28,
+     "text": "All hydrocarbons burn. With plenty of oxygen, they give carbon dioxide and water, and a lot of heat."
+    },
+    {
+     "start": 25.99,
+     "text": "With too little oxygen, they give soot, and carbon monoxide. This gas is poisonous, and you cannot see it or smell it. So never burn a jiko in a closed room."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 35.44,
+   "lines": [
+    {
+     "start": 36.19,
+     "text": "How much heat do we get? One mole of methane gives about eight hundred and ninety kilojoules. Butane gives more than three times as much. Each extra carbon adds more heat."
+    }
+   ]
+  },
+  {
+   "id": "sub",
+   "title": "Substitution",
+   "start": 46.43,
+   "lines": [
+    {
+     "start": 47.18,
+     "text": "Alkanes do not react with much else. But in sunlight, methane reacts with chlorine."
+    },
+    {
+     "start": 52.67,
+     "text": "One hydrogen atom leaves, and one chlorine atom takes its place. This is substitution."
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "title": "Addition",
+   "start": 58.26,
+   "lines": [
+    {
+     "start": 59.01,
+     "text": "Alkenes react more easily, because they have a double bond. Watch ethene and bromine."
+    },
+    {
+     "start": 64.43,
+     "text": "The double bond opens, and a bromine atom joins each carbon. Nothing is lost. This is addition."
+    }
+   ]
+  },
+  {
+   "id": "test",
+   "title": "Test for a double bond",
+   "start": 70.5,
+   "lines": [
+    {
+     "start": 71.25,
+     "text": "Here is another test. Add a little acidified potassium manganate seven. Both tubes start purple."
+    },
+    {
+     "start": 78.09,
+     "text": "The tube on the left has ethane. It stays purple. The tube on the right has ethene. It turns colourless. The alkene is oxidised."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 85.78,
+   "lines": [
+    {
+     "start": 86.53,
+     "text": "True or false? Methane reacts with chlorine by addition. You have five seconds."
+    },
+    {
+     "start": 97.2,
+     "text": "False. Methane has no double bond, so a hydrogen must leave first. That is substitution."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 103.08,
+   "lines": [
+    {
+     "start": 103.83,
+     "text": "So remember. All hydrocarbons burn. Alkanes: substitution. Alkenes: addition. And purple to colourless shows that a double bond is there."
+    },
+    {
+     "start": 113.38,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

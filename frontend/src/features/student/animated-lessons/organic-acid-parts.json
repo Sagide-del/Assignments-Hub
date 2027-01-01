@@ -1,0 +1,22 @@
+[
+ {
+  "part": "sour-two-carbons",
+  "words": "Card A. CH₃COOH",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "fermentation-product",
+  "words": "Card B. CH₃CH₂OH",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "joined-by-oxygen",
+  "words": "Card C. CH₃COOCH₂CH₃",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "salt-of-acid",
+  "words": "Card D. CH₃COONa",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

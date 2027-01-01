@@ -1,0 +1,140 @@
+{
+ "files": {
+  "film": "/lessons/isomers.mp4",
+  "sound": "/lesson-audio/isomers.mp3",
+  "cover": "/lessons/isomers-cover.webp",
+  "question": "/lessons/isomers-question.webp",
+  "worksheet": "/lessons/isomers-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.9
+ },
+ "length": 123.01,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how two gases can have exactly the same atoms, and still be different substances?"
+    },
+    {
+     "start": 7.28,
+     "text": "Did you know that decane, with only ten carbon atoms, has seventy-five isomers?"
+    },
+    {
+     "start": 12.65,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: isomers, and how to name them."
+    }
+   ]
+  },
+  {
+   "id": "what",
+   "title": "What is an isomer?",
+   "start": 18.67,
+   "lines": [
+    {
+     "start": 19.42,
+     "text": "Isomers have the same molecular formula, but a different structure. This is butane. It has four carbons in a straight chain."
+    },
+    {
+     "start": 27.17,
+     "text": "And this one has a branch. Count the atoms. Both are C₄H₁₀."
+    }
+   ]
+  },
+  {
+   "id": "branch",
+   "title": "Name a branched alkane",
+   "start": 31.55,
+   "lines": [
+    {
+     "start": 32.3,
+     "text": "Let us name it. Step one. Find the longest chain of carbons. Here it has three, so the name ends in propane."
+    },
+    {
+     "start": 39.12,
+     "text": "Step two. Number the chain, so that the branch gets the lowest number. It is on carbon two."
+    },
+    {
+     "start": 44.66,
+     "text": "Step three. Name the branch. One carbon is methyl. So this is 2-methylpropane."
+    }
+   ]
+  },
+  {
+   "id": "pent",
+   "title": "The isomers of pentane",
+   "start": 50.05,
+   "lines": [
+    {
+     "start": 50.8,
+     "text": "Now try C₅H₁₂. It has three isomers. Pentane. 2-methylbutane. And 2,2-dimethylpropane."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 58.64,
+   "lines": [
+    {
+     "start": 59.39,
+     "text": "Do isomers behave in the same way? Not exactly. Look at their boiling points. Pentane boils at thirty-six degrees. The most branched one boils at only ten."
+    },
+    {
+     "start": 69.33,
+     "text": "Branched molecules are more compact. They touch each other less, so the attraction between them is weaker."
+    }
+   ]
+  },
+  {
+   "id": "place",
+   "title": "Positional isomers",
+   "start": 75.22,
+   "lines": [
+    {
+     "start": 75.97,
+     "text": "Alkenes can differ in another way: the position of the double bond. In but-one-ene, it starts at carbon one."
+    },
+    {
+     "start": 82.72,
+     "text": "In but-two-ene, it starts at carbon two. The same atoms, but a different position. These are positional isomers."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 89.6,
+   "lines": [
+    {
+     "start": 90.35,
+     "text": "True or false? Butane and 2-methylpropane have different molecular formulae. You have five seconds."
+    },
+    {
+     "start": 102.45,
+     "text": "False. Both are C₄H₁₀. Only the structure is different."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 106.68,
+   "lines": [
+    {
+     "start": 107.43,
+     "text": "So remember. Isomers: the same molecular formula, but a different structure. To name one, find the longest chain, number it, and name the branch."
+    },
+    {
+     "start": 116.51,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+ "files": {
+  "film": "/lessons/crude-oil.mp4",
+  "sound": "/lesson-audio/crude-oil.mp3",
+  "cover": "/lessons/crude-oil-cover.webp",
+  "question": "/lessons/crude-oil-question.webp",
+  "worksheet": "/lessons/crude-oil-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 146.16,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how one thick, black liquid gives us petrol, cooking gas, and tar for roads?"
+    },
+    {
+     "start": 6.9,
+     "text": "Did you know that crude oil is a mixture of hundreds of different compounds, and most of them are hydrocarbons?"
+    },
+    {
+     "start": 13.26,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: crude oil, and cracking."
+    }
+   ]
+  },
+  {
+   "id": "source",
+   "title": "Where organic compounds come from",
+   "start": 18.86,
+   "lines": [
+    {
+     "start": 19.61,
+     "text": "Organic compounds are found all around us. Living things make sugars, fats and proteins."
+    },
+    {
+     "start": 25.63,
+     "text": "Crude oil, natural gas and coal also came from living things. They were buried for millions of years, under heat and pressure."
+    }
+   ]
+  },
+  {
+   "id": "tower",
+   "title": "Fractional distillation",
+   "start": 32.82,
+   "lines": [
+    {
+     "start": 33.57,
+     "text": "Crude oil is separated by fractional distillation. It is heated until most of it becomes vapour, then it goes into a tall tower."
+    },
+    {
+     "start": 41.71,
+     "text": "The tower is hot at the bottom, and cooler at the top. As the vapour rises, it cools. Each fraction turns back to liquid at its own level."
+    },
+    {
+     "start": 50.04,
+     "text": "Large molecules condense low down. Small molecules rise higher."
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "title": "The fractions and their uses",
+   "start": 54.49,
+   "lines": [
+    {
+     "start": 55.24,
+     "text": "At the top, we collect gases, for cooking. Next, petrol, for cars. Then kerosene, for lamps and jet planes. Then diesel, for lorries and tractors. And at the bottom, bitumen, for roads."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 66.56,
+   "lines": [
+    {
+     "start": 67.31,
+     "text": "Why does this work? Look at the graph. More carbon atoms means a higher boiling point."
+    },
+    {
+     "start": 72.72,
+     "text": "That is because larger molecules attract each other more strongly, so they need more energy to separate."
+    }
+   ]
+  },
+  {
+   "id": "crack",
+   "title": "Cracking",
+   "start": 78.87,
+   "lines": [
+    {
+     "start": 79.62,
+     "text": "There is a problem. We need more petrol than the tower gives, and we have too many of the large molecules."
+    },
+    {
+     "start": 85.71,
+     "text": "The answer is cracking. Heat, usually with a catalyst, breaks a long alkane into smaller molecules."
+    },
+    {
+     "start": 91.99,
+     "text": "Here, decane breaks into octane and ethene. Octane goes into petrol. Ethene is used to make plastics."
+    }
+   ]
+  },
+  {
+   "id": "equation",
+   "title": "Write the equation",
+   "start": 98.82,
+   "lines": [
+    {
+     "start": 99.57,
+     "text": "Count the atoms. Ten carbons before, and eight plus two after. Twenty-two hydrogens before, and eighteen plus four after. It balances."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 108.48,
+   "lines": [
+    {
+     "start": 109.23,
+     "text": "True or false? The largest molecules leave at the top of the tower. You have five seconds."
+    },
+    {
+     "start": 120.31,
+     "text": "False. The largest molecules have the highest boiling points, so they leave near the bottom."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 125.51,
+   "lines": [
+    {
+     "start": 126.26,
+     "text": "So remember. Fractional distillation separates crude oil by boiling point. Small molecules leave near the top, and large ones near the bottom. And cracking breaks large alkanes into smaller, more useful molecules."
+    },
+    {
+     "start": 139.67,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

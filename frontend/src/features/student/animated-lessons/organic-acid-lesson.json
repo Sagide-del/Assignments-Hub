@@ -1,0 +1,151 @@
+{
+ "files": {
+  "film": "/lessons/alkanoic-acids.mp4",
+  "sound": "/lesson-audio/alkanoic-acids.mp3",
+  "cover": "/lessons/alkanoic-acids-cover.webp",
+  "question": "/lessons/alkanoic-acids-question.webp",
+  "worksheet": "/lessons/alkanoic-acids-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 140.41,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered what gives vinegar its sour taste, and what gives an ant bite its sting?"
+    },
+    {
+     "start": 6.39,
+     "text": "Did you know that both come from the same family of compounds?"
+    },
+    {
+     "start": 10.16,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: alkanoic acids, and esters."
+    }
+   ]
+  },
+  {
+   "id": "group",
+   "title": "The carboxyl group",
+   "start": 16.38,
+   "lines": [
+    {
+     "start": 17.13,
+     "text": "This is ethanoic acid, the acid in vinegar. Look at this end. One carbon, two oxygens and a hydrogen."
+    },
+    {
+     "start": 24.19,
+     "text": "This is the carboxyl group. Every alkanoic acid has it. It is written COOH."
+    }
+   ]
+  },
+  {
+   "id": "name",
+   "title": "Name an alkanoic acid",
+   "start": 30.14,
+   "lines": [
+    {
+     "start": 30.89,
+     "text": "Count all the carbons, and include the one in the carboxyl group. One, methanoic acid, found in ants. Two, ethanoic acid. Three, propanoic acid. Four, butanoic acid."
+    }
+   ]
+  },
+  {
+   "id": "make",
+   "title": "Prepare ethanoic acid",
+   "start": 42.23,
+   "lines": [
+    {
+     "start": 42.98,
+     "text": "To prepare ethanoic acid, warm ethanol with an oxidising agent, such as acidified potassium manganate seven. Then distil it."
+    },
+    {
+     "start": 51.89,
+     "text": "Nature does this too. If wine is left open to the air, bacteria oxidise the ethanol, and the wine turns sour."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 59.01,
+   "lines": [
+    {
+     "start": 59.76,
+     "text": "Is it a strong acid? Compare solutions of the same concentration. Hydrochloric acid has a pH of one. Ethanoic acid has a pH of about three."
+    },
+    {
+     "start": 70.0,
+     "text": "Only a few of its molecules split up to give hydrogen ions. So it is a weak acid."
+    }
+   ]
+  },
+  {
+   "id": "react",
+   "title": "Reactions as an acid",
+   "start": 75.38,
+   "lines": [
+    {
+     "start": 76.13,
+     "text": "It still reacts like other acids. With magnesium, on the left, it gives hydrogen. With a carbonate, on the right, it gives carbon dioxide."
+    },
+    {
+     "start": 84.97,
+     "text": "And with an alkali, such as sodium hydroxide, it gives a salt and water."
+    }
+   ]
+  },
+  {
+   "id": "ester",
+   "title": "Make an ester",
+   "start": 89.71,
+   "lines": [
+    {
+     "start": 90.46,
+     "text": "Now warm ethanoic acid with ethanol, and a little concentrated sulphuric acid. The two molecules join, and a molecule of water is lost."
+    },
+    {
+     "start": 99.92,
+     "text": "The product is an ester, called ethyl ethanoate. Many esters have a sweet, fruity smell. We use them in flavours, perfumes and solvents."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 108.42,
+   "lines": [
+    {
+     "start": 109.17,
+     "text": "True or false? Ethanoic acid is a strong acid. You have five seconds."
+    },
+    {
+     "start": 119.6,
+     "text": "False. Only a few of its molecules give hydrogen ions, so it is a weak acid."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 124.64,
+   "lines": [
+    {
+     "start": 125.39,
+     "text": "So remember. Alkanoic acids have the carboxyl group. They are weak acids. And an acid with an alkanol makes an ester and water."
+    },
+    {
+     "start": 133.91,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

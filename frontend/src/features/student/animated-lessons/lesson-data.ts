@@ -42,7 +42,7 @@ export type Lesson = {
   /** Who made the 3D models, when their licence asks for it. */
   credit?: { text: string; licence: string; link: string };
 };
-const startOf = (scenes: Scene[], id: string) => scenes.find((scene) => scene.id === id)!.start;
+export const startOf = (scenes: Scene[], id: string) => scenes.find((scene) => scene.id === id)!.start;
 const lastBefore = (rows: { start: number }[], seconds: number) => Math.max(0, rows.filter((row) => seconds >= row.start - 0.02).length - 1);
 /** Which part, and which sentence in it, belongs to this second of the lesson. */
 export function placeAt(scenes: Scene[], seconds: number) {

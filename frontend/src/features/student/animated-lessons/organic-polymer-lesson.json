@@ -1,0 +1,151 @@
+{
+ "files": {
+  "film": "/lessons/polymers.mp4",
+  "sound": "/lesson-audio/polymers.mp3",
+  "cover": "/lessons/polymers-cover.webp",
+  "question": "/lessons/polymers-question.webp",
+  "worksheet": "/lessons/polymers-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 145.62,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a gas can become a plastic basin?"
+    },
+    {
+     "start": 4.72,
+     "text": "Did you know that one molecule of polythene can have thousands of small molecules joined together?"
+    },
+    {
+     "start": 10.53,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: polymers."
+    }
+   ]
+  },
+  {
+   "id": "types",
+   "title": "Natural and synthetic",
+   "start": 15.36,
+   "lines": [
+    {
+     "start": 16.11,
+     "text": "A polymer is a very large molecule, made from many small units. Each small unit is called a monomer."
+    },
+    {
+     "start": 22.8,
+     "text": "Some polymers are natural, such as starch, cellulose, protein and rubber. Others are synthetic, such as polythene, PVC and nylon."
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "title": "Addition polymerisation",
+   "start": 31.12,
+   "lines": [
+    {
+     "start": 31.87,
+     "text": "Watch these ethene molecules. Each one has a double bond. The double bonds open, and the molecules join, one after another."
+    },
+    {
+     "start": 39.65,
+     "text": "The result is polyethene, often called polythene. Nothing else is made. This is addition polymerisation."
+    }
+   ]
+  },
+  {
+   "id": "draw",
+   "title": "Draw a polymer",
+   "start": 46.49,
+   "lines": [
+    {
+     "start": 47.24,
+     "text": "To draw a polymer, open the double bond. Draw a bond out of each side. Then add brackets, and the letter n."
+    },
+    {
+     "start": 54.0,
+     "text": "Change one hydrogen, and you get a new plastic. Propene gives polypropene. Chloroethene gives PVC. Phenylethene gives polystyrene."
+    }
+   ]
+  },
+  {
+   "id": "cond",
+   "title": "Condensation polymerisation",
+   "start": 62.8,
+   "lines": [
+    {
+     "start": 63.55,
+     "text": "In condensation polymerisation, two different monomers join, and a small molecule, such as water, is lost at each join."
+    },
+    {
+     "start": 71.62,
+     "text": "Nylon six six is made in this way. So are polyesters, such as terylene, which we use in clothes."
+    }
+   ]
+  },
+  {
+   "id": "count",
+   "title": "Count the monomers",
+   "start": 77.87,
+   "lines": [
+    {
+     "start": 78.62,
+     "text": "How many monomers are in a chain? Divide. If the polymer has a relative mass of forty-two thousand, and ethene is twenty-eight, then there are one thousand, five hundred."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Plastics and our world",
+   "start": 88.43,
+   "lines": [
+    {
+     "start": 89.18,
+     "text": "Plastics are light, strong and cheap. But look at how much the world makes. In nineteen fifty, about two million tonnes. In twenty nineteen, about four hundred and sixty million."
+    },
+    {
+     "start": 99.9,
+     "text": "Most synthetic polymers do not rot, and burning them can give off poisonous gases. Kenya banned plastic carrier bags in twenty seventeen. So reduce, reuse and recycle."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 110.93,
+   "lines": [
+    {
+     "start": 111.68,
+     "text": "True or false? Addition polymerisation also makes water. You have five seconds."
+    },
+    {
+     "start": 122.77,
+     "text": "False. In addition, the polymer is the only product. Water is lost in condensation."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 128.23,
+   "lines": [
+    {
+     "start": 128.98,
+     "text": "So remember. Monomers join to make a polymer. Addition: double bonds open, and nothing is lost. Condensation: a small molecule is lost at each join."
+    },
+    {
+     "start": 139.13,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

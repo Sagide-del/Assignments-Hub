@@ -1,5 +1,5 @@
-/** What goes on the printed page of each genetics lesson. `null` in a table is a space with nothing to fill. */
-export type GeneticsSheet = {
+/** What goes on the printed page of each lesson in a series. `null` in a table is a space with nothing to fill. */
+export type SeriesSheet = {
   title: string; instructions: string;
   picture: { ask: string; alt: string; head: string[]; rows: [label: string, ...answers: string[]][] };
   words: [meaning: string, word: string][];
@@ -9,7 +9,7 @@ export type GeneticsSheet = {
   explain: [question: string, answer: string][];
 };
 
-export const SHEETS: Record<string, GeneticsSheet> = {
+export const SHEETS: Record<string, SeriesSheet> = {
   variation: {
     title: "Variation", instructions: "Watch the lesson first. Then answer without looking back.",
     picture: { ask: "Look at the two graphs. Name the kind of variation and give one example of each.", alt: "Graph A has four separate bars. Graph B is a smooth bell curve.", head: ["Graph", "Kind of variation", "Example"], rows: [["A", "Discontinuous", "Blood group"], ["B", "Continuous", "Height or body mass"]] },

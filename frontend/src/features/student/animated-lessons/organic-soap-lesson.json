@@ -1,0 +1,140 @@
+{
+ "files": {
+  "film": "/lessons/soaps-and-detergents.mp4",
+  "sound": "/lesson-audio/soaps-and-detergents.mp3",
+  "cover": "/lessons/soaps-and-detergents-cover.webp",
+  "question": "/lessons/soaps-and-detergents-question.webp",
+  "worksheet": "/lessons/soaps-and-detergents-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.9
+ },
+ "length": 133.88,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why water alone cannot wash oil off a plate?"
+    },
+    {
+     "start": 5.05,
+     "text": "Did you know that you can make soap from cooking fat?"
+    },
+    {
+     "start": 8.28,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: soaps and detergents."
+    }
+   ]
+  },
+  {
+   "id": "types",
+   "title": "Two types of detergent",
+   "start": 13.9,
+   "lines": [
+    {
+     "start": 14.65,
+     "text": "A detergent is a substance that helps water to clean. There are two types: soapy, and soapless."
+    },
+    {
+     "start": 20.82,
+     "text": "Both have the same plan. A long tail of carbon and hydrogen, which mixes with grease. And a charged head, which mixes with water."
+    }
+   ]
+  },
+  {
+   "id": "make",
+   "title": "Make detergents",
+   "start": 28.85,
+   "lines": [
+    {
+     "start": 29.6,
+     "text": "To make soap, boil a fat or an oil with sodium hydroxide. You get soap and glycerol. This is saponification. Add salt, and the soap separates, and floats to the top."
+    },
+    {
+     "start": 40.35,
+     "text": "To make a soapless detergent, start with a long-chain compound from crude oil. React it with concentrated sulphuric acid, then neutralise it with sodium hydroxide."
+    }
+   ]
+  },
+  {
+   "id": "clean",
+   "title": "How they clean",
+   "start": 51.24,
+   "lines": [
+    {
+     "start": 51.99,
+     "text": "Here is a drop of grease on a cloth. The tails go into the grease. The heads stay in the water."
+    },
+    {
+     "start": 57.75,
+     "text": "When you rub, the grease lifts off. Now it is surrounded by heads, so it stays in the water, and is rinsed away. This tiny ball is called a micelle."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Hard water",
+   "start": 66.4,
+   "lines": [
+    {
+     "start": 67.15,
+     "text": "Hard water contains calcium or magnesium ions. They join with soap to make scum, so you need much more soap to get a lather."
+    },
+    {
+     "start": 75.49,
+     "text": "Soapless detergents do not form scum. They need about the same amount in both."
+    }
+   ]
+  },
+  {
+   "id": "river",
+   "title": "Care for our rivers",
+   "start": 80.7,
+   "lines": [
+    {
+     "start": 81.45,
+     "text": "But some detergents harm rivers. Those with branched chains are hard for bacteria to break down, so foam stays on the water."
+    },
+    {
+     "start": 89.25,
+     "text": "Some contain phosphates, which feed algae. When the algae die and rot, the oxygen in the water drops, and fish can die. So use only what you need, and choose a biodegradable detergent."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 100.39,
+   "lines": [
+    {
+     "start": 101.14,
+     "text": "True or false? Soapless detergents form scum in hard water. You have five seconds."
+    },
+    {
+     "start": 112.34,
+     "text": "False. Soap forms scum. Soapless detergents do not."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 116.21,
+   "lines": [
+    {
+     "start": 116.96,
+     "text": "So remember. The tail goes into grease, and the head stays in water. Soap forms scum in hard water. Soapless detergents do not, but some of them can harm our rivers."
+    },
+    {
+     "start": 127.38,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

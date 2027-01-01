@@ -1,0 +1,22 @@
+[
+ {
+  "part": "swap-of-atoms",
+  "words": "Card A. CH₄ and Cl₂ give CH₃Cl and HCl",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "burning-in-air",
+  "words": "Card B. CH₄ and 2O₂ give CO₂ and 2H₂O",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "one-product",
+  "words": "Card C. C₂H₄ and Br₂ give C₂H₄Br₂",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "chain-breaks",
+  "words": "Card D. C₁₀H₂₂ gives C₈H₁₈ and C₂H₄",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

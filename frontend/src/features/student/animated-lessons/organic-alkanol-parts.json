@@ -1,0 +1,22 @@
+[
+ {
+  "part": "end-of-chain",
+  "words": "Card A. Three carbons. OH is on the last carbon",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "middle-of-chain",
+  "words": "Card B. Three carbons. OH is on carbon 2",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "three-neighbours",
+  "words": "Card C. Three carbons. OH and CH₃ are on carbon 2",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "single-carbon",
+  "words": "Card D. One carbon, with OH",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

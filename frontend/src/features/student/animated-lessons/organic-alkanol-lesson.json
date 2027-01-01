@@ -1,0 +1,155 @@
+{
+ "files": {
+  "film": "/lessons/alkanols.mp4",
+  "sound": "/lesson-audio/alkanols.mp3",
+  "cover": "/lessons/alkanols-cover.webp",
+  "question": "/lessons/alkanols-question.webp",
+  "worksheet": "/lessons/alkanols-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 149.84,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how sugar, and a tiny living thing, can make fuel for a car?"
+    },
+    {
+     "start": 5.9,
+     "text": "Did you know that many hand sanitisers and all alcoholic drinks contain the same compound? It is called ethanol."
+    },
+    {
+     "start": 13.14,
+     "text": "Welcome to Assignment Hub. This is organic chemistry: the alkanols."
+    }
+   ]
+  },
+  {
+   "id": "group",
+   "title": "The O H group",
+   "start": 18.28,
+   "lines": [
+    {
+     "start": 19.03,
+     "text": "This is ethanol. It looks like ethane, but one hydrogen is replaced by an oxygen and a hydrogen."
+    },
+    {
+     "start": 25.32,
+     "text": "This is the OH group. It gives the whole family its properties. The general formula is CₙH₂ₙ₊₁OH."
+    }
+   ]
+  },
+  {
+   "id": "name",
+   "title": "Name and classify",
+   "start": 33.66,
+   "lines": [
+    {
+     "start": 34.41,
+     "text": "To name an alkanol, take the alkane, drop the last e, and add ol. Methanol. Ethanol. Propan-1-ol. Butan-1-ol."
+    },
+    {
+     "start": 42.4,
+     "text": "Now look at the carbon that holds the OH. If it is joined to one other carbon, the alkanol is primary. Two, secondary. Three, tertiary."
+    }
+   ]
+  },
+  {
+   "id": "make",
+   "title": "Make ethanol",
+   "start": 51.12,
+   "lines": [
+    {
+     "start": 51.87,
+     "text": "Yeast turns glucose into ethanol and carbon dioxide, without oxygen. This is fermentation. The gas turns limewater milky."
+    },
+    {
+     "start": 60.57,
+     "text": "In industry, steam is added to ethene, with a catalyst. Then fractional distillation gives purer ethanol."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 67.09,
+   "lines": [
+    {
+     "start": 67.84,
+     "text": "Compare the boiling points. Methane boils at minus one hundred and sixty-two degrees. Methanol boils at sixty-five."
+    },
+    {
+     "start": 75.61,
+     "text": "The OH groups attract each other strongly. This is hydrogen bonding. It also helps small alkanols to dissolve in water."
+    }
+   ]
+  },
+  {
+   "id": "react",
+   "title": "Reactions of ethanol",
+   "start": 83.43,
+   "lines": [
+    {
+     "start": 84.18,
+     "text": "Ethanol burns with a pale blue flame. It reacts with sodium, and gives hydrogen."
+    },
+    {
+     "start": 89.63,
+     "text": "Warm it with acidified potassium dichromate. The colour changes from orange to green. The ethanol is oxidised to ethanoic acid."
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "title": "Uses and dangers",
+   "start": 98.29,
+   "lines": [
+    {
+     "start": 99.04,
+     "text": "Ethanol is used as a fuel, as a solvent, and to kill germs. But drinking alcohol harms the liver and the brain, and it can lead to addiction."
+    },
+    {
+     "start": 107.79,
+     "text": "Methanol is even more dangerous. It is sometimes found in illegal brews, and a small amount can cause blindness, or death."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 115.42,
+   "lines": [
+    {
+     "start": 116.17,
+     "text": "True or false? Methanol is safe to drink. You have five seconds."
+    },
+    {
+     "start": 125.85,
+     "text": "False. Methanol is a poison. A small amount can cause blindness, or death."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 130.79,
+   "lines": [
+    {
+     "start": 131.54,
+     "text": "So remember. Alkanols have the OH group. Yeast makes ethanol by fermentation. Oxidise ethanol, and you get ethanoic acid. And alcohol can harm you, so stay safe."
+    },
+    {
+     "start": 143.35,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "part": "tails-outside",
+  "words": "Card A. A ring. Round ends are in the centre and zigzags point out",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "heads-outside",
+  "words": "Card B. A large ball. Zigzags are inside it and round ends are around it",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "single-molecule",
+  "words": "Card C. One zigzag with one round end",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "no-grease",
+  "words": "Card D. A large ball with nothing around it",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

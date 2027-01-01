@@ -1,0 +1,22 @@
+[
+ {
+  "part": "largest-molecules",
+  "words": "Card A. Bitumen, for roads",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "smallest-molecules",
+  "words": "Card B. Gases, for cooking",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "lorry-fuel",
+  "words": "Card C. Diesel, for lorries",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "lamp-fuel",
+  "words": "Card D. Kerosene, for lamps",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

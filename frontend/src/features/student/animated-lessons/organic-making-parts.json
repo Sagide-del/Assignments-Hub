@@ -1,0 +1,22 @@
+[
+ {
+  "part": "salt-of-two-carbons",
+  "words": "Card A. Sodium ethanoate and soda lime",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "alcohol-and-acid",
+  "words": "Card B. Ethanol and hot concentrated sulphuric acid",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "no-heat-needed",
+  "words": "Card C. Calcium carbide and water",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "salt-of-three-carbons",
+  "words": "Card D. Sodium propanoate and soda lime",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

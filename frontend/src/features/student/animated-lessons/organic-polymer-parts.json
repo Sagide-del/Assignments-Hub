@@ -1,0 +1,22 @@
+[
+ {
+  "part": "only-hydrogen",
+  "words": "Card A. Two carbons with four hydrogens",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "extra-carbon",
+  "words": "Card B. Two carbons with three hydrogens and CH₃",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "one-chlorine",
+  "words": "Card C. Two carbons with three hydrogens and Cl",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "ring-group",
+  "words": "Card D. Two carbons with three hydrogens and C₆H₅",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]
