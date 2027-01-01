@@ -4,6 +4,11 @@ const { chromium } = require("playwright"),
 const base = process.env.AUTH_UI_BASE_URL || "http://127.0.0.1:4206",
   dir = process.env.AUTH_UI_ARTIFACT_DIR || "/tmp/grade10-guide";
 mkdirSync(dir, { recursive: true });
+// The guide's own engine and report, so this check fails if the page and the service disagree. Built earlier by the backend step.
+const career = require("node:path").resolve(__dirname, "../../backend/dist/src/career"),
+  engine = require(career + "/guide.engine"),
+  { CareerDecisionBriefService } = require(career + "/career-decision-brief.service"),
+  rows = require("../../backend/src/career/data/senior-combinations-2026.json").map((r) => ({ ...r, id: r.code }));
 const id = "eaf37372-651b-4cb7-8668-ad479c9c9fa2";
 // Synthetic browser fixture; this file never publishes a real official code.
 const combination = {
@@ -40,9 +45,17 @@ const combination = {
         viewport: { width: 1440, height: 1000 },
       }),
       writes = [];
-    let profile = {learner_interests:[],learner_aspiration:"",learner_confidence:"",family_hopes:"",family_questions:"",support_needs:[],exploration_actions:[],decision_status:"EXPLORING",review_date:""};
-    let choice = null,
-      imported = [],
+    let saved = { answers: [], careers: [], shortlist: [], schools: [], steps_done: [], learner_aspiration: "", family_hopes: "", family_questions: "", review_date: "" },
+      failNext = false;
+    const full = () => ({
+      student: { name: "Demo learner", grade: "Grade 9" },
+      items: engine.INTEREST_ITEMS.map((i) => i.text),
+      types: engine.TYPE_INFO,
+      results: savedResults,
+      ...engine.buildGuide(empty ? [] : rows, savedResults, saved.answers, saved.careers),
+      saved,
+    });
+    let imported = [],
       savedResults = [];
     await ctx.addInitScript(
       ({ grade, role }) =>
@@ -94,106 +107,80 @@ const combination = {
         };
       else if (path.endsWith("/schools/2"))
         json = { id: 2, name: "Demo school", code: "DEMO" };
-      else if (path.endsWith("/career/decision-profile")) {
-        if (req.method()==="PUT") {writes.push({path,body});profile=body;}
-        json=profile;
-      }
-      else if (path.endsWith("/career/recommend-combinations")) {
-        if (body && Object.keys(body).length) writes.push({ path, body });
-        json = {
-          catalog_count: empty ? 0 : 1,
-          catalog: empty
-            ? []
-            : [
-                {
-                  ...combination,
-                  preparation: savedResults.some((r) => r.performance_level)
-                    ? {
-                        average: null,
-                        indicators: [
-                          {
-                            area: "integratedscience",
-                            subject: "Integrated Science",
-                            percentage: null,
-                            performance_level: savedResults.find(
-                              (r) => r.performance_level,
-                            ).performance_level,
-                            gap: null,
-                          },
-                        ],
-                      }
-                    : combination.preparation,
-                },
-              ],
-          pathways: [
-            {
-              id: 1,
-              name: "Pure Sciences",
-              pathway: "STEM",
-              description: "Explore science",
-              careers: ["Scientist"],
-            },
-          ],
-          target_score: 60,
-          matches: empty ? [] : [combination],
-          advisory: "Preparation indicators are advisory; confirm formal placement with the school.",
-          scores: savedResults,
-          score_source: savedResults.length ? "saved_kjsea" : "none",
-          choice,
-        };
-      } else if (path.endsWith("/career/selection")) {
-        writes.push({ path, body });
-        choice = {
-          combination_id: body.combination_id ?? null,
-          track_id: body.track_id ?? null,
-          combination: body.combination_id ? combination : null,
-          track: body.track_id ? { name: "Pure Sciences" } : null,
-        };
-        json = choice;
+      else if (path.endsWith("/career/guide")) {
+        if (req.method() === "PUT") {
+          if (failNext) { failNext = false; return route.fulfill({ status: 503, json: { message: "Service unavailable" } }); }
+          writes.push({ path, body });
+          saved = { ...saved, ...body };
+        }
+        json = engine.guideView(full());
       } else if (path.endsWith("/career/combinations/import")) {
         writes.push({ path, body });
         json = body.dry_run ? { records: 1 } : { imported: 1 };
         if (!body.dry_run) imported = [combination];
       } else if (path.endsWith("/career/decision-brief.pdf")) {
-        return route.fulfill({contentType:'application/pdf',body:Buffer.from('%PDF-1.4\nSynthetic decision brief')});
+        return route.fulfill({ contentType: "application/pdf", body: await new CareerDecisionBriefService().render(full()) });
       } else if (path.endsWith("/career/combinations")) json = imported;
       await route.fulfill({ json });
     });
-    return { ctx, writes };
+    return { ctx, writes, failSave: () => { failNext = true; } };
   }
   try {
     const s = await context(9),
       p = await s.ctx.newPage();
-    await p.goto(base + "/student/career");
-    await p.getByRole('heading',{name:'Career readiness assessment.',exact:true}).waitFor();
-    await p.getByRole('heading',{name:/ST0000/}).waitFor();
-    assert(await p.locator('article').count()<=3);
-    const pathway=p.getByRole('combobox');
-    await pathway.selectOption('Social Sciences');
-    await p.getByText('No matching options yet. Record learner interests or adjust the pathway area.',{exact:true}).waitFor();
-    await pathway.selectOption('STEM');
-    await p.getByRole('heading',{name:/ST0000/}).waitFor();
-    await p.getByLabel('What does the learner enjoy?',{exact:false}).fill('science, biology');
-    await p.getByLabel('Career area to explore',{exact:false}).fill('scientist');
-    await p.getByRole('button',{name:'Save Part 1',exact:true}).click();
-    await p.getByRole('status').filter({hasText:'Your decision record is saved.'}).waitFor();
-    const record=s.writes.find(w=>w.path.endsWith('/decision-profile')).body;
-    assert.deepEqual(record.learner_interests,['science','biology']);assert.equal(record.learner_aspiration,'scientist');
-    await p.getByRole('button',{name:'Shortlist',exact:true}).click();
-    await p.getByRole('status').filter({hasText:'Saved as a discussion shortlist.'}).waitFor();
-    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/selection')).body,{combination_id:id});
-    await p.getByRole('button',{name:'Shortlisted',exact:true}).waitFor();
-    assert(await p.getByRole('button',{name:'Shortlisted',exact:true}).isDisabled());
-    await p.getByRole('button',{name:/Results with context/}).click();
-    await p.getByPlaceholder('Mathematics: 64\nEnglish: ME2\nIntegrated Science: 58',{exact:true}).fill('Mathematics: 0\nEnglish: 64');
-    await p.getByRole('button',{name:'Save evidence',exact:true}).click();
-    await p.getByText('Evidence saved.',{exact:true}).waitFor();
-    assert.deepEqual(s.writes.find(w=>w.path.endsWith('/kjsea-results')).body,{results:[{subject:'Mathematics',percentage:0},{subject:'English',percentage:64}]});
-    await p.getByText('2 results recorded',{exact:true}).waitFor();
-    assert(s.writes.every(w=>!('student_id' in w.body)&&!('user_id' in w.body)));
-    const pdf=p.waitForEvent('download');
-    await p.getByRole('button',{name:'Generate 2-page report',exact:true}).click();
-    assert.equal((await pdf).suggestedFilename(),'assignment-hub-grade-10-decision-brief.pdf');
+    const last = (k) => s.writes.filter((w) => w.path.endsWith("/career/guide") && k in w.body).at(-1).body[k];
+    await p.goto(base + "/student/career/navigator");
+    // Interests: a page cannot be skipped, and the result appears only after all 60 answers.
+    await p.getByRole("heading", { name: "What do you enjoy?" }).waitFor();
+    await p.getByRole("button", { name: "Next page" }).click();
+    await p.getByRole("alert").filter({ hasText: "12 activities" }).waitFor();
+    const likes = { R: "Dislike", I: "Strongly like", A: "Unsure", S: "Like", E: "Dislike", C: "Unsure" };
+    for (let page = 0; page < 5; page++) {
+      assert.equal(await p.getByText("Your scores out of 40").count(), 0);
+      for (const item of engine.INTEREST_ITEMS.slice(page * 12, page * 12 + 12))
+        await p.getByRole("group", { name: item.text }).getByText(likes[item.type], { exact: true }).click();
+      await p.getByRole("button", { name: page < 4 ? "Next page" : "See my result" }).click();
+      if (page < 4) await p.getByText(`Page ${page + 2} of 5`).waitFor();
+    }
+    await p.getByText("Your scores out of 40").waitFor();
+    assert.equal(last("answers").length, 60);
+    await p.getByRole("button", { name: "Next: my results" }).click();
+    for (const [subject, level] of [["Mathematics", "ME1"], ["Integrated Science", "EE2"]])
+      await p.getByRole("group", { name: subject }).getByText(level, { exact: true }).click();
+    await p.getByRole("button", { name: "Save and continue" }).click();
+    await p.getByRole("heading", { name: "Careers to explore" }).waitFor();
+    const recorded = s.writes.find((w) => w.path.endsWith("/kjsea-results")).body.results;
+    assert.deepEqual(recorded.map((r) => [r.subject, r.performance_level]).sort(), [["Integrated Science", "EE2"], ["Mathematics", "ME1"]]);
+    await p.getByRole("searchbox").fill("doctor");
+    await p.getByRole("checkbox", { name: /Doctor/ }).first().click();
+    await p.getByText("1 of 3 chosen").waitFor();
+    assert.equal(last("careers").length, 1);
+    await p.getByRole("button", { name: "Next: my combinations" }).click();
+    await p.getByText("Three combinations to start from").waitFor();
+    await p.getByRole("searchbox").fill("ST1048");
+    // A failed save is reported and nothing is shown as shortlisted.
+    s.failSave();
+    await p.getByRole("button", { name: "Shortlist ST1048" }).click();
+    await p.getByRole("alert").waitFor();
+    assert.equal(await p.getByText("First choice", { exact: true }).count(), 0);
+    await p.getByRole("button", { name: "Shortlist ST1048" }).click();
+    await p.getByText("First choice", { exact: true }).waitFor();
+    assert.deepEqual(last("shortlist"), ["ST1048"]);
+    await p.getByRole("button", { name: "Next: my plan" }).click();
+    await p.getByLabel("School 1 name").fill("Demo Senior School");
+    await p.getByLabel("School 1 combination").selectOption("ST1048");
+    await p.getByLabel("What our family hopes for").fill("A school close to home.");
+    const pdf = p.waitForEvent("download");
+    await p.getByRole("button", { name: "Save and download report" }).click();
+    const file = await pdf;
+    assert.equal(file.suggestedFilename(), "grade-10-selection-report.pdf");
+    const bytes = require("node:fs").readFileSync(await file.path(), "latin1");
+    assert(bytes.startsWith("%PDF-") && bytes.match(/\/Type \/Page\b/g).length === 2, "the report is a two-page PDF");
+    assert.equal(last("schools")[0].code, "ST1048");
+    assert.equal(last("family_hopes"), "A school close to home.");
+    assert(s.writes.every((w) => !("student_id" in w.body) && !("user_id" in w.body)));
+    await p.reload();
+    await p.getByText("1 shortlisted").waitFor();
     await p.screenshot({
       path: dir + "/grade9-guide-desktop.png",
       fullPage: true,
@@ -218,20 +205,19 @@ const combination = {
       q = await senior.ctx.newPage();
     await q.goto(base + "/student/career/navigator");
     await q
-      .getByText("This pathway decision workspace is for Grade 9 learners.", {
+      .getByText("This guide is for Grade 9 learners choosing senior school subjects.", {
         exact: true,
       })
       .waitFor();
     assert.equal(senior.writes.length, 0);
-    assert.equal(await q.getByRole('button',{name:'Shortlist',exact:true}).count(),0);
+    assert.equal(await q.getByRole("button", { name: /^Shortlist/ }).count(), 0);
     await senior.ctx.close();
     const fallback = await context(9, "STUDENT", true),
       r = await fallback.ctx.newPage();
-    await r.goto(base + "/student/career/navigator");
-    await r.getByText('No matching options yet. Record learner interests or adjust the pathway area.',{exact:true}).waitFor();
-    assert.equal(await r.getByText('ST0000',{exact:true}).count(),0);
-    assert.equal(await r.getByRole('button',{name:'Shortlist',exact:true}).count(),0);
-    assert.equal(fallback.writes.filter(w=>w.path.endsWith('/selection')).length,0);
+    await r.goto(base + "/student/my-pathway?step=combinations");
+    await r.getByText("No combination has all of these. Remove a filter to see more.", { exact: true }).waitFor();
+    assert.equal(await r.getByRole("button", { name: /^Shortlist/ }).count(), 0);
+    assert.equal(fallback.writes.length, 0);
     await fallback.ctx.close();
     const admin = await context(11, "PLATFORM_ADMIN"),
       a = await admin.ctx.newPage();
@@ -281,7 +267,7 @@ const combination = {
     );
     await admin.ctx.close();
     console.log(
-      "PASS: current Grade 9 guide, interests and career shortlist, zero-score persistence, self-only selection, PDF download, Grade 10 gating, missing-catalogue honesty, responsive UI and reviewed admin import.",
+"PASS: 60-item interest test with no skipping, results, careers, shortlist, honest failed save, school plan, two-page report, self-only writes, Grade 10 gating, empty catalogue, responsive UI and reviewed admin import.",
     );
   } finally {
     await browser.close();
