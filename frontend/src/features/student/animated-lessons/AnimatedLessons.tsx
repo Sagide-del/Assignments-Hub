@@ -45,7 +45,7 @@ export function AnimatedLessons({ keys }: { keys: string[] }) {
           <span className="block border-t border-slate-200 p-4">
             <span className="block text-sm text-slate-600">{lesson.subject}</span>
             <span className="mt-0.5 block text-lg font-semibold text-[#101820]">{lesson.title}</span>
-            <span className="mt-2 flex items-center gap-1.5 text-sm text-slate-600"><Clock3 size={15} />{Math.floor(lesson.length / 60)} min {Math.round(lesson.length % 60)} s, about {lesson.megabytes.film} MB</span>
+            <span className="mt-2 flex items-center gap-1.5 text-sm text-slate-600"><Clock3 size={15} />{Math.floor(Math.round(lesson.length) / 60)} min {Math.round(lesson.length) % 60} s, about {lesson.megabytes.film} MB</span>
           </span>
         </button>
       ))}

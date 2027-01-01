@@ -7,10 +7,10 @@
   "worksheet": "/lessons/alkanoic-acids-worksheet.webp"
  },
  "megabytes": {
-  "film": 4,
+  "film": 3.3,
   "sound": 1.0
  },
- "length": 140.41,
+ "length": 140.12,
  "scenes": [
   {
    "id": "wonder",
@@ -49,10 +49,10 @@
   {
    "id": "name",
    "title": "Name an alkanoic acid",
-   "start": 30.14,
+   "start": 30.02,
    "lines": [
     {
-     "start": 30.89,
+     "start": 30.77,
      "text": "Count all the carbons, and include the one in the carboxyl group. One, methanoic acid, found in ants. Two, ethanoic acid. Three, propanoic acid. Four, butanoic acid."
     }
    ]
@@ -60,14 +60,14 @@
   {
    "id": "make",
    "title": "Prepare ethanoic acid",
-   "start": 42.23,
+   "start": 42.03,
    "lines": [
     {
-     "start": 42.98,
+     "start": 42.78,
      "text": "To prepare ethanoic acid, warm ethanol with an oxidising agent, such as acidified potassium manganate seven. Then distil it."
     },
     {
-     "start": 51.89,
+     "start": 51.69,
      "text": "Nature does this too. If wine is left open to the air, bacteria oxidise the ethanol, and the wine turns sour."
     }
    ]
@@ -75,14 +75,14 @@
   {
    "id": "graph",
    "title": "Read the graph",
-   "start": 59.01,
+   "start": 58.8,
    "lines": [
     {
-     "start": 59.76,
+     "start": 59.55,
      "text": "Is it a strong acid? Compare solutions of the same concentration. Hydrochloric acid has a pH of one. Ethanoic acid has a pH of about three."
     },
     {
-     "start": 70.0,
+     "start": 69.79,
      "text": "Only a few of its molecules split up to give hydrogen ions. So it is a weak acid."
     }
    ]
@@ -90,14 +90,14 @@
   {
    "id": "react",
    "title": "Reactions as an acid",
-   "start": 75.38,
+   "start": 75.18,
    "lines": [
     {
-     "start": 76.13,
+     "start": 75.93,
      "text": "It still reacts like other acids. With magnesium, on the left, it gives hydrogen. With a carbonate, on the right, it gives carbon dioxide."
     },
     {
-     "start": 84.97,
+     "start": 84.77,
      "text": "And with an alkali, such as sodium hydroxide, it gives a salt and water."
     }
    ]
@@ -105,14 +105,14 @@
   {
    "id": "ester",
    "title": "Make an ester",
-   "start": 89.71,
+   "start": 89.51,
    "lines": [
     {
-     "start": 90.46,
+     "start": 90.26,
      "text": "Now warm ethanoic acid with ethanol, and a little concentrated sulphuric acid. The two molecules join, and a molecule of water is lost."
     },
     {
-     "start": 99.92,
+     "start": 99.72,
      "text": "The product is an ester, called ethyl ethanoate. Many esters have a sweet, fruity smell. We use them in flavours, perfumes and solvents."
     }
    ]
@@ -120,14 +120,14 @@
   {
    "id": "check",
    "title": "True or false?",
-   "start": 108.42,
+   "start": 108.21,
    "lines": [
     {
-     "start": 109.17,
+     "start": 108.96,
      "text": "True or false? Ethanoic acid is a strong acid. You have five seconds."
     },
     {
-     "start": 119.6,
+     "start": 119.39,
      "text": "False. Only a few of its molecules give hydrogen ions, so it is a weak acid."
     }
    ]
@@ -135,14 +135,14 @@
   {
    "id": "end",
    "title": "Remember",
-   "start": 124.64,
+   "start": 124.44,
    "lines": [
     {
-     "start": 125.39,
+     "start": 125.19,
      "text": "So remember. Alkanoic acids have the carboxyl group. They are weak acids. And an acid with an alkanol makes an ester and water."
     },
     {
-     "start": 133.91,
+     "start": 133.62,
      "text": "Now try the questions, and keep learning with Assignment Hub."
     }
    ]
