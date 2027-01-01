@@ -13,7 +13,7 @@ for sid,title,lines in S:
     for text,gap in lines:
         a,_=k.create(ph(say(text)),is_phonemes=True,voice='bf_emma',speed=1.06 if TALL else .95,lang='en-gb');nz=np.where(np.abs(a)>.008)[0];a=a[max(0,nz[0]-300):nz[-1]+1800].astype('float32')
         L.append({"start":round(pos,2),"text":show(text)});parts.append((pos,a));pos+=len(a)/SR+gap
-    out.append({"id":sid,"title":title,"start":scene,"lines":L})
+    out.append({"id":sid,"title":show(title),"start":scene,"lines":L})
 N=int(pos*SR);voice=np.zeros(N,'float32')
 for p,a in parts:
     i=int(p*SR);voice[i:i+len(a)]+=a[:N-i]
@@ -36,7 +36,7 @@ while b*bar<pos:
 for s in out[1:]:                       # a small rising run carries each change of scene
     for q,n in enumerate([74,79,83,86]): add(s['start']-.25+q*.13,pluck(n,1.4),.13)
 # five soft ticks while the learner thinks, then a bell
-c=out[-2]['lines'];t0=c[1]['start']-5.0-(.35 if TALL else .55);tick=np.zeros(N,'float32')
+c=next(x for x in out if x['id']=='check')['lines'];t0=c[1]['start']-5.0-(.35 if TALL else .55);tick=np.zeros(N,'float32')
 def put(t,x,g):
     i=int(t*SR);tick[i:i+len(x)]+=x[:N-i]*g
 for q in range(5):
