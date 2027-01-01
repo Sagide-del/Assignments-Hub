@@ -27,8 +27,13 @@ const { execFileSync } = require("child_process"), u = process.argv[2], i = (n) 
 const q = (db, t) => JSON.parse(execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", "-d", `${u}/${db}`], { input: t, encoding: "utf8", maxBuffer: 1 << 28 }));
 const cols = q("before", "SELECT json_object_agg(t,c) FROM (SELECT table_name t,json_agg(column_name ORDER BY ordinal_position) c FROM information_schema.columns JOIN information_schema.tables USING(table_schema,table_name) WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name<>'_prisma_migrations' GROUP BY 1) z");
 const sums = (db) => q(db, "SELECT json_object_agg(t,v) FROM (" + Object.entries(cols).map(([t, c]) => `SELECT '${t}' t,(SELECT json_build_array(count(*),md5(coalesce(string_agg(h,'' ORDER BY h),''))) FROM (SELECT md5(ROW(${c.map(i)})::text) h FROM ${i(t)}) r) v`).join(" UNION ALL ") + ") z");
-const a = sums("before"), b = sums("after"), bad = Object.keys(a).filter((t) => "" + a[t] !== "" + b[t]);
-console.log(`[rehearsal] ${Object.values(a).reduce((s, [c]) => s + c, 0)} original records in ${Object.keys(a).length} tables, changed: ${bad.join(", ") || "none"}`);
+const a = sums("before"), b = sums("after"), differ = Object.keys(a).filter((t) => "" + a[t] !== "" + b[t]), added = [], bad = [];
+// A migration may add rows. Every original row must still be there, unchanged and as many times as before.
+const hashes = (db, t) => q(db, `SELECT coalesce(json_agg(md5(ROW(${cols[t].map(i)})::text)),'[]') FROM ${i(t)}`);
+for (const t of differ) { const left = new Map(); for (const h of hashes("after", t)) left.set(h, (left.get(h) ?? 0) + 1);
+  const lost = hashes("before", t).filter((h) => { const n = left.get(h) ?? 0; left.set(h, n - 1); return n < 1; }).length;
+  if (lost) bad.push(t); else added.push(`${t} +${b[t][0] - a[t][0]}`); }
+console.log(`[rehearsal] ${Object.values(a).reduce((s, [c]) => s + c, 0)} original records in ${Object.keys(a).length} tables, changed: ${bad.join(", ") || "none"}; added: ${added.join(", ") || "none"}`);
 process.exit(bad.length ? 1 : 0);
 J
 node "$W/cmp.cjs" "$U" || die "original records changed"
