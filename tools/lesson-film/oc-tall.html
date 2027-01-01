@@ -12,7 +12,7 @@
 .s{inset:0;opacity:1}.s img{width:1080px;height:1080px}.w{position:absolute;inset:0}
 .st{position:absolute;left:0;right:0;top:205px;text-align:center;font-size:60px}.st b{display:inline-block;padding:8px 40px 14px;border-radius:24px}
 .c{top:1395px;left:60px;right:60px;font-size:60px;line-height:1.42}.big{position:absolute;left:50px;right:50px;text-align:center;font-weight:700}
-.fm{white-space:nowrap}.fm sub{font-size:.62em;line-height:0;vertical-align:-.22em}</style><body style="background:#050c0c"><script src="chem-common.js"></script><script src="gx-common.js"></script><script src="oc-common.js"></script><script src="oc-tall-episodes.js"></script><div id="p"></div><script>
+.fm{white-space:nowrap}.fm sub{font-size:.62em;line-height:0;vertical-align:-.22em}</style><body style="background:#050c0c"><script src="chem-common.js"></script><script src="gx-common.js"></script><script src="oc-common.js"></script><script src="oc-tall-episodes.js"></script><script src="bio-tall-episodes.js"></script><div id="p"></div><script>
 const J=window.LESSON,N=window.COUNT,A=window.ANCH,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=x=>(x=cl(x))*x*(3-2*x),out=x=>1-(1-cl(x))**3,SC=i=>J.scenes.find(s=>s.id===i).start,END=J.length,tl=[];
 const $=(h,p=document.body)=>{const d=document.createElement('div');d.innerHTML=h.trim();return p.appendChild(d.firstChild)},L=(i,n)=>J.scenes.find(s=>s.id===i).lines[n].start;
 const P=document.querySelector('#p'),shots=[],by={},add=(id,at,seq,D,o={})=>{const el=$('<div class="s"><div class="w"><img></div></div>',P),s={id,at,seq,D,el,w:el.firstChild,im:el.querySelector('img'),...o};shots.push(s);by[id]=s};

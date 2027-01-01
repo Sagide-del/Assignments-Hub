@@ -1,0 +1,22 @@
+[
+ {
+  "part": "purple-ball",
+  "words": "Card A. The largest round part",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "folds-in-capsule",
+  "words": "Card B. An oval part with a folded line inside",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "sheets-with-dots",
+  "words": "Card C. Folded layers near the largest part, covered with small red grains",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "yellow-curves",
+  "words": "Card D. A stack of curved tubes",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

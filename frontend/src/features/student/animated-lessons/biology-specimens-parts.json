@@ -1,0 +1,22 @@
+[
+ {
+  "part": "hoop-and-bag",
+  "words": "Card A. A light cloth on a metal ring with a handle",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "jar-two-tubes",
+  "words": "Card B. A small closed container with ants in it. You can suck through one tube",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "buried-cup",
+  "words": "Card C. A container sunk in the soil, with a cover above it",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "two-thin-arms",
+  "words": "Card D. A small metal tool that you squeeze",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

@@ -1,0 +1,22 @@
+[
+ {
+  "part": "green-block",
+  "words": "Card A. A cell with a thick wall and many small green parts",
+  "path": "M80 40L590 40L590 345L80 345Z"
+ },
+ {
+  "part": "six-legs",
+  "words": "Card B. A red beetle on a leaf",
+  "path": "M690 40L1200 40L1200 345L690 345Z"
+ },
+ {
+  "part": "tiny-rods",
+  "words": "Card C. Many small rounded cells. They are much too small to see without a microscope",
+  "path": "M80 375L590 375L590 680L80 680Z"
+ },
+ {
+  "part": "twisted-ladder",
+  "words": "Card D. Two long strands that wind round each other",
+  "path": "M690 375L1200 375L1200 680L690 680Z"
+ }
+]

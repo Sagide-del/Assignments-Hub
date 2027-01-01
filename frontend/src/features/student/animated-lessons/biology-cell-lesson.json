@@ -1,0 +1,162 @@
+{
+ "files": {
+  "film": "/lessons/cell-structure.mp4",
+  "sound": "/lesson-audio/cell-structure.mp3",
+  "cover": "/lessons/cell-structure-cover.webp",
+  "question": "/lessons/cell-structure-question.webp",
+  "worksheet": "/lessons/cell-structure-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 148.96,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered what a cell looks like when you go far beyond a school microscope?"
+    },
+    {
+     "start": 5.74,
+     "text": "Did you know that one of your cells can hold hundreds of tiny power stations?"
+    },
+    {
+     "start": 10.5,
+     "text": "Welcome to Assignment Hub. This is Grade 10 Biology: cell structure and specialised cells."
+    }
+   ]
+  },
+  {
+   "id": "scopes",
+   "title": "Two microscopes",
+   "start": 17.31,
+   "lines": [
+    {
+     "start": 18.06,
+     "text": "A light microscope uses light. It is cheap, and it can show living cells. An electron microscope uses a beam of electrons. It shows far more detail, but the specimen is dead, and the picture has no natural colour."
+    },
+    {
+     "start": 31.35,
+     "text": "Magnification is how much bigger the image looks. Resolution is how well you can see two close points as separate."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Compare resolution",
+   "start": 38.12,
+   "lines": [
+    {
+     "start": 38.87,
+     "text": "The smallest gap that a light microscope can show is about two hundred nanometres."
+    },
+    {
+     "start": 43.92,
+     "text": "An electron microscope can show a gap smaller than one nanometre. So it shows the parts inside the cell."
+    }
+   ]
+  },
+  {
+   "id": "inside",
+   "title": "Inside the cell",
+   "start": 50.31,
+   "lines": [
+    {
+     "start": 51.06,
+     "text": "Here is an animal cell, cut open. The nucleus holds the DNA, and controls the cell. Mitochondria release energy in aerobic respiration."
+    },
+    {
+     "start": 60.47,
+     "text": "Ribosomes make proteins. The endoplasmic reticulum moves them. The Golgi body packs them. And lysosomes digest waste."
+    }
+   ]
+  },
+  {
+   "id": "plant",
+   "title": "Plant cells",
+   "start": 68.61,
+   "lines": [
+    {
+     "start": 69.36,
+     "text": "A plant cell has these parts too. It also has a cell wall, a large vacuole, and in green parts, chloroplasts."
+    }
+   ]
+  },
+  {
+   "id": "size",
+   "title": "Estimate cell size",
+   "start": 76.3,
+   "lines": [
+    {
+     "start": 77.05,
+     "text": "You can estimate the size of a cell. First, measure the width that you see in the microscope. Say it is two thousand micrometres."
+    },
+    {
+     "start": 84.76,
+     "text": "Count the cells across the middle. If there are eight, divide. Each cell is about two hundred and fifty micrometres long."
+    }
+   ]
+  },
+  {
+   "id": "special",
+   "title": "Specialised cells",
+   "start": 91.95,
+   "lines": [
+    {
+     "start": 92.7,
+     "text": "Cells have shapes that suit their jobs. A root hair cell is long and thin, so it has a large surface to take in water."
+    },
+    {
+     "start": 99.95,
+     "text": "A red blood cell has no nucleus, so there is more room to carry oxygen. A nerve cell is long, so it can carry messages far."
+    }
+   ]
+  },
+  {
+   "id": "levels",
+   "title": "Levels of organisation",
+   "start": 107.8,
+   "lines": [
+    {
+     "start": 108.55,
+     "text": "Parts called organelles make up a cell. Cells of one kind make a tissue. Tissues make an organ, and organs make an organ system."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 116.44,
+   "lines": [
+    {
+     "start": 117.19,
+     "text": "True or false? An electron microscope shows living cells in colour. You have five seconds."
+    },
+    {
+     "start": 128.43,
+     "text": "False. The specimen is dead, and the picture is black and white. Any colour is added later."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 133.89,
+   "lines": [
+    {
+     "start": 134.64,
+     "text": "So remember. Electron microscopes show more detail. Each organelle has a job. And the shape of a cell suits its work."
+    },
+    {
+     "start": 142.46,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

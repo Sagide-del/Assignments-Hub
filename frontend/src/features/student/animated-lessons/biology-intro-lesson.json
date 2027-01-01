@@ -1,0 +1,140 @@
+{
+ "files": {
+  "film": "/lessons/what-is-biology.mp4",
+  "sound": "/lesson-audio/what-is-biology.mp3",
+  "cover": "/lessons/what-is-biology-cover.webp",
+  "question": "/lessons/what-is-biology-question.webp",
+  "worksheet": "/lessons/what-is-biology-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.9
+ },
+ "length": 130.52,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered what links a doctor, a maize farmer, and a crime laboratory?"
+    },
+    {
+     "start": 5.96,
+     "text": "Did you know that scientists have named about one million kinds of insects, more than all other animals together?"
+    },
+    {
+     "start": 12.51,
+     "text": "Welcome to Assignment Hub. This is Grade 10 Biology: what it is, and where it can take you."
+    }
+   ]
+  },
+  {
+   "id": "mean",
+   "title": "What Biology is",
+   "start": 19.03,
+   "lines": [
+    {
+     "start": 19.78,
+     "text": "Biology is the study of living things. It asks how they are built, how they work, and how they live together."
+    },
+    {
+     "start": 26.23,
+     "text": "You use it every day. It helps us to grow food, to prevent disease, to make medicines, and to protect forests and rivers."
+    }
+   ]
+  },
+  {
+   "id": "fields",
+   "title": "Fields of study",
+   "start": 33.58,
+   "lines": [
+    {
+     "start": 34.33,
+     "text": "Biology has many fields. Botany is the study of plants. Zoology is the study of animals. Microbiology is the study of tiny living things, such as bacteria."
+    },
+    {
+     "start": 45.21,
+     "text": "Genetics is about how features are passed on. Ecology is about living things and their surroundings. Anatomy is about structure, and physiology is about how the body works."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 55.71,
+   "lines": [
+    {
+     "start": 56.46,
+     "text": "Look at the kinds of living things that have been named. Plants, about four hundred thousand. Animals with backbones, only about seventy thousand."
+    },
+    {
+     "start": 65.14,
+     "text": "But insects, about one million. That is why there is a whole field for insects. It is called entomology."
+    }
+   ]
+  },
+  {
+   "id": "careers",
+   "title": "Fields and careers",
+   "start": 71.72,
+   "lines": [
+    {
+     "start": 72.47,
+     "text": "Each field leads to careers. Botany can lead to crop science. Zoology, to animal health, or to wildlife work. Microbiology, to laboratory work."
+    },
+    {
+     "start": 82.34,
+     "text": "Genetics can lead to plant breeding. Anatomy and physiology, to nursing and medicine. And ecology, to conservation."
+    }
+   ]
+  },
+  {
+   "id": "choose",
+   "title": "How to choose",
+   "start": 89.8,
+   "lines": [
+    {
+     "start": 90.55,
+     "text": "So how do you choose? Use your interest, and your ability."
+    },
+    {
+     "start": 94.27,
+     "text": "Do not let gender, culture, disability or stereotypes decide for you."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 98.95,
+   "lines": [
+    {
+     "start": 99.7,
+     "text": "True or false? Botany is the study of animals. You have five seconds."
+    },
+    {
+     "start": 109.75,
+     "text": "False. Botany is the study of plants. Zoology is the study of animals."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 114.34,
+   "lines": [
+    {
+     "start": 115.09,
+     "text": "So remember. Biology is the study of living things. It has many fields, and each one leads to careers. Choose by interest and ability."
+    },
+    {
+     "start": 124.03,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

@@ -7,7 +7,7 @@ const RAISED: Record<string, string> = { "ᴬ": "A", "ᴮ": "B", "ᴼ": "O", "�
 /** Raised allele letters as real superscripts, so they print in the same font as the rest. */
 const raise = (text: string): ReactNode => text.split(/([ᴬᴮᴼᵇ])/).map((part, i) => (RAISED[part] ? <sup key={i} className="text-[0.7em] leading-none">{RAISED[part]}</sup> : part));
 
-/** One A4 page for a lesson in the genetics series or the organic chemistry series. */
+/** One A4 page for a lesson in the genetics, organic chemistry or Grade 10 Biology series. */
 export function SeriesWorksheet({ sheet, image, subject, grade, answers = false }: { sheet: SeriesSheet; image?: string; subject: string; grade: number; answers?: boolean }) {
   const { title, instructions, picture, words, facts, square, table, explain } = sheet, accent = sheetAccent(subject);
   const fill = (text: string, width: number | string = "100%") => (answers ? <b style={{ color: accent }}>{raise(text)}</b> : <Rule width={width} />);

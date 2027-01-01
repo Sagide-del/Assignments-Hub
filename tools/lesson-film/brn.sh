@@ -1,0 +1,3 @@
+# draws the Biology scenes after the STEM scenes are finished (waits so the computer is not overloaded)
+cd /tmp/claude-0/s/840284116895/scratchpad/look3d; while pgrep -f "b/bin/python car.py" >/dev/null || pgrep -f "^bash.*crn.sh" >/dev/null; do sleep 5; done
+(for j in beetle:80 collect:80 pitfall:110 herb:90 ecell:90 foods:80 enz:110 tests:100; do echo x $j; done; for j in beetle:40 pitfall:60 herb:50 ecell:44 enz:60 tests:50; do echo 1.2 $j; done) | TH=1 xargs -P4 -L1 sh -c 'if [ $0 = x ]; then unset SQ; w=960; else export SQ=$0; w=720; fi; b/bin/python bio.py $1 $w 8 > logs/b-$0-$1.log 2>&1'; echo DRAWN

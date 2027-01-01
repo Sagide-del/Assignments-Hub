@@ -1,0 +1,147 @@
+{
+ "files": {
+  "film": "/lessons/chemicals-of-life.mp4",
+  "sound": "/lesson-audio/chemicals-of-life.mp3",
+  "cover": "/lessons/chemicals-of-life-cover.webp",
+  "question": "/lessons/chemicals-of-life-question.webp",
+  "worksheet": "/lessons/chemicals-of-life-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 1.0
+ },
+ "length": 139.46,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered why ugali tastes a little sweet if you chew it for long?"
+    },
+    {
+     "start": 5.49,
+     "text": "Did you know that your saliva starts to digest it before you swallow?"
+    },
+    {
+     "start": 9.68,
+     "text": "Welcome to Assignment Hub. This is Grade 10 Biology: the chemicals of life."
+    }
+   ]
+  },
+  {
+   "id": "four",
+   "title": "Food chemicals",
+   "start": 15.58,
+   "lines": [
+    {
+     "start": 16.33,
+     "text": "Carbohydrates, such as starch and sugars, give energy. Lipids are fats and oils. They store energy, and keep us warm."
+    },
+    {
+     "start": 23.88,
+     "text": "Proteins are for growth and repair. Vitamins are needed in small amounts, to keep us healthy."
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "title": "Water and mineral salts",
+   "start": 29.52,
+   "lines": [
+    {
+     "start": 30.27,
+     "text": "Water dissolves and carries substances, and helps to cool the body. Mineral salts have special jobs. Iron helps blood to carry oxygen, and calcium makes bones strong."
+    }
+   ]
+  },
+  {
+   "id": "tests",
+   "title": "Test the food",
+   "start": 40.66,
+   "lines": [
+    {
+     "start": 41.41,
+     "text": "Now test some food. Add iodine solution. If it turns blue-black, there is starch. Warm it with Benedict's solution. If it turns orange-red, there is a reducing sugar."
+    },
+    {
+     "start": 51.94,
+     "text": "For proteins, add sodium hydroxide and copper sulphate. This is the biuret test, and it turns purple. For vitamin C, the blue dye DCPIP loses its colour. For lipids, shake with ethanol, then add water. It turns cloudy white."
+    }
+   ]
+  },
+  {
+   "id": "enzyme",
+   "title": "How enzymes work",
+   "start": 66.55,
+   "lines": [
+    {
+     "start": 67.3,
+     "text": "An enzyme is a protein that speeds up a reaction in living things. It is not used up. The substrate fits into the active site, like a key in a lock."
+    },
+    {
+     "start": 76.51,
+     "text": "The reaction happens, the products leave, and the enzyme is free to work again."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 81.03,
+   "lines": [
+    {
+     "start": 81.78,
+     "text": "See what happens as it gets warmer. The reaction gets faster, up to the best temperature. For many human enzymes, that is about thirty-seven degrees."
+    },
+    {
+     "start": 91.05,
+     "text": "Then it falls quickly. Too much heat changes the shape of the active site. The enzyme is denatured."
+    }
+   ]
+  },
+  {
+   "id": "factors",
+   "title": "What else changes the rate",
+   "start": 97.26,
+   "lines": [
+    {
+     "start": 98.01,
+     "text": "The pH matters too. Each enzyme has a best pH. And more enzyme or more substrate can speed up the reaction, but only up to a limit."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 106.97,
+   "lines": [
+    {
+     "start": 107.72,
+     "text": "True or false? Boiling makes an enzyme work faster. You have five seconds."
+    },
+    {
+     "start": 118.11,
+     "text": "False. Boiling changes the shape of the active site, so the enzyme stops working."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 123.24,
+   "lines": [
+    {
+     "start": 123.99,
+     "text": "So remember. Carbohydrates and lipids give energy. Proteins build and repair. Enzymes speed up reactions, but heat can destroy them."
+    },
+    {
+     "start": 132.97,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

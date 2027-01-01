@@ -1,0 +1,151 @@
+{
+ "files": {
+  "film": "/lessons/collecting-specimens.mp4",
+  "sound": "/lesson-audio/collecting-specimens.mp3",
+  "cover": "/lessons/collecting-specimens-cover.webp",
+  "question": "/lessons/collecting-specimens-question.webp",
+  "worksheet": "/lessons/collecting-specimens-worksheet.webp"
+ },
+ "megabytes": {
+  "film": 4,
+  "sound": 0.9
+ },
+ "length": 129.36,
+ "scenes": [
+  {
+   "id": "wonder",
+   "title": "Ever wondered?",
+   "start": 0,
+   "lines": [
+    {
+     "start": 1.3,
+     "text": "Ever wondered how a flower picked a hundred years ago can still be studied today?"
+    },
+    {
+     "start": 5.87,
+     "text": "Did you know that a plastic cup in the ground can catch insects while you sleep?"
+    },
+    {
+     "start": 10.38,
+     "text": "Welcome to Assignment Hub. This is Grade 10 Biology: collecting and preserving specimens."
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "title": "Collect small animals",
+   "start": 17.21,
+   "lines": [
+    {
+     "start": 17.96,
+     "text": "A specimen is a living thing, or a part of one, that we collect to study. We choose the tool to suit the animal."
+    },
+    {
+     "start": 24.49,
+     "text": "A sweep net catches insects that fly, or rest on grass. A pooter sucks up very small insects, without harming them. Forceps pick up animals that may sting."
+    }
+   ]
+  },
+  {
+   "id": "pitfall",
+   "title": "The pitfall trap",
+   "start": 34.17,
+   "lines": [
+    {
+     "start": 34.92,
+     "text": "To catch animals that crawl at night, use a pitfall trap. Sink a cup in the soil, with its rim level with the ground."
+    },
+    {
+     "start": 41.91,
+     "text": "Raise a cover over it on small stones, to keep out rain. A beetle walks along, and falls in. Check the trap every morning."
+    }
+   ]
+  },
+  {
+   "id": "graph",
+   "title": "Read the graph",
+   "start": 49.37,
+   "lines": [
+    {
+     "start": 50.12,
+     "text": "Here is an example of what one class could count in five nights. Ants, twenty-four. Beetles, nine. Spiders, four."
+    },
+    {
+     "start": 57.74,
+     "text": "The bars show which animals were caught most often. They do not show every animal that lives there."
+    }
+   ]
+  },
+  {
+   "id": "press",
+   "title": "Preserve a plant",
+   "start": 63.27,
+   "lines": [
+    {
+     "start": 64.02,
+     "text": "To keep a plant, lay it flat between sheets of newspaper, and press it under something heavy. Change the paper until the plant is dry."
+    },
+    {
+     "start": 72.03,
+     "text": "Then mount it on a stiff sheet. A collection of pressed plants is called a herbarium."
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "title": "Preserve and label",
+   "start": 76.84,
+   "lines": [
+    {
+     "start": 77.59,
+     "text": "Soft animals are kept in ethanol. Dry insects, such as beetles, are pinned on a soft board."
+    },
+    {
+     "start": 83.44,
+     "text": "Now the most important step. Write a label: the name, the place, the date, and the collector."
+    }
+   ]
+  },
+  {
+   "id": "safe",
+   "title": "Collect with care",
+   "start": 88.91,
+   "lines": [
+    {
+     "start": 89.66,
+     "text": "Collect only what you need. Wear gloves, do not touch animals you do not know, and take care near roads. Ethanol catches fire easily, so keep it away from flames."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "title": "True or false?",
+   "start": 99.63,
+   "lines": [
+    {
+     "start": 100.38,
+     "text": "True or false? A specimen without a label is just as useful. You have five seconds."
+    },
+    {
+     "start": 111.32,
+     "text": "False. Without the place and the date, nobody knows where or when it lived."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "title": "Remember",
+   "start": 115.5,
+   "lines": [
+    {
+     "start": 116.25,
+     "text": "So remember. Choose the right tool, then press it, pin it, or keep it in ethanol. And always write a label."
+    },
+    {
+     "start": 122.86,
+     "text": "Now try the questions, and keep learning with Assignment Hub."
+    }
+   ]
+  }
+ ]
+}

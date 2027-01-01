@@ -6,8 +6,9 @@ import { loadTypeScript } from "./load-typescript.mjs";
 const read = (path) => readFileSync(new URL(`../src/features/student/${path}`, import.meta.url), "utf8");
 const SERIES = ["variation", "dna", "blood", "sexlink", "mutation", "pedigree", "uses"].map((topic) => `genetics-${topic}`);
 const ORGANIC = ["crude", "isomer", "making", "react", "alkanol", "acid", "soap", "polymer"].map((topic) => `organic-${topic}`);
-const LESSONS = [...SERIES, ...ORGANIC, "cell", "circulation", "menstrual", "hormones", "hydrocarbons", "mendel", "rhythm"];
-const DATA = read("animated-lessons/lesson-data.ts") + read("animated-lessons/organic-data.ts");
+const BIOLOGY = ["intro", "specimens", "cell", "chemicals"].map((topic) => `biology-${topic}`);
+const LESSONS = [...SERIES, ...ORGANIC, ...BIOLOGY, "cell", "circulation", "menstrual", "hormones", "hydrocarbons", "mendel", "rhythm"];
+const DATA = read("animated-lessons/lesson-data.ts") + read("animated-lessons/organic-data.ts") + read("animated-lessons/biology-data.ts");
 const load = (name) => JSON.parse(read(`animated-lessons/${name}-lesson.json`));
 
 const size = (path) => statSync(new URL(`../public${path}`, import.meta.url)).size;
@@ -39,7 +40,7 @@ test("every part in a question can be tapped and is described without its name",
   for (const name of LESSONS) {
     const shapes = JSON.parse(read(`animated-lessons/${name}-parts.json`));
     // The rhythm, hormone, chemistry and genetics worksheets number their own pictures, so they need no points.
-    const points = ["rhythm", "hormones", "hydrocarbons", "mendel", ...SERIES, ...ORGANIC].includes(name) ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
+    const points = ["rhythm", "hormones", "hydrocarbons", "mendel", ...SERIES, ...ORGANIC, ...BIOLOGY].includes(name) ? null : JSON.parse(read(`animated-lessons/${name}-points.json`));
     for (const { part, words, path } of shapes) {
       if (points) assert.ok(points[part], part);
       assert.match(path, /^M\d+ \d+L.*Z$/, part);
@@ -51,7 +52,7 @@ test("every part in a question can be tapped and is described without its name",
 
 test("each quick question offers its own answer", () => {
   const rows = [...DATA.matchAll(/options: (\[.*?\]), answer: (".*?"), why/g)];
-  assert.equal(rows.length, 88);
+  assert.equal(rows.length, 104);
   for (const [, options, answer] of rows) assert.ok(JSON.parse(options).includes(JSON.parse(answer)));
 });
 
@@ -77,6 +78,12 @@ test("the organic chemistry lessons name their sub-strands and are not free samp
   for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /crude-oil|isomers|hydrocarbon|alkanol|alkanoic|soaps-and|polymers/i, path);
 });
 
+test("the Grade 10 Biology lessons name their sub-strands and are not free samples", () => {
+  const data = read("animated-lessons/biology-data.ts");
+  for (const part of ["1\\.1, Introduction to Biology", "1\\.2, Specimen Collection and Preservation", "1\\.3, Cell Structure and Specialisation", "1\\.4, Chemicals of Life"]) assert.match(data, new RegExp(`Biology, Grade 10\\..*sub-strand ${part}`));
+  for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /what-is-biology|collecting-specimens|cell-structure|chemicals-of-life/, path);
+});
+
 test("the genetics lesson names its Grade 12 sub-strand and is not a free sample", () => {
   assert.match(read("animated-lessons/lesson-data.ts"), /Biology, Grade 12\..*sub-strand 1\.1, Genetics/);
   for (const path of ["../scripts/generate-lesson-pages.mjs", "../public/sitemap.xml"]) assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /mendel|genetic|dna-and-rna|blood-groups|sex-linkage|pedigree/i, path);
@@ -93,7 +100,10 @@ test("Grade 8 sees the science lessons, and Grades 10 to 12 see a lesson only wi
   const { lessonKeys } = await loadTypeScript(new URL("../src/features/student/animated-lessons/lesson-access.ts", import.meta.url));
   assert.deepEqual(lessonKeys(8, ["Mathematics"]), ["the-cell", "circulatory-system", "menstrual-cycle"]);
   assert.deepEqual(lessonKeys(10, ["English", "Music and Dance"]), ["semiquavers-and-triplets"]);
-  assert.deepEqual(lessonKeys(10, ["English", "Biology"]), []);
+  const biology = ["what-is-biology", "collecting-specimens", "cell-structure", "chemicals-of-life"];
+  assert.deepEqual(lessonKeys(10, ["English", "Biology"]), biology);
+  assert.deepEqual(lessonKeys(10, ["Biology", "Music and Dance"]), [...biology, "semiquavers-and-triplets"]);
+  assert.deepEqual(lessonKeys(10, ["English"]), []);
   for (const grade of [7, 9, 11, null]) assert.deepEqual(lessonKeys(grade, ["Music and Dance"]), []);
   assert.deepEqual(lessonKeys(11, ["English", "Biology"]), ["cycle-hormones"]);
   const organic = ["hydrocarbons", "crude-oil", "isomers", "making-hydrocarbons", "hydrocarbon-reactions"], later = ["alkanols", "alkanoic-acids", "soaps-and-detergents", "polymers"];
