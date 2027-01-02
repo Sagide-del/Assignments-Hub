@@ -64,7 +64,7 @@ import { SchoolCalendar } from '../../features/calendar/AcademicCalendar';
 import { MessagesOversight } from '../../features/school-admin/MessagesOversight';
 import { MathematicsPage } from '../../features/mathematics/MathematicsReconciliation';
 import { PersonalDocumentsPage } from '../../features/trainee/PersonalDocuments';
-import { TraineeTransition, TraineeWorkspace } from '../../features/trainee/TraineeWorkspace';
+import { TraineeTransition } from '../../features/trainee/TraineeWorkspace';
 import { AcademicResults } from '../../features/school-admin/AcademicResults';
 
 import { platformAdminNav } from '../../features/platform-admin/navigation';
@@ -135,6 +135,12 @@ const PreviousStudyPlans = lazy(() => import("../../features/student/StudentStud
 
 const StudentCsl = lazy(() => import("../../pages/student/csl"));
 const Exams = lazy(() => import('../../features/trainee/exams/Exams').then((m) => ({ default: m.Exams })));
+const TraineeHomePage = lazy(() => import('../../features/trainee/workspace/Home').then((m) => ({ default: m.TraineeHomePage })));
+const TopicPage = lazy(() => import('../../features/trainee/workspace/Topic').then((m) => ({ default: m.TopicPage })));
+const ToolPage = lazy(() => import('../../features/trainee/workspace/Tools').then((m) => ({ default: m.ToolPage })));
+const TraineePage = lazy(() => import('../../features/trainee/workspace/Pages').then((m) => ({ default: m.TraineePage })));
+const BrailleStudio = lazy(() => import('../../features/sne/BrailleStudio').then((m) => ({ default: m.BrailleStudio })));
+const TraineeTopicBank = lazy(() => import('../../features/platform-admin/TraineeTopicBank').then((m) => ({ default: m.TraineeTopicBank })));
 const TraineeExamBank = lazy(() => import('../../features/platform-admin/TraineeExamBank').then((m) => ({ default: m.TraineeExamBank })));
 const TactileStudio = lazy(() => import('../../features/sne/TactileStudio').then((m) => ({ default: m.TactileStudio })));
 const CurriculumExplorer = lazy(() => import('../../features/trainee/CurriculumExplorer').then((m) => ({ default: m.CurriculumExplorer })));
@@ -181,8 +187,16 @@ const studentNav = [
 const traineeNav = [
   { to: "/trainee", label: "My workspace" },
   { to: "/trainee/exams", label: "Examinations" },
-  { to: "/trainee/tactile", label: "Tactile Studio" },
+  { to: "/trainee/braille", label: "Braille Studio" },
+  { to: "/trainee/tactile", label: "Tactile Graphics Lab" },
   { to: "/trainee/curriculum", label: "Curriculum" },
+  { to: "/trainee/practice", label: "Teaching practice" },
+  { to: "/trainee/studio", label: "Microteaching Studio" },
+  { to: "/trainee/documents", label: "My documents" },
+  { to: "/trainee/coach", label: "Learning coach" },
+  { to: "/trainee/resources", label: "Study resources" },
+  { to: "/trainee/career", label: "Interview and career" },
+  { to: "/trainee/details", label: "My details" },
   { to: "/trainee/transition", label: "Become a teacher" },
 ];
 
@@ -457,7 +471,11 @@ export const router = createBrowserRouter([
       {
         element: <DashboardLayout nav={traineeNav} />,
         children: [
-          { path: '/trainee', element: <TraineeWorkspace /> },
+          { path: '/trainee', element: <TraineeHomePage /> },
+          { path: '/trainee/topics/:id', element: <TopicPage /> },
+          { path: '/trainee/tools/:tool', element: <ToolPage /> },
+          { path: '/trainee/braille', element: <BrailleStudio /> },
+          ...(['practice', 'studio', 'documents', 'resources', 'coach', 'career', 'details'] as const).map((page) => ({ path: `/trainee/${page}`, element: <TraineePage key={page} page={page} /> })),
           { path: '/trainee/exams', element: <Exams /> },
           { path: '/trainee/tactile', element: <TactileStudio /> },
           { path: '/trainee/curriculum', element: <CurriculumExplorer /> },
@@ -715,6 +733,7 @@ export const router = createBrowserRouter([
             path: '/platform/question-bank',
             element: <QuestionBankManagement />,
           },
+          { path: '/platform/trainee-topics', element: <TraineeTopicBank /> },
           { path: '/platform/trainee-exams', element: <TraineeExamBank /> },
           { path: '/platform/language-lab', element: <LanguageLabStudio /> },
           {

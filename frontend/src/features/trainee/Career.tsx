@@ -14,10 +14,6 @@ export function Career() {
   const [part, setPart] = useState<(typeof PARTS)[number][0]>("cv");
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">Interview and career</h2>
-        <p className="mt-1 text-sm text-slate-600">Prepare your papers and practise your answers. Private to you.</p>
-      </div>
       <nav aria-label="Career tools" className="flex flex-wrap gap-2">
         {PARTS.map(([key, label]) => <button key={key} aria-current={part === key ? "page" : undefined} className={`min-h-11 rounded-lg border px-4 text-sm font-medium ${part === key ? "border-[#101820] bg-slate-100" : "bg-white"}`} onClick={() => setPart(key)}>{label}</button>)}
       </nav>

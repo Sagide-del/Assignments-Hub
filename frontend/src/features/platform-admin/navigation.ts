@@ -19,7 +19,7 @@ const groups: [string, [string, string][]][] = [
     ["Study notes", registry("documents", "&stage=&type=LEARNER_NOTES")], ["Revision exercises", registry("documents", "&stage=&type=REVISION_LOOPS")], ["Examinations", registry("documents", "&stage=&type=EXAMINATIONS")],
     ["Marking schemes", registry("documents", "&stage=&type=MARKING_GUIDES")], ["Lesson plans", registry("documents", "&stage=&type=LESSON_PLANS")], ["Schemes of work", registry("documents", "&stage=&type=SCHEMES_OF_WORK")],
     ["Assignments", "/platform/independent-assignments"], ["Laboratory activities", "/platform/stem-content"], ["Skills activities", "/platform/skill-studio"], ["Language Lab", "/platform/language-lab"], ["Early years", "/platform/early-years"],
-    ["Trainee exams", "/platform/trainee-exams"], ["Teacher education", registry("documents", "&stage=&level=DTE")], ["Articles & lessons", "/platform/cms"], ["Resource marketplace", "/platform/resources"],
+    ["Trainee topics", "/platform/trainee-topics"], ["Trainee exams", "/platform/trainee-exams"], ["Teacher education", registry("documents", "&stage=&level=DTE")], ["Articles & lessons", "/platform/cms"], ["Resource marketplace", "/platform/resources"],
   ]],
   ["Publishing", [
     ["Publishing schedule", registry("schedule")], ["Ready to publish", registry("documents", "&stage=APPROVED")], ["Scheduled", registry("documents", "&stage=SCHEDULED")], ["Published", registry("documents", "&stage=PUBLISHED")], ["Withdrawn", registry("documents", "&stage=WITHDRAWN")],

@@ -1,66 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, apiErrorMessage } from "../../api/axios";
 import { workspaceApi, type TraineeChoices } from "../../api/workspace.api";
 import { PageHeader } from "../../components/ui/Saas";
 import { useAuthStore } from "../../store/auth.store";
-import { TraineeCoach } from "./TraineeCoach";
 import { PublishedDocuments, usePublished } from "./PublishedDocuments";
-import { PersonalDocuments } from "./PersonalDocuments";
-import { Career } from "./Career";
-import { MicroteachingStudio } from "./MicroteachingStudio";
-import { PracticeJourney } from "./PracticeJourney";
 
-export function TraineeWorkspace() {
-  const me = useAuthStore((s) => s.user?.id);
-  const client = useQueryClient();
-  const [params, setParams] = useSearchParams(), asked = params.get("section");
-  const section: Section = SECTIONS.find(([key]) => key === asked)?.[0] ?? "documents";
-  const profile = useQuery({ queryKey: ["trainee-profile", me], queryFn: workspaceApi.trainee });
-  const meta = [
-    "Diploma in Teacher Education",
-    profile.data?.institution,
-    profile.data?.year_of_study && `Year ${profile.data.year_of_study}`,
-  ];
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Trainee workspace" meta={meta.filter(Boolean).join(" · ")} />
-      {profile.data && !profile.data.onboarded && section !== "choices" && (
-        <p className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white px-4 py-3 text-sm">
-          Choose your diploma learning areas and the classes you practise in.
-          <button className="min-h-11 font-semibold underline" onClick={() => setParams({ section: "choices" }, { replace: true })}>Choose now</button>
-        </p>
-      )}
-      <nav aria-label="Workspace sections" className="flex flex-wrap gap-2">
-        {SECTIONS.map(([key, label]) => (
-          <button key={key} className={`min-h-11 rounded-lg border px-4 text-sm font-medium ${section === key ? "border-[#101820] bg-[#101820] text-white" : "bg-white"}`} aria-current={section === key ? "page" : undefined}
-            onClick={() => setParams(key === "documents" ? {} : { section: key }, { replace: true })}>{label}</button>
-        ))}
-      </nav>
-      {section === "documents" ? (
-        <>
-          <h2 className="text-lg font-semibold">My documents</h2>
-          <PersonalDocuments />
-        </>
-      ) : section === "coach" ? <TraineeCoach onSaved={() => { void client.invalidateQueries({ queryKey: ["workspace-documents"] }); setParams({}, { replace: true }); }} /> : section === "choices" ? <><MyDetails /><Choices /></> : section === "studio" ? <MicroteachingStudio /> : section === "career" ? <Career /> : (
-        <>
-          {section === "practice" && <PracticeJourney onStudio={() => setParams({ section: "studio" }, { replace: true })} />}
-          <Resources of={section} />
-        </>
-      )}
-    </div>
-  );
-}
-
-const SECTIONS = [["documents", "My documents"], ["coach", "Learning coach"], ["study", "Study"], ["practice", "Teaching practice"], ["studio", "Microteaching studio"], ["career", "Interview and career"], ["choices", "My learning areas"]] as const;
-type Section = (typeof SECTIONS)[number][0];
 const PARTS: Record<"study" | "practice", [string, string][]> = {
   study: [["trainee.study", "Notes and study guides"], ["trainee.assessment", "Practice questions and mock examinations"], ["trainee.methodology", "Subject methodology"], ["trainee.research", "Research and projects"]],
   practice: [["trainee.microteaching", "Microteaching"], ["trainee.teaching-practice", "Lesson planning and observation"], ["trainee.resources", "Teaching resources"], ["trainee.portfolio", "Portfolio templates"]],
 };
 
-function Resources({ of }: { of: "study" | "practice" }) {
+export function Resources({ of }: { of: "study" | "practice" }) {
   const parts = PARTS[of], found = usePublished(parts.map(([key]) => key));
   return (
     <div>
@@ -76,7 +28,7 @@ function Resources({ of }: { of: "study" | "practice" }) {
 
 const levelName = (l: string) => l.replace(/^G/, "Grade ");
 /** A trainee studies the diploma course and practises with a school curriculum. Both choices only change what is listed first. */
-function MyDetails() {
+export function MyDetails() {
   const me = useAuthStore((s) => s.user?.id), client = useQueryClient();
   const profile = useQuery({ queryKey: ["trainee-profile", me], queryFn: workspaceApi.trainee });
   const [form, setForm] = useState<{ name: string; institution: string; year: string } | null>(null);
@@ -99,7 +51,7 @@ function MyDetails() {
     </form>
   );
 }
-function Choices() {
+export function Choices() {
   const me = useAuthStore((s) => s.user?.id), client = useQueryClient();
   const options = useQuery({ queryKey: ["trainee-choices", me], queryFn: workspaceApi.choices });
   const [edited, setEdited] = useState<TraineeChoices | null>(null);

@@ -19,7 +19,25 @@ function examReply(prompt) {
   ] };
 }
 
+// One five-stage topic for teacher trainees. Choices that keep the objective say so, and the checking request reads that.
+function topicReply(prompt) {
+  if (prompt.includes("You are checking teaching decisions")) {
+    const list = JSON.parse(prompt.slice(prompt.lastIndexOf("\n[{") + 1).trim());
+    return { cases: list.map((c) => c.choices.map((t) => (t.startsWith("Right") ? "YES" : "NO"))) };
+  }
+  const n = ++serial, text = (what) => `SIMULATED ${what} ${n}. No AI was used, and this is not teaching material.`;
+  return {
+    aim: text("aim"), cards: [0, 1, 2].map((i) => ({ title: `Simulated idea ${n}-${i}`, idea: text("idea"), steps: ["Step one", "Step two"], example: text("example"), mixup: text("mix-up") })),
+    compare: { title: "Simulated comparison", columns: ["One", "Two"], rows: [["a", "b"], ["c", "d"]] }, scene: { caption: text("scene"), spots: ["BOARD", "TEACHER", "DOOR"].map((at) => ({ at, action: text("action"), why: text("reason") })) },
+    map: [0, 1].map((i) => ({ barrier: `Simulated barrier ${i}`, signs: [`Sign ${i}`], approaches: ["Shared approach", `Approach ${i}`] })),
+    cases: [{ title: "Simulated case", situation: text("situation"), objective: text("objective"), choices: [["Right one", "KEEPS"], ["Right two", "KEEPS"], ["Wrong one", "LOWERS"], ["Wrong two", "BLOCKS"]].map(([t, effect]) => ({ text: `${t} ${n}`, effect, why: text("reason") })) }],
+    clinic: [{ question: text("question"), marks: 6, parts: [["Strategy", "alpha"], ["Example", "bravo"], ["Educational benefit", "charlie"]].map(([name, w]) => ({ name, hint: text("hint"), signs: [w, `${w} two`, `${w} three`] })), model: `SIMULATED strong answer with alpha, bravo and charlie. ${filler(12)}.`, errors: ["Simulated error"] }],
+    sheet: [0, 1, 2].map((i) => ({ question: text(`exercise ${i}`), hint: "Simulated hint", solution: ["First step", "Second step"] })), recall: [0, 1, 2, 2].map((card, i) => ({ question: text(`recall ${i}`), answer: "Simulated answer", card })),
+  };
+}
+
 function reply(prompt) {
+  if (/Write one complete self-study topic|You are checking teaching decisions/.test(prompt)) return topicReply(prompt);
   if (/original practice examination questions|You are checking practice questions/.test(prompt)) return examReply(prompt);
   const weeks = Number((prompt.match(/(\d+)-week Scheme of Work/) ?? [])[1]);
   if (weeks) return { weeks: Array.from({ length: weeks }, (_, i) => ({ week: i + 1, ...Object.fromEntries(["strand", "sub_strand", "learning_outcomes", "key_inquiry_questions", "learning_experiences", "resources", "assessment_methods"].map((k) => [k, `SIMULATED ${k.replace(/_/g, " ")}`])) })) };

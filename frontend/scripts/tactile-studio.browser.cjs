@@ -1,4 +1,4 @@
-/* Tactile Studio: design, checks, touch test and making guide, with a fixture API and no real accounts.
+/* Tactile Graphics Lab: design, checks, touch test and making guide, with a fixture API and no real accounts.
  * AUTH_UI_BASE_URL=http://127.0.0.1:4206 AUTH_UI_ARTIFACT_DIR=/tmp/tactile node scripts/tactile-studio.browser.cjs */
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
 const base = process.env.AUTH_UI_BASE_URL || 'http://127.0.0.1:4206', art = process.env.AUTH_UI_ARTIFACT_DIR;
@@ -20,7 +20,7 @@ const base = process.env.AUTH_UI_BASE_URL || 'http://127.0.0.1:4206', art = proc
     const shot = (p, name, fullPage = true) => { if (!art) return; fs.mkdirSync(art, { recursive: true }); return p.screenshot({ path: `${art}/${name}.png`, fullPage }); };
     const page = await open(1440, 900);
     await page.goto(`${base}/trainee/tactile`);
-    await page.getByRole('heading', { name: 'Tactile Studio' }).waitFor(); await shot(page, 'desk-1-print');
+    await page.getByRole('heading', { name: 'Tactile Graphics Lab' }).waitFor(); await shot(page, 'desk-1-print');
     await page.getByRole('tab', { name: 'Touch test' }).click(); await page.getByText('A flat picture has nothing to feel').waitFor(); await page.getByRole('button', { name: 'Go to design' }).click();
     await page.getByRole('button', { name: 'Check my design' }).click();
     await page.getByText('Leave out the sun').waitFor(); await page.getByText('Leave a space between areas').waitFor();

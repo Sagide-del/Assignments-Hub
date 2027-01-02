@@ -1,0 +1,9 @@
+// A made-up topic. Real topics are kept in the database and never in this repository.
+const card = (n: number) => ({ title: `Idea ${n}`, idea: "A fixture idea in two plain sentences.", steps: ["One step", "Two step"], example: "A fixture example for a class.", mixup: "A fixture mix-up." });
+export const fixtureTopic = () => ({
+  aim: "Use a fixture in a made-up lesson.", cards: [card(1), card(2), card(3)], compare: { title: "Fixtures", columns: ["A", "B"].map((x) => `Col ${x}`), rows: [["a", "b"], ["c", "d"]] },
+  scene: { caption: "A fixture classroom.", spots: ["BOARD", "DOOR", "FLOOR"].map((at) => ({ at, action: "Do a thing", why: "For a reason" })) }, map: [0, 1].map((i) => ({ barrier: `Barrier ${i}`, signs: ["Sign"], approaches: ["Approach"] })),
+  cases: [{ title: "Fixture case", situation: "A fixture situation that is long enough to be read.", objective: "Measure a fixture.", choices: [["Keep it A", "KEEPS"], ["Keep it B", "KEEPS"], ["Lower it", "LOWERS"], ["Block it", "BLOCKS"]].map(([text, effect]) => ({ text, effect, why: "SECRET reason here." })) }],
+  clinic: [{ question: "Explain how a teacher uses a fixture.", marks: 6, parts: [{ name: "Strategy", hint: "Name the fixture exactly.", signs: ["tactile ruler", "describe", "raised"] }, { name: "Example", hint: "Show it in a lesson.", signs: ["for example", "such as", "desk"] }, { name: "Educational benefit", hint: "Say what it changes.", signs: ["so that", "helps the learner", "because"] }], model: "SECRET model. The teacher gives a tactile ruler. For example, the learner measures a desk. This works because the marks can be felt.", errors: ["SECRET error"] }],
+  sheet: [1, 2, 3].map((i) => ({ question: `Fixture exercise ${i}`, hint: "A hint", solution: ["One", "Two"].map((x) => `Step ${x}`) })), recall: [0, 1, 2, 2].map((c, i) => ({ question: `Recall question ${i}`, answer: "Answer", card: c })),
+});

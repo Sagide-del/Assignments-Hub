@@ -1,7 +1,9 @@
 import { CURRICULUM_RESOURCE, CurriculumBatchService } from "./curriculum-batch.service";
 import { LANGUAGE_JOB } from "../student/language-lab.writer.policy";
 import { EXAM_JOB } from "../workspace/trainee-exam.writer.policy";
+import { TOPIC_JOB } from "../workspace/trainee-topic.policy";
 import { TraineeExamWriterService } from "./trainee-exam-writer.service";
+import { TraineeTopicWriterService } from "./trainee-topic-writer.service";
 import { LanguageLabWriterService } from "./language-lab-writer.service";
 import {
   enqueueGeneration,
@@ -54,6 +56,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly curriculumBatch?: CurriculumBatchService,
     @Optional() private readonly languages?: LanguageLabWriterService,
     @Optional() private readonly traineeExams?: TraineeExamWriterService,
+    @Optional() private readonly traineeTopics?: TraineeTopicWriterService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.work(), 4000);
@@ -71,7 +74,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
         _count: { _all: true },
       }),
       this.prisma.contentLibraryJob.findMany({
-        where: { kind: { notIn: [LANGUAGE_JOB, EXAM_JOB] } }, // Shown on their own pages.
+        where: { kind: { notIn: [LANGUAGE_JOB, EXAM_JOB, TOPIC_JOB] } }, // Shown on their own pages.
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
@@ -649,6 +652,9 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
       } else if (job.kind === EXAM_JOB) {
         if (!this.traineeExams) throw Error("The exam writer is unavailable.");
         result = await this.traineeExams.process(job, actor);
+      } else if (job.kind === TOPIC_JOB) {
+        if (!this.traineeTopics) throw Error("The topic writer is unavailable.");
+        result = await this.traineeTopics.process(job, actor);
       } else if (job.kind === "PUBLISH_CONTENT") {
         result = await this.bank.publishContent(input, actor, job.id);
       } else if (job.kind === "IMPORT") {

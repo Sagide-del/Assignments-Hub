@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiErrorMessage } from "../../api/axios";
 import { workspaceApi, type ExplorerSubject } from "../../api/workspace.api";
 import { PageHeader } from "../../components/ui/Saas";
@@ -17,7 +17,7 @@ const levelName = (l: string) => (l === "DTE" ? "Diploma" : l.replace(/^G/, "Gra
 /** Confirmed curriculum and the reviewed resources for it. Shared by teachers and trainees. */
 export function CurriculumExplorer() {
   const me = useAuthStore((s) => s.user), teacher = me?.role === "TEACHER", school = teacher && !me?.isIndependentTeacher;
-  const [picked, setPicked] = useState("");
+  const asked = useSearchParams()[0].get("subject"), [picked, setPicked] = useState(asked ? `DTE|${asked}` : "");
   const list = useQuery({ queryKey: ["explorer", me?.id], queryFn: workspaceApi.curriculum, retry: false });
   const mine = list.data?.mine ?? [], others = list.data?.others ?? [];
   const current = [...mine, ...others].find((s) => keyOf(s) === picked) ?? mine[0] ?? others[0];

@@ -38,6 +38,9 @@ import {
   UserRoundSearch,
   Users,
   Hand,
+  Grip,
+  Presentation,
+  Timer,
   type LucideIcon,
 } from "lucide-react";
 
@@ -98,6 +101,15 @@ function SidebarSectionLabel({ children }: { children: ReactNode }) {
 
 function iconForNavigation(path: string): LucideIcon {
   if (path.endsWith("/tactile")) return Hand;
+  if (path === "/trainee/braille") return Grip;
+  if (path === "/trainee/curriculum") return BookMarked;
+  if (path === "/trainee/practice") return Presentation;
+  if (path === "/trainee/studio") return Timer;
+  if (path === "/trainee/documents") return FileText;
+  if (path === "/trainee/coach") return BrainCircuit;
+  if (path === "/trainee/career") return BriefcaseBusiness;
+  if (path === "/trainee/details") return UserRoundSearch;
+  if (path === "/trainee/transition") return GraduationCap;
   if (path.endsWith("/trainee/exams")) return ClipboardCheck;
   if (path.endsWith("/sba")) return ClipboardCheck;
   if (path.endsWith("/csl")) return HeartHandshake;

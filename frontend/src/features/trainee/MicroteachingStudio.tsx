@@ -26,7 +26,7 @@ export function MicroteachingStudio() {
   return (
     <div className="space-y-4">
       <section aria-label="Lesson timer" className="rounded-xl border bg-white p-4">
-        <h2 className="text-lg font-semibold">Microteaching studio</h2>
+        <h2 className="text-lg font-semibold">Time your lesson</h2>
         <p className="mt-1 text-sm text-slate-600">Teach a short lesson to classmates, family or a mirror. The timer shows when to move on.</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {STAGES.map((s, i) => (

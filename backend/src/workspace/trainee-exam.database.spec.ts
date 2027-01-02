@@ -11,9 +11,13 @@ import { CurriculumEligibilityService } from "../curriculum-registry/eligibility
 import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { CurriculumReviewService } from "../curriculum-registry/review.service";
 import { TraineeExamWriterService } from "../question-bank/trainee-exam-writer.service";
+import { TraineeTopicWriterService } from "../question-bank/trainee-topic-writer.service";
 import { ExamQuestion, readQuestion } from "./trainee-exam.policy";
 import { PRIVATE, rowOf } from "./trainee-exam.rows";
 import { EXAM_JOB, examBudget } from "./trainee-exam.writer.policy";
+import { fixtureTopic } from "./trainee-topic.fixture";
+import { TOPIC_JOB, readTopic } from "./trainee-topic.policy";
+import { TOPIC_ROWS, topicRow } from "./trainee-topic.service";
 
 // The whole application with every global guard, on a disposable local database. All questions here are made up.
 const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
@@ -67,7 +71,7 @@ suite("Trainee examinations", () => {
     expect((await call("POST", "admin/trainee-exams/publish", users.admin, { subject })).body).toEqual({ published: 31, left: 0 });
   });
   it("keeps trainee questions out of every school and administrator question list", async () => {
-    for (const [path, who] of [["question-bank?take=100", "admin"], ["question-bank/subjects", "admin"], ["admin/question-bank?take=100", "admin"]] as const) { const r = await call("GET", path, users[who]); expect(r.status).toBe(200); expect(r.text).not.toContain("Fixture"); }
+    for (const [path, who] of [["question-bank?take=100", "admin"], ["question-bank/subjects", "admin"], ["admin/question-bank?take=100", "admin"]] as const) { const r = await call("GET", path, users[who]); expect(r.status).toBe(200); for (const own of [subject, "SECRET"]) expect(r.text).not.toContain(own); }
     const { id } = await db.questionBank.findFirstOrThrow({ where: { subject } });
     expect((await call("GET", `question-bank/${id}`, users.admin)).status).toBe(404);
     expect((await call("GET", "trainee/exams", users.teacher)).status).toBe(403);
@@ -133,7 +137,7 @@ suite("Trainee examinations", () => {
       return { content: { answers: Object.fromEntries(list.map((q: any, i: number) => [q.id, i < misses ? null : [Object.keys(q.choices).find((k) => q.choices[k].startsWith("right"))]])) }, model: "fake", usage };
     } } as any);
     const queued = async () => (await db.contentLibraryJob.findMany({ where: { kind: EXAM_JOB, input: { path: ["subject"], equals: area } }, orderBy: { createdAt: "asc" } }));
-    const clear = async () => { await db.contentLibraryJob.deleteMany({ where: { kind: EXAM_JOB } }); await db.questionBank.deleteMany({ where: { subject: area } }); await db.aiGenerationCost.deleteMany({ where: { budget_key: examBudget() } }); };
+    const clear = async () => { await db.contentLibraryJob.deleteMany({ where: { kind: { in: [EXAM_JOB, TOPIC_JOB] } } }); await db.questionBank.deleteMany({ where: { subject: area } }); await db.aiGenerationCost.deleteMany({ where: { budget_key: examBudget() } }); };
     beforeAll(async () => {
       // The running app's own worker must not take these jobs.
       const { ContentLibraryService } = await import("../question-bank/content-library.service"); app.get(ContentLibraryService, { strict: false }).onModuleDestroy();
@@ -178,5 +182,45 @@ suite("Trainee examinations", () => {
       const before = prompts.length, paper = await call("POST", "trainee/exams", users.two, { subject: area, kind: "FULL" });
       expect(paper.body.questions).toHaveLength(25); expect(paper.text).not.toContain("PRIVATE"); expect(prompts).toHaveLength(before);
     });
+
+    it("writes a topic once within the same limit, as a draft no trainee can open", async () => {
+      const ask = (body: object = {}) => call("POST", "admin/trainee-topics/write", users.admin, { subject: area, ...body }), jobs = () => db.contentLibraryJob.findMany({ where: { kind: TOPIC_JOB, input: { path: ["subject"], equals: area } }, orderBy: { createdAt: "asc" } });
+      process.env.TRAINEE_EXAM_MONTHLY_USD = "0.001"; expect((await ask()).text).toContain("limit"); delete process.env.TRAINEE_EXAM_MONTHLY_USD;
+      const two = await Promise.all([ask(), ask()]); expect(two.map((r) => r.status).sort()).toEqual([201, 400]); const [first] = await jobs(); expect(await jobs()).toHaveLength(2);
+      const effects: string[] = (readTopic(fixtureTopic()) as any).cases[0].choices.map((c: any) => c.effect), spent: any[] = [], topicWriter = (agree: boolean) => new TraineeTopicWriterService(db as any, grounding, { generateAssignment: async (prompt: string, context: any) => { spent.push(context.cost); return { model: "fake", usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, content: prompt.includes("You are checking") ? { cases: [0].map(() => effects.map((e) => (agree && e === "KEEPS" ? "YES" : "NO"))) } : fixtureTopic() }; } } as any);
+      await expect(topicWriter(false).process(first, admin)).rejects.toThrow(/nothing was saved/);
+      expect(await topicWriter(true).process(first, admin)).toEqual({ saved: 1, attempts: 1 }); expect(await topicWriter(true).process(first, admin)).toEqual({ saved: 0, attempts: 1 });
+      expect(spent[0]).toMatchObject({ purpose: "TRAINEE_EXAM", budget: { key: examBudget(), limit_usd: 5 } });
+      const row = await db.questionBank.findFirstOrThrow({ where: { ...TOPIC_ROWS, subject: area } }); expect(row).toMatchObject({ status: "GENERATED", isGlobal: false, schoolId: null });
+      expect((await call("GET", `trainee/topics/${row.id}`, users.one)).status).toBe(404);
+      await db.contentLibraryJob.deleteMany({ where: { kind: TOPIC_JOB } });
+      expect((await call("POST", "admin/trainee-topics/publish", users.admin, { subject: area })).body).toMatchObject({ published: 1 }); expect((await call("GET", `trainee/topics/${row.id}`, users.one)).status).toBe(200);
+    });
+  });
+
+  it("keeps topics behind the trainee's own account, and answers hidden until an attempt", async () => {
+    const own = `Topic Studies ${tag}`, row = await db.questionBank.create({ data: { ...topicRow(own, "1.0 Fixtures", "1.1 Fixture topic (2 hours)", readTopic(fixtureTopic()) as any), status: "GENERATED", createdById: users.admin.id } }), at = `trainee/topics/${row.id}`;
+    for (const who of ["one", "two"]) await db.teacherTraineeProfile.upsert({ where: { user_id: users[who].id }, update: {}, create: { user_id: users[who].id, phone: "+254700000000", institution: "Fixture College", year_of_study: 1 } });
+    await db.teacherTraineeProfile.update({ where: { user_id: users.one.id }, data: { self_ratings: { "Fixture topic": 3 } } });
+    for (const who of ["teacher", "head", "admin"]) expect((await call("GET", "trainee/topics", users[who])).status).toBe(403);
+    for (const who of ["one", "teacher", "head"]) { expect((await call("GET", "admin/trainee-topics", users[who])).status).toBe(403); expect((await call("PATCH", `admin/trainee-topics/${row.id}`, users[who], { live: true })).status).toBe(403); }
+    expect((await call("GET", at, users.one)).status).toBe(404); expect((await call("GET", "trainee/topics", users.one)).text).not.toContain(own);
+    expect((await call("PUT", "trainee/topics/speciality", users.one, { speciality: "PILOT" })).status).toBe(400); expect((await call("PUT", "trainee/topics/speciality", users.one, { speciality: "SNE" })).status).toBe(200);
+    expect((await db.teacherTraineeProfile.findUniqueOrThrow({ where: { user_id: users.one.id } })).self_ratings).toMatchObject({ "Fixture topic": 3 });
+    expect((await call("PATCH", `admin/trainee-topics/${row.id}`, users.admin, { live: true })).status).toBe(200);
+    const home = await call("GET", `trainee/topics?subject=${encodeURIComponent(own)}`, users.one); expect(home.body).toMatchObject({ speciality: "SNE", subject: own, course: [{ topic: "Fixture topic", id: row.id }] }); expect(home.text).not.toMatch(/SECRET|"covers"/);
+    expect((await call("GET", at, users.one)).text).not.toMatch(/SECRET|KEEPS|tactile ruler/);
+    // The ordinary question bank never shows a topic, to a school or to a trainee.
+    for (const who of ["teacher", "one"]) expect((await call("GET", `question-bank?subject=${encodeURIComponent(own)}`, users[who])).text).not.toContain("made-up lesson");
+    expect((await call("PUT", `${at}/decision`, users.one, { index: 0, picked: [9] })).status).toBe(400); expect((await call("PUT", `${at}/recall`, users.one, { answers: { 0: "KNEW" } })).status).toBe(400); expect((await call("PUT", `${at}/answer`, users.one, { index: 0, text: "Too short" })).status).toBe(400);
+    const decided = await call("PUT", `${at}/decision`, users.one, { index: 0, picked: [0] }); expect(decided.text).toContain("SECRET reason"); expect(decided.text).not.toContain("SECRET model");
+    expect((await call("PUT", `${at}/answer`, users.one, { index: 0, text: "Teachers should give learners special materials." })).text).toMatch(/SECRET model/);
+    // Two saves at the same moment are both kept, in one record.
+    await Promise.all(["UNDERSTAND", "SEE"].map((stage) => call("PUT", `${at}/seen`, users.one, { stage }))); await call("PUT", `${at}/recall`, users.one, { answers: { 0: "KNEW", 1: "KNEW", 2: "KNEW", 3: "FORGOT" } });
+    expect((await call("GET", "trainee/topics", users.one)).body.topics.find((t: any) => t.id === row.id)).toMatchObject({ done: ["UNDERSTAND", "SEE", "APPLY", "PREPARE", "MASTER"], due: expect.any(String) });
+    expect(await db.kjseaMockAttempt.count({ where: { source: "TRAINEE_TOPIC", version: String(row.id) } })).toBe(1);
+    // Another trainee sees none of it. Exams are untouched by topic work.
+    expect((await call("GET", at, users.two)).text).not.toContain("SECRET"); expect((await call("GET", "trainee/topics", users.two)).body.topics.find((t: any) => t.id === row.id)).toMatchObject({ done: [], started: false });
+    expect((await call("PATCH", `admin/trainee-topics/${row.id}`, users.admin, { live: false })).status).toBe(200); expect((await call("GET", at, users.one)).status).toBe(404);
   });
 });

@@ -86,3 +86,7 @@ Teachers and trainees get "Write from the curriculum" under My documents when it
 ## Teacher-trainee exams
 
 On Trainee exams, an administrator asks for questions on a diploma subject. Each topic is written once from its approved outcomes, checked blind by a second request, and saved as a private draft. Trainees see questions only after an administrator publishes them, and taking an exam makes no AI request. `TRAINEE_EXAM_MONTHLY_USD` sets the monthly limit (default 5, 0 stops it).
+
+## Trainee topics
+
+A topic has five stages: Understand, See it, Apply, Prepare and Master. An administrator creates it once at **Trainee topics**; a second request checks the teaching decisions; it is saved as a draft and appears only when published. Studying, checking an answer and reviewing use no AI. Writing topics and writing trainee exam questions share one monthly limit (`TRAINEE_EXAM_MONTHLY_USD`, $5 by default). Topics prepared by hand are added with `scripts/operations/load-topic-drafts.cjs`. Topics on disability, braille or Kenyan Sign Language ask for a qualified educator's reading before publishing.

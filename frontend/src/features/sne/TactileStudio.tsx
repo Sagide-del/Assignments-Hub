@@ -34,7 +34,7 @@ export function TactileStudio() {
   );
   return (
     <div className="space-y-5">
-      <PageHeader title="Tactile Studio" meta="Turn a print picture into a diagram a blind learner can read by touch." />
+      <PageHeader title="Tactile Graphics Lab" meta="Turn a print picture into a diagram a blind learner can read by touch." />
       <ul aria-label="Choose a diagram" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {DIAGRAMS.map((d) => {
           const on = d.id === diagram.id, done = state.designs[d.id] && !check(d, state.designs[d.id]).findings.some((f) => f.level === "fix");
@@ -229,7 +229,7 @@ function MakeIt({ diagram, design, ready, fixes, touch, onDesign }: { diagram: D
           <div className="tactile-sheet"><Drawing id="p1" diagram={diagram} design={design} width="297mm" height="210mm" /></div>
           <div className="tactile-sheet"><Drawing id="p2" diagram={diagram} design={design} mirror width="297mm" height="210mm" /></div>
           <div className="tactile-sheet" style={{ padding: "12mm", background: "#fff", color: "#101820" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1.2mm solid #B5E61D", paddingBottom: "4mm" }}><div><p style={{ fontSize: "9pt", color: "#476000", fontWeight: 700 }}>Tactile Studio, making guide</p><h2 style={{ fontSize: "20pt", fontWeight: 700 }}>{diagram.title}</h2></div><AssignmentHubWordmark size="md" /></div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1.2mm solid #B5E61D", paddingBottom: "4mm" }}><div><p style={{ fontSize: "9pt", color: "#476000", fontWeight: 700 }}>Tactile Graphics Lab, making guide</p><h2 style={{ fontSize: "20pt", fontWeight: 700 }}>{diagram.title}</h2></div><AssignmentHubWordmark size="md" /></div>
             <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: "8mm", marginTop: "5mm", fontSize: "10pt", lineHeight: 1.45 }}>
               <div><h3 style={{ fontWeight: 700, fontSize: "12pt" }}>What to use</h3><table style={{ width: "100%", marginTop: "2mm" }}><tbody>{rows.map(([style, p]) => <tr key={p.kind + style} style={{ borderBottom: "0.2mm solid #cbd5e1" }}><td style={{ width: "24mm", padding: "1.5mm 0" }}><Swatch kind={p.kind} style={style} /></td><td style={{ padding: "1.5mm 3mm" }}><b>{kept.filter((q) => design.parts[q.id].style === style).map((q) => q.name).join(", ")}</b><br />{MATERIALS[style]}</td></tr>)}</tbody></table></div>
               <div style={{ background: "#f7fbea", borderRadius: "3mm", padding: "5mm" }}>
