@@ -204,7 +204,7 @@ export class MatcherService {
     }
     const guide_state = {
       answers: dto.answers ?? state.answers, careers: dto.careers ?? state.careers, shortlist: dto.shortlist ?? state.shortlist, steps_done: dto.steps_done ?? state.steps_done,
-      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: (s.school_id && schoolDetail(s.school_id)?.name) || s.name.trim(), code: s.code, confirmed: s.confirmed, ...(s.school_id && schoolDetail(s.school_id) ? { school_id: s.school_id } : {}) })).filter((s) => s.name || s.code),
+      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: (s.school_id && schoolDetail(s.school_id)?.name) || s.name.trim(), code: s.code, confirmed: s.confirmed, ...(s.school_id && schoolDetail(s.school_id) ? { school_id: schoolDetail(s.school_id)!.id } : {}) })).filter((s) => s.name || s.code),
     };
     const text = (value?: string) => (value === undefined ? undefined : value.trim() || null);
     const data = {

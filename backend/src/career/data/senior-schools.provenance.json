@@ -31,5 +31,12 @@
   ],
   "changes": "Names changed from capitals to normal case. Split or cut-off words rejoined. Schools moved to C1 since December 2025 only where name, county and gender agree without doubt.",
   "independently_retrieved_from_ministry": false,
-  "accessed": "2027-01-02"
+  "accessed": "2027-01-02",
+  "register": {
+    "what": "Ministry of Education register of public senior schools, June 2025, used for schools, sub-counties, KNEC codes and disability support missing from the December lists. Where the two differ, December is kept.",
+    "copied_from": "https://arena.co.ke/knec-list-of-senior-schools-per-county-with-categories/",
+    "rows_read": 9536,
+    "schools_added": 32
+  },
+  "not_found": "No Ministry document listing combinations school by school was found. The Ministry selection portal has them but its robots.txt refuses automated readers, so it was not collected."
 }

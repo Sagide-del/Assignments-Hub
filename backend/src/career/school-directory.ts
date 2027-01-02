@@ -1,4 +1,5 @@
 import rows from "./data/senior-schools.json";
+import aliases from "./data/senior-school-aliases.json";
 import details from "./data/senior-school-details.json";
 import newer from "./data/school-list-newer-combinations.json";
 import catalogue from "./data/senior-combinations-2026.json";
@@ -36,7 +37,9 @@ export function schoolPlaces() {
   }
   return { places, listed: Object.fromEntries(SCHOOL_CLUSTERS.map((c) => [c, SCHOOLS.filter((s) => s.cluster === c && DETAILS[s.id]?.combinations.length).length])) };
 }
-export function schoolDetail(id: string) {
+/** A few schools had a temporary id before the Ministry register gave their KNEC code; plans saved with it still work. */
+export function schoolDetail(asked: string) {
+  const id = (aliases as Record<string, string>)[asked] ?? asked;
   const school = BY_ID.get(id);
   if (!school) return null;
   const d = DETAILS[id];

@@ -119,7 +119,7 @@ test("the screen and the report list the same next steps", () => {
 });
 
 test("the school list is complete, unique and searchable by cluster, place, name and combination", () => {
-  expect(schools.length).toBeGreaterThanOrEqual(9503);
+  expect(schools.length).toBeGreaterThanOrEqual(9570);
   expect(searchSchools({ cluster: "C1" }).total).toBe(295);
   expect(new Set(schools.map((s) => s[0])).size).toBe(schools.length);
   expect(new Set(schools.map((s) => s[2])).size).toBe(47);
@@ -143,6 +143,8 @@ test("every school with details is on the list and every combination has its thr
   const bare = searchSchools({ cluster: "C4" }).schools.find((s) => !(s.id in details))!;
   expect(schoolDetail(bare.id)).toMatchObject({ offered: [], postal: null, location: null, page: null });
   expect(schoolDetail("nope")).toBeNull();
+  expect(schoolDetail("sz-lenana-sch")).toMatchObject({ id: "20400001", sub_county: "Dagoretti" });
+  expect(schools.every((s) => s[3])).toBe(true);
 });
 
 test("a picked school keeps its official name, an unknown one is refused, and the report stays two pages", async () => {

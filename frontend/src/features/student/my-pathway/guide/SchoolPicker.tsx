@@ -56,7 +56,7 @@ export function SchoolPicker({ cluster, label, taken, shortlist, place, onPlace,
 export function SchoolDetails({ school, shortlist, combinations }: { school: SchoolInfo; shortlist: string[]; combinations: Combination[] }) {
   const pathway = (code: string) => combinations.find((c) => c.code === code)?.pathway ?? ({ ST: "STEM", SS: "Social Sciences", AS: "Arts & Sports Science" } as Record<string, string>)[code.slice(0, 2)];
   const groups = [...new Set(school.offered.map((o) => pathway(o.code)))];
-  const facts: [string, string | null][] = [["Cluster", school.cluster], ["County", school.county], ["Sub-county", school.sub_county || null], ["Location", school.location], ["Constituency", school.constituency], ["Ward", school.ward], ["Learners", school.gender], ["Boarding or day", school.boarding], ["KNEC code", school.knec_code], ["Postal address", school.postal]];
+  const facts: [string, string | null][] = [["Cluster", school.cluster], ["County", school.county], ["Sub-county", school.sub_county || null], ["Location", school.location], ["Constituency", school.constituency], ["Ward", school.ward], ["Learners", school.gender], ["Boarding or day", school.boarding], ["Disability support", school.special ? "Listed by the Ministry" : null], ["KNEC code", school.knec_code], ["Postal address", school.postal]];
   return (
     <div className="rounded-xl border border-slate-200 bg-[#f8faf9] p-4">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-sm text-slate-500">{k}</dt><dd className="text-sm font-medium text-[#101820]">{v}</dd></div>)}</dl>
