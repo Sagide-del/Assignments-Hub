@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Check, Download } from "lucide-react";
+import { Check, CircleHelp, Download } from "lucide-react";
 import { api, apiErrorMessage } from "../../../api/axios";
 import { useAuthStore } from "../../../store/auth.store";
 import { EmptyState } from "../../../components/ui/Saas";
@@ -20,9 +20,7 @@ export function Grade10SelectionGuide() {
   const user = useAuthStore((state) => state.user), client = useQueryClient(), [params, setParams] = useSearchParams();
   const grade = Number(user?.grade?.match(/\d+/)?.[0]), key = ["grade10-guide", user?.id];
   const [start, setStart] = useState<Key | null>(null), [about, setAbout] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
-  const nav = useRef<HTMLElement>(null), shownStep = params.get("step");
-  // On a phone the steps scroll sideways; keep the current one in view.
-  useEffect(() => { const bar = nav.current, on = bar?.querySelector<HTMLElement>("[aria-current]"); if (bar && on) bar.scrollLeft = on.offsetLeft - 16; }, [shownStep]);
+  useEffect(() => { if (!notice) return; const hide = setTimeout(() => setNotice(""), 2500); return () => clearTimeout(hide); }, [notice]);
   const guide = useQuery({ queryKey: key, queryFn: () => api.get<Guide>("/career/guide").then((r) => r.data), enabled: grade === 9, staleTime: 300000 });
   const store = useMutation({
     mutationFn: (patch: GuidePatch) => api.put<Guide>("/career/guide", patch).then((r) => r.data),
@@ -54,20 +52,24 @@ export function Grade10SelectionGuide() {
   const go = (step: Key) => { setError(""); setNotice(""); setParams({ step }); window.scrollTo({ top: 0 }); };
   const props = { guide: data, saving: store.isPending, next: () => go(KEYS[Math.min(KEYS.indexOf(active) + 1, KEYS.length - 1)]), save: (patch: GuidePatch, then?: () => void) => store.mutate(patch, { onSuccess: () => then?.() }) };
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-16">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold tracking-tight text-[#101820] sm:text-3xl">Grade 10 selection guide</h1><p className="mt-1.5 text-sm text-slate-600">Find the senior school subjects that fit you, then plan your schools. <button type="button" onClick={() => setAbout(true)} className="font-semibold text-[#4f6b00] underline underline-offset-2">How this works</button></p></div>
-        <button type="button" className={secondary} disabled={report.isPending} onClick={() => report.mutate()}><Download className="h-4 w-4" aria-hidden="true" />{report.isPending ? "Preparing" : "Download report"}</button>
+    <div className="mx-auto max-w-6xl space-y-4 md:space-y-6 md:pb-16">
+      <header className="flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:items-end md:gap-4">
+        <div className="contents md:block"><h1 className="min-w-0 flex-1 !text-lg leading-6 font-semibold tracking-tight text-[#101820] md:!text-3xl">Grade 10 selection guide</h1><p className={`order-last basis-full text-sm md:mt-1.5 text-slate-600 md:block ${active === "interests" ? "" : "hidden"}`}>Find the senior school subjects that fit you, then plan your schools. <button type="button" onClick={() => setAbout(true)} className="hidden font-semibold md:inline text-[#4f6b00] underline underline-offset-2">How this works</button></p></div>
+        <div className="flex shrink-0 gap-1.5">
+          <button type="button" className={`${secondary} !px-3 md:!hidden`} aria-label="How this works" onClick={() => setAbout(true)}><CircleHelp className="h-5 w-5" aria-hidden="true" /></button>
+          <button type="button" className={`${secondary} !px-3 md:!px-4`} aria-label={report.isPending ? "Preparing the report" : "Download report"} disabled={report.isPending} onClick={() => report.mutate()}><Download className={`h-5 w-5 md:h-4 md:w-4 ${report.isPending ? "animate-pulse" : ""}`} aria-hidden="true" /><span className="hidden md:inline">{report.isPending ? "Preparing" : "Download report"}</span></button>
+        </div>
       </header>
-      <nav ref={nav} aria-label="Guide steps" className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <ol className="flex min-w-max lg:grid lg:min-w-0 lg:grid-cols-5">
+      <nav aria-label="Guide steps" className="sticky top-[61px] z-20 -mx-4 md:top-0 md:-mx-6 md:px-6 flex items-center justify-between gap-2 border-y border-slate-200 bg-white px-4 py-1.5 lg:static lg:!mx-0 lg:block lg:rounded-xl lg:border lg:p-0">
+        {steps.filter((s) => s.key === active).map((s) => <p key={s.key} aria-hidden="true" className="min-w-0 lg:hidden"><span className="block text-sm font-semibold text-[#101820]">{s.name}</span><span className="block truncate text-sm text-slate-500">{s.state}</span></p>)}
+        <ol className="flex shrink-0 lg:grid lg:grid-cols-5 lg:overflow-hidden lg:rounded-xl">
           {steps.map((s, n) => {
             const on = s.key === active;
             return (
-              <li key={s.key} className="border-r border-slate-200 last:border-0">
-                <button type="button" aria-current={on ? "step" : undefined} onClick={() => go(s.key)} className={`flex h-full w-full items-center gap-3 border-b-2 px-4 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4f6b00] ${on ? "border-[#4f6b00] bg-[#f8fbef]" : "border-transparent hover:bg-slate-50"}`}>
-                  <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${s.done ? "bg-[#b5e61d] text-[#101820]" : on ? "bg-[#101820] text-white" : "bg-slate-100 text-slate-600"}`}>{s.done ? <Check className="h-4 w-4" strokeWidth={3} /> : n + 1}</span>
-                  <span><span className="block text-sm font-semibold text-[#101820]">{s.name}</span><span className="block whitespace-nowrap text-xs text-slate-500">{s.state}</span></span>
+              <li key={s.key} className="relative lg:border-r lg:border-slate-200 lg:last:border-0">{n ? <span aria-hidden="true" className={`absolute right-1/2 top-1/2 h-0.5 w-full -translate-y-1/2 lg:hidden ${steps[n - 1].done ? "bg-[#b5e61d]" : "bg-slate-200"}`} /> : null}
+                <button type="button" aria-current={on ? "step" : undefined} aria-label={`${s.name}, ${s.state}`} onClick={() => go(s.key)} className={`relative z-[1] grid h-11 w-10 place-items-center text-left transition lg:flex lg:h-full lg:w-full lg:items-center lg:gap-3 lg:border-b-2 lg:px-3 lg:py-3 lg:px-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4f6b00] ${on ? "lg:border-[#4f6b00] lg:bg-[#f8fbef]" : "lg:border-transparent lg:hover:bg-slate-50"}`}>
+                  <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${on ? "ring-2 ring-[#101820] ring-offset-2 lg:ring-0 lg:ring-offset-0" : ""} ${s.done ? "bg-[#b5e61d] text-[#101820]" : on ? "bg-[#101820] text-white" : "bg-slate-100 text-slate-600"}`}>{s.done ? <Check className="h-4 w-4" strokeWidth={3} /> : n + 1}</span>
+                  <span className="hidden min-w-0 lg:block"><span className="block text-sm font-semibold text-[#101820]">{s.name}</span><span className="block truncate text-xs text-slate-500">{s.state}</span></span>
                 </button>
               </li>
             );
@@ -75,7 +77,7 @@ export function Grade10SelectionGuide() {
         </ol>
       </nav>
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</p> : null}
-      <p role="status" className="sr-only">{notice}</p>
+      <p role="status" className={notice ? "pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-[#101820] px-4 py-2.5 text-sm font-semibold text-white shadow-lg md:bottom-8" : "sr-only"}>{notice ? <Check className="h-4 w-4 text-[#b5e61d]" strokeWidth={3} aria-hidden="true" /> : null}{notice}</p>
       {active === "interests" ? <InterestStep {...props} /> : active === "results" ? <ResultsStep {...props} refresh={() => guide.refetch()} /> : active === "careers" ? <CareersStep {...props} /> : active === "combinations" ? <CombinationsStep {...props} /> : <PlanStep {...props} onDownload={() => report.mutate()} downloading={report.isPending} />}
       <AboutGuide open={about} onClose={() => setAbout(false)} />
     </div>

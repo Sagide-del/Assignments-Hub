@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FitMark, NextBar, Panel, StepHeading, primary, secondary, type Guide, type StepProps } from "./shared";
+import { ActionBar, FitMark, NextBar, Panel, StepHeading, primary, secondary, type Guide, type StepProps } from "./shared";
 
 const SCALE = ["Strongly dislike", "Dislike", "Unsure", "Like", "Strongly like"];
 const PAGE = 12;
@@ -32,7 +32,7 @@ function Questions({ guide, save, saving, onDone }: Pick<StepProps, "guide" | "s
           {items.map((text, i) => {
             const index = from + i, unanswered = missing && answers[index] < 0;
             return (
-              <li key={index} className={`border-b border-slate-100 px-4 py-4 last:border-0 sm:px-6 ${unanswered ? "bg-amber-50" : ""}`}>
+              <li key={index} id={`activity-${index}`} className={`border-b border-slate-100 px-4 py-4 last:border-0 sm:px-6 ${unanswered ? "bg-amber-50" : ""}`}>
                 <fieldset className="items-center gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
                   <legend className="float-left mb-3 w-full text-[15px] font-medium text-[#101820] lg:mb-0">{text}{unanswered ? <span className="ml-2 text-sm font-semibold text-amber-800">Choose one</span> : null}</legend>
                   <div className="clear-both grid grid-cols-5 gap-1.5 lg:clear-none lg:w-[430px]">
@@ -50,14 +50,12 @@ function Questions({ guide, save, saving, onDone }: Pick<StepProps, "guide" | "s
         </ol>
       </Panel>
       {missing && left ? <p role="alert" className="text-sm font-medium text-amber-800">{left} {left === 1 ? "activity still needs" : "activities still need"} an answer on this page.</p> : null}
-      <div className="flex flex-wrap justify-between gap-3">
-        <button type="button" className={secondary} disabled={page === 0 || saving} onClick={() => go(page - 1)}>Back</button>
-        <div className="flex flex-wrap gap-3">
-          <button type="button" className={secondary} disabled={saving} onClick={() => save({ answers })}>Save for later</button>
-          <button type="button" className={primary} disabled={saving} onClick={() => (left ? setMissing(true) : go(page + 1))}>{saving ? "Saving" : page + 1 === pages ? "See my result" : "Next page"}</button>
-        </div>
-      </div>
       <p className="text-xs leading-5 text-slate-500">O*NET® Interest Profiler Short Form by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used word for word under the <a className="underline" href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noreferrer">CC BY-ND 4.0</a> licence.</p>
+      <ActionBar note={<><span className="sm:hidden">{items.length - left} of {items.length}</span><span className="hidden sm:inline">{items.length - left} of {items.length} answered on this page</span></>}>
+        {page > 0 ? <button type="button" className={secondary} disabled={saving} onClick={() => go(page - 1)}>Back</button> : null}
+        <button type="button" className={secondary} disabled={saving} onClick={() => save({ answers })}>Save<span className="hidden sm:inline"> for later</span></button>
+        <button type="button" className={primary} disabled={saving} onClick={() => { if (!left) return go(page + 1); setMissing(true); document.getElementById(`activity-${answers.indexOf(-1, from)}`)?.scrollIntoView({ block: "center" }); }}>{saving ? "Saving" : page + 1 === pages ? "See my result" : "Next page"}</button>
+      </ActionBar>
     </div>
   );
 }

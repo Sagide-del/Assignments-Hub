@@ -188,7 +188,8 @@ const combination = {
     await p.getByRole("button", { name: "Choose school 2, C1" }).click();
     assert(await p.getByRole("button", { name: /^Kabarnet High School/ }).isDisabled());
     await p.screenshot({ path: dir + "/school-picker.png", fullPage: true });
-    await p.getByLabel("School not on the list? Type its name").fill("Demo Senior School");
+    await p.getByText("My school is not on the list").click();
+    await p.getByLabel("Type its name").fill("Demo Senior School");
     await p.getByRole("button", { name: "Use this name" }).click();
     await p.getByText("Name typed in. Not checked against the list.").waitFor();
     await p.getByLabel("What our family hopes for").fill("A school close to home.");
@@ -225,6 +226,19 @@ const combination = {
     await p.goto(base + "/student/my-pathway?step=plan");
     await p.getByRole("button", { name: "Choose school 4, C2" }).click();
     await p.getByText(/Showing 40 of/).waitFor();
+    // On a phone the picker fills the screen, and the main button is always in reach.
+    const box = await p.getByRole("dialog", { name: "Choose school 4" }).boundingBox();
+    assert(box.x === 0 && box.y === 0 && box.width === 390 && box.height === 844, "the picker fills a phone screen");
+    await p.getByLabel("County", { exact: true }).selectOption("Nairobi");
+    await p.getByLabel("School name or KNEC code").fill("upper hill");
+    const before = s.writes.length;
+    await p.getByRole("button", { name: /^Upper Hill Secondary/ }).click();
+    await p.getByRole("dialog").waitFor({ state: "detached" });
+    // The plan saves without pressing anything.
+    for (let t = 0; t < 40 && s.writes.length === before; t++) await p.waitForTimeout(100);
+    assert(last("schools").some((x) => x.slot === 3 && x.school_id === "20410002"), "a choice is saved by itself");
+    const save = await p.getByRole("button", { name: "Save plan" }).boundingBox();
+    assert(save.y + save.height <= 844 && save.y > 700, "the main buttons stay on screen");
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await p.screenshot({ path: dir + "/school-picker-mobile.png", fullPage: true });
     await s.ctx.close();

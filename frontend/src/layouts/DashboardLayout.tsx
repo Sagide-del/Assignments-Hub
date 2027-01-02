@@ -286,7 +286,7 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
     >
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur md:hidden">
         <div
-          className="flex items-center"
+          className="flex min-w-0 items-center gap-3"
           title={brandTitle}
           aria-label={brandTitle}
         >
@@ -294,14 +294,15 @@ export function DashboardLayout({ nav }: { nav: NavItem[] }) {
             src={logoSrc}
             name={brandTitle}
             size="sm"
-            className="h-9 w-9 rounded-lg shadow-none"
+            className="h-9 w-9 shrink-0 rounded-lg shadow-none"
           />
+          <span aria-hidden="true" className="truncate text-sm font-semibold text-[#101820]">{brandTitle}</span>
         </div>
 
         <button
           type="button"
           onClick={() => setMobileNavOpen((open) => !open)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#101820] transition hover:text-[#101820]"
+          className="ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#101820] transition hover:text-[#101820]"
           style={{
             borderColor: mobileNavOpen
               ? "#64748b"

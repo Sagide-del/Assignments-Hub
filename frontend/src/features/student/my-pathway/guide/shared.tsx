@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Check } from "lucide-react";
 
 export type Fit = "BEST" | "GREAT" | "GOOD" | "LOW" | null;
@@ -40,7 +40,7 @@ export function FitMark({ fit }: { fit: Fit }) {
   );
 }
 export function StepHeading({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="max-w-2xl"><h2 className="text-xl font-semibold tracking-tight text-[#101820]">{title}</h2>{children ? <p className="mt-1.5 text-sm leading-6 text-slate-600">{children}</p> : null}</div>;
+  return <div className="max-w-2xl"><h2 className="text-lg font-semibold tracking-tight text-[#101820] sm:text-xl">{title}</h2>{children ? <p className="mt-1.5 text-sm leading-6 text-slate-600">{children}</p> : null}</div>;
 }
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-xl border border-slate-200 bg-white ${className}`}>{children}</section>;
@@ -48,6 +48,18 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
 export function Tick({ on }: { on: boolean }) {
   return <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${on ? "border-[#4f6b00] bg-[#b5e61d] text-[#101820]" : "border-slate-400 bg-white"}`}>{on ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}</span>;
 }
+/** The step's main buttons. On a phone they stay at the bottom of the screen while the page scrolls. */
+export function ActionBar({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:mx-0 md:bg-transparent md:px-0 md:pb-0 md:pt-5">
+      <p className="text-sm text-slate-600 tabular-nums">{note}</p><div className="flex gap-2 sm:gap-3">{children}</div>
+    </div>
+  );
+}
 export function NextBar({ label, onClick, note, disabled }: { label: string; onClick: () => void; note?: string; disabled?: boolean }) {
-  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5"><p className="text-sm text-slate-500">{note}</p><button type="button" className={primary} onClick={onClick} disabled={disabled}>{label}</button></div>;
+  return <ActionBar note={note}><button type="button" className={primary} onClick={onClick} disabled={disabled}>{label}</button></ActionBar>;
+}
+const PHONE = "(max-width: 767px)";
+export function usePhone() {
+  return useSyncExternalStore((change) => { const m = window.matchMedia(PHONE); m.addEventListener("change", change); return () => m.removeEventListener("change", change); }, () => window.matchMedia(PHONE).matches, () => false);
 }

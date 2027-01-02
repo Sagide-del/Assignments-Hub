@@ -1,8 +1,8 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, MapPin, Search, X } from "lucide-react";
 import { api } from "../../../../api/axios";
-import { FINDER, secondary, type Combination } from "./shared";
+import { FINDER, secondary, usePhone, type Combination } from "./shared";
 
 type Brief = { id: string; name: string; county: string; sub_county: string; cluster: string; gender: string; boarding: string; special: boolean; combinations: number | null };
 export type SchoolInfo = Brief & { knec_code: string | null; location: string | null; constituency: string | null; ward: string | null; postal: string | null; offered: { code: string; subjects: string[] }[]; page: string | null };
@@ -12,10 +12,13 @@ const kind = (s: Brief) => [s.gender, s.boarding].filter(Boolean).join(", ");
 
 export const useSchool = (id?: string) => useQuery({ queryKey: ["school", id], enabled: Boolean(id), staleTime: HOUR, queryFn: async () => (await api.get<SchoolInfo>(`/career/schools/${id}`)).data });
 
-export function SchoolPicker({ cluster, label, taken, shortlist, place, onPlace, onPick, onType, onClose }: {
-  cluster: string; label: string; taken: string[]; shortlist: string[]; place: { county: string; sub: string }; onPlace: (p: { county: string; sub: string }) => void;
+export function SchoolPicker({ cluster, was, label, taken, shortlist, place, onPlace, onPick, onType, onClose }: {
+  cluster: string; was: string; label: string; taken: string[]; shortlist: string[]; place: { county: string; sub: string }; onPlace: (p: { county: string; sub: string }) => void;
   onPick: (s: { id: string; name: string }) => void; onType: (name: string) => void; onClose: () => void;
 }) {
+  const phone = usePhone();
+  // On a phone the picker fills the screen, so the page behind it must not scroll.
+  useEffect(() => { if (!phone) return; const before = document.body.style.overflow, back = document.activeElement as HTMLElement | null; document.body.style.overflow = "hidden"; document.getElementById("school-picker-title")?.focus(); return () => { document.body.style.overflow = before; if (back?.isConnected) back.focus({ preventScroll: true }); }; }, [phone]);
   const [q, setQ] = useState(""), [teaches, setTeaches] = useState(""), [typed, setTyped] = useState("");
   const places = useQuery({ queryKey: ["school-places"], staleTime: HOUR, queryFn: async () => (await api.get<{ places: Record<string, Record<string, string[]>>; listed: Record<string, number> }>("/career/schools/places")).data });
   const counties = places.data?.places[cluster] ?? {}, county = counties[place.county] ? place.county : "", sub = county && counties[county].includes(place.sub) ? place.sub : "";
@@ -24,15 +27,16 @@ export function SchoolPicker({ cluster, label, taken, shortlist, place, onPlace,
   const list = useQuery({ queryKey: ["schools", params], staleTime: HOUR, placeholderData: (old) => old, queryFn: async () => (await api.get<{ total: number; schools: Brief[] }>("/career/schools", { params })).data });
   const listed = places.data?.listed[cluster] ?? 0;
   return (
-    <div role="group" aria-label={`Choose ${label}`} className="rounded-xl border border-slate-300 bg-[#f8faf9] p-3 sm:p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[13rem_13rem_minmax(0,1fr)_auto]">
+    <div role={phone ? "dialog" : "group"} aria-modal={phone || undefined} aria-label={`Choose ${label}`} className="fixed inset-0 z-50 max-md:!m-0 flex flex-col bg-white p-4 md:static md:z-auto md:block md:rounded-xl md:border md:border-slate-300 md:bg-[#f8faf9]" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="mb-3 flex items-center justify-between gap-3 md:hidden"><div><h3 id="school-picker-title" tabIndex={-1} className="text-lg font-semibold text-[#101820] outline-none">Choose a {cluster} school</h3><p className="text-sm text-slate-500">{was.charAt(0).toUpperCase() + was.slice(1)} schools</p></div><button type="button" className={`${secondary} !px-3`} aria-label="Close" onClick={onClose}><X className="h-5 w-5" aria-hidden="true" /></button></div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[13rem_13rem_minmax(0,1fr)_auto]">
         <label className="text-sm font-medium text-[#101820]">County<select aria-label="County" className="field mt-1 font-normal" value={county} onChange={(e) => onPlace({ county: e.target.value, sub: "" })}><option value="">All counties</option>{Object.keys(counties).sort().map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label className="text-sm font-medium text-[#101820]">Sub-county<select aria-label="Sub-county" className="field mt-1 font-normal" disabled={!county} value={sub} onChange={(e) => onPlace({ county, sub: e.target.value })}><option value="">{county ? "All sub-counties" : "Choose a county first"}</option>{(counties[county] ?? []).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label className="text-sm font-medium text-[#101820]">School name or KNEC code<span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" /><input type="search" aria-label="School name or KNEC code" autoFocus maxLength={80} className="field font-normal" style={{ paddingLeft: "2.25rem" }} value={q} onChange={(e) => setQ(e.target.value)} /></span></label>
-        <button type="button" className={`${secondary} self-end`} onClick={onClose}><X className="h-4 w-4" aria-hidden="true" />Close</button>
+        <label className="text-sm font-medium text-[#101820]">Sub-county<select aria-label="Sub-county" className="field mt-1 font-normal" disabled={!county} value={sub} onChange={(e) => onPlace({ county, sub: e.target.value })}><option value="">{county ? "All sub-counties" : phone ? "All" : "Choose a county first"}</option>{(counties[county] ?? []).map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="order-first col-span-2 text-sm font-medium text-[#101820] lg:order-none lg:col-span-1">School name or KNEC code<span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" /><input type="search" aria-label="School name or KNEC code" autoFocus={!phone} maxLength={80} className="field font-normal" style={{ paddingLeft: "2.25rem" }} value={q} onChange={(e) => setQ(e.target.value)} /></span></label>
+        <button type="button" className={`${secondary} self-end max-md:!hidden`} onClick={onClose}><X className="h-4 w-4" aria-hidden="true" />Close</button>
       </div>
-      {listed && shortlist.length ? <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">Show only schools listed for<select className="field font-normal" style={{ width: "auto" }} aria-label="Show only schools listed for" value={teaches} onChange={(e) => setTeaches(e.target.value)}><option value="">any combination</option>{shortlist.map((c) => <option key={c}>{c}</option>)}</select>{teaches ? <span className="text-slate-500">We hold combination lists for {listed} {cluster} schools, so others are hidden.</span> : null}</label> : null}
-      <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+      {listed && shortlist.length ? <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700"><span className="max-md:hidden">Show only schools listed for</span><span className="md:hidden">Listed for</span><select className="field font-normal" style={{ width: "auto" }} aria-label="Show only schools listed for" value={teaches} onChange={(e) => setTeaches(e.target.value)}><option value="">Any combination</option>{shortlist.map((c) => <option key={c}>{c}</option>)}</select>{teaches ? <span className="text-slate-500">We hold combination lists for {listed} {cluster} schools, so others are hidden.</span> : null}</label> : null}
+      <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white md:max-h-80">
         {list.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-slate-700">The school list did not load.<button type="button" className={secondary} onClick={() => list.refetch()}>Try again</button></div>
           : !list.data ? <p role="status" className="p-4 text-sm text-slate-500">Loading schools</p>
           : !list.data.total ? <p role="status" className="p-4 text-sm text-slate-600">No {cluster} school matches. Check the spelling, or choose another county.</p>
@@ -45,10 +49,10 @@ export function SchoolPicker({ cluster, label, taken, shortlist, place, onPlace,
           })}</ul>}
       </div>
       {list.data && list.data.total > list.data.schools.length ? <p className="mt-2 text-sm text-slate-500">Showing {list.data.schools.length} of {list.data.total.toLocaleString()}. Choose a county or type a name to see the rest.</p> : null}
-      <form className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) onType(typed.trim()); }}>
-        <label className="min-w-0 flex-1 basis-60 text-sm text-slate-700">School not on the list? Type its name<input className="field mt-1" maxLength={100} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
+      <details className="mt-3 border-t border-slate-200"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#4f6b00] underline underline-offset-2">My school is not on the list</summary><form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) onType(typed.trim()); }}>
+        <label className="min-w-0 flex-1 basis-40 text-sm text-slate-700">Type its name<input className="field mt-1" maxLength={100} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
         <button type="submit" className={secondary} disabled={!typed.trim()}>Use this name</button>
-      </form>
+      </form></details>
     </div>
   );
 }

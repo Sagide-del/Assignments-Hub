@@ -65,6 +65,13 @@ textarea {
   outline: none;
 }
 
+/* 16px on phones: anything smaller makes iOS zoom the page when a field is tapped. */
+@media (max-width: 767px) {
+  .field {
+    font-size: 1rem;
+  }
+}
+
 .field:focus {
   border-color: #7fa43a;
   box-shadow: 0 0 0 3px rgba(181, 230, 29, 0.22);
