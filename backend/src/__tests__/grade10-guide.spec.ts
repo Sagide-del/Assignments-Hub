@@ -120,6 +120,7 @@ test("the screen and the report list the same next steps", () => {
 
 test("the school list is complete, unique and searchable by cluster, place, name and combination", () => {
   expect(schools.length).toBeGreaterThanOrEqual(9503);
+  expect(searchSchools({ cluster: "C1" }).total).toBe(295);
   expect(new Set(schools.map((s) => s[0])).size).toBe(schools.length);
   expect(new Set(schools.map((s) => s[2])).size).toBe(47);
   for (const s of schools) expect(s[4]).toMatch(/^C[1-4]$/);

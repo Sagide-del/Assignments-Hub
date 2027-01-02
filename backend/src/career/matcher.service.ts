@@ -194,7 +194,6 @@ export class MatcherService {
       const earlier = await this.prisma.moE_Combination.findFirst({ where: { id: record.combination_id }, select: { code: true } });
       if (earlier) state.shortlist = [earlier.code];
     }
-    if (dto.schools?.some((s) => s.school_id && !schoolDetail(s.school_id))) throw new BadRequestException("Choose a school from the list, or type its name.");
     if (dto.careers?.some((id) => !CAREERS.some((c) => c.id === id))) throw new BadRequestException("Choose careers from the list.");
     let choice = {};
     if (dto.shortlist) {
@@ -205,7 +204,7 @@ export class MatcherService {
     }
     const guide_state = {
       answers: dto.answers ?? state.answers, careers: dto.careers ?? state.careers, shortlist: dto.shortlist ?? state.shortlist, steps_done: dto.steps_done ?? state.steps_done,
-      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: (s.school_id && schoolDetail(s.school_id)?.name) || s.name.trim(), code: s.code, confirmed: s.confirmed, ...(s.school_id ? { school_id: s.school_id } : {}) })).filter((s) => s.name || s.code),
+      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: (s.school_id && schoolDetail(s.school_id)?.name) || s.name.trim(), code: s.code, confirmed: s.confirmed, ...(s.school_id && schoolDetail(s.school_id) ? { school_id: s.school_id } : {}) })).filter((s) => s.name || s.code),
     };
     const text = (value?: string) => (value === undefined ? undefined : value.trim() || null);
     const data = {
