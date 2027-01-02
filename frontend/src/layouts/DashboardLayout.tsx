@@ -37,6 +37,7 @@ import {
   ShieldCheck,
   UserRoundSearch,
   Users,
+  Hand,
   type LucideIcon,
 } from "lucide-react";
 
@@ -96,6 +97,7 @@ function SidebarSectionLabel({ children }: { children: ReactNode }) {
 }
 
 function iconForNavigation(path: string): LucideIcon {
+  if (path.endsWith("/tactile")) return Hand;
   if (path.endsWith("/sba")) return ClipboardCheck;
   if (path.endsWith("/csl")) return HeartHandshake;
   if (path.includes("/activity")) return Activity;
