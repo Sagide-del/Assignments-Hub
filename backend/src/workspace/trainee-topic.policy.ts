@@ -119,14 +119,14 @@ export function topicWriterPrompt(subject: string, topic: string, curriculum: st
   return `Write one complete self-study topic for Kenyan student teachers. Subject: ${JSON.stringify(subject)}. Topic: ${JSON.stringify(topic)}. Teach only the learning outcomes given at the end.
 Return only JSON with exactly these keys:
 "aim": one sentence, what the trainee will be able to do in class.
-"cards": 4 ideas, easiest first. Each {"title","idea" (2 plain sentences),"steps" (3 or 4 short steps that build the idea),"example" (a concrete Kenyan classroom example),"mixup" (what people often confuse and how to tell them apart)}.
-"compare": {"title","columns" (3 headings),"rows" (3 to 5 rows, each with 3 short cells)}.
+"cards": 5 ideas, easiest first, which together cover every learning outcome given at the end. Each {"title","idea" (2 plain sentences),"steps" (4 or 5 short steps that build the idea),"example" (a named learner or teacher in one concrete Kenyan classroom moment, with what was done and what changed),"mixup" (what people often confuse and how to tell them apart)}.
+"compare": {"title","columns" (3 headings),"rows" (4 or 5 rows, each with 3 short cells)}.
 "scene": {"caption","spots": 5 of {"at","action","why"}}: a classroom seen from above, showing what the teacher does for this topic. "at" is one of ${SPOTS.join(", ")}, each used once.
 "map": 3 of {"barrier","signs" (1 to 3 things a teacher may see),"approaches" (1 to 3 things a teacher can do)}. Use the same words when one approach answers two barriers.
-"cases": 2 of {"title","situation" (3 or 4 sentences, a real decision for a teacher),"objective" (the lesson objective that must stay the same),"choices": 5 of {"text","effect","why"}}. "effect" is KEEPS when the barrier goes and the objective stays the same, LOWERS when the learner gets an easier objective than the class, BLOCKS when the barrier is still there. 2 or 3 are KEEPS. Wrong choices are mistakes teachers really make.
-"clinic": 1 of {"question" (a written exam question),"marks","parts": 3 of {"name","hint" (how to add this part, without giving the answer),"signs" (10 to 20 words or short phrases, any of which shows that the part is really present; for an Example use words that show a classroom moment, not only "such as")},"model" (a strong answer of 60 to 120 words that has every part),"errors" (2 or 3 common errors)}. Use the parts Strategy, Example and Educational benefit when they suit the question.
-"sheet": 4 exercises from easy to hard, each {"question","hint","solution" (2 to 4 steps that show the thinking)}.
-"recall": 5 of {"question","answer" (short),"card" (the number of the card that teaches it, counting from 0)}.
+"cases": 2 of {"title","situation" (3 or 4 sentences, a real decision for a teacher),"objective" (the lesson objective that must stay the same),"choices": 5 or 6 of {"text","effect","why"}}. "effect" is KEEPS when the barrier goes and the objective stays the same, LOWERS when the learner gets an easier objective than the class, BLOCKS when the barrier is still there. One case has 2 that are KEEPS and the other has 3. Wrong choices are mistakes teachers really make.
+"clinic": 2 of {"question" (a written exam question),"marks","parts": 3 of {"name","hint" (how to add this part, without giving the answer),"signs" (10 to 20 words or short phrases, any of which shows that the part is really present; for an Example use words that show a classroom moment, not only "such as"; never a word as common as "teacher", "should" or "learner")},"model" (a strong answer of 60 to 120 words that has every part),"errors" (2 or 3 common errors)}. Use the parts Strategy, Example and Educational benefit when they suit the question.
+"sheet": 4 exercises from easy to hard: recognise, rewrite or correct, plan, then judge a statement with reasons on both sides. Each {"question","hint","solution" (2 to 4 steps that show the thinking)}.
+"recall": 6 of {"question","answer" (short),"card" (the number of the card that teaches it, counting from 0)}.
 Rules: clear, simple English. Respectful words: put the learner before the disability. All people are invented. Use only facts you are sure of: leave out any law, date, figure or author you are not certain about. Do not teach braille codes or sign language handshapes; say that a qualified person teaches them. No links. Never say it is from, or approved by, KNEC or KICD.
 ${wrong ? `Your last attempt was refused: ${wrong} Put that right.\n` : ""}${curriculum}`;
 }
@@ -140,3 +140,13 @@ export function agreedCases(t: Topic, value: unknown): Case[] {
   return t.cases.map((c, i) => ({ ...c, choices: c.choices.filter((x, k) => (Array.isArray(rows[i]) ? rows[i][k] : null) === (x.effect === "KEEPS" ? "YES" : "NO")) }))
     .filter((c) => c.choices.length >= 4 && c.choices.filter((x) => x.effect === "KEEPS").length >= 2 && c.choices.some((x) => x.effect !== "KEEPS"));
 }
+
+/** Lessons the curriculum list does not name one by one go at the end of their own strand, not at the bottom of the page. */
+export const inStrandOrder = <T extends { strand: string }>(course: T[], extra: T[], key: (name: string) => string): T[] => {
+  const out = [...course];
+  for (const t of extra) {
+    const at = out.map((x) => key(x.strand)).lastIndexOf(key(t.strand));
+    out.splice(at < 0 ? out.length : at + 1, 0, t);
+  }
+  return out;
+};

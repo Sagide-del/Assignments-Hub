@@ -11,7 +11,7 @@ import { CurriculumGroundingService } from "../curriculum-registry/grounding.ser
 import { PrismaService } from "../prisma/prisma.service";
 import { PRIVATE, coversOf, questionOf } from "./trainee-exam.rows";
 import { examBudget, examLimit, tidyTopic, topicKey } from "./trainee-exam.writer.policy";
-import { RECALL, SPECIALITIES, Speciality, TOPIC_CHECK_TOKENS, TOPIC_JOB, TOPIC_WRITER_TOKENS, Topic, Work, checkAnswer, emptyWork, focusOf, forTrainee, isSpeciality, review, stagesDone, weakSpots } from "./trainee-topic.policy";
+import { RECALL, SPECIALITIES, Speciality, TOPIC_CHECK_TOKENS, TOPIC_JOB, TOPIC_WRITER_TOKENS, Topic, Work, checkAnswer, emptyWork, focusOf, forTrainee, inStrandOrder, isSpeciality, review, stagesDone, weakSpots } from "./trainee-topic.policy";
 
 /** A topic is one private row beside the exam questions. Its own grade keeps it out of every exam, school and learner screen. */
 export const TOPIC_ROWS = { isGlobal: false, schoolId: null, grade: "DTE-TOPIC", source: "PLATFORM" } as const satisfies Prisma.QuestionBankWhereInput;
@@ -56,7 +56,7 @@ export class TraineeTopicService {
     return {
       speciality, topics: topics.map(({ covers: _, ...t }) => t), subject,
       subjects: ordered.map((s) => ({ subject: s, focus: focus.includes(s), ready: topics.filter((t) => t.subject === s).length, questions: exams.find((e) => e.subject === s)?._count._all ?? 0 })),
-      course: [...course.map((c) => { const t = ready(c.sub_strand); return { strand: tidyTopic(c.strand), topic: t?.topic ?? tidyTopic(c.sub_strand), id: t?.id ?? null }; }), ...topics.filter((t) => t.subject === subject && !listed.has(t.id)).map((t) => ({ strand: t.strand, topic: t.topic, id: t.id }))],
+      course: inStrandOrder(course.map((c) => { const t = ready(c.sub_strand); return { strand: tidyTopic(c.strand), topic: t?.topic ?? tidyTopic(c.sub_strand), id: t?.id ?? null }; }), topics.filter((t) => t.subject === subject && !listed.has(t.id)).map((t) => ({ strand: t.strand, topic: t.topic, id: t.id })), topicKey),
     };
   }
   /** Changes what comes first. It gives and takes away no access. */

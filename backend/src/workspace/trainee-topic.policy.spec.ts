@@ -1,4 +1,4 @@
-import { Topic, agreedCases, checkAnswer, emptyWork, focusOf, forTrainee, readTopic, review, stagesDone, topicCheckPrompt, weakSpots } from "./trainee-topic.policy";
+import { Topic, agreedCases, checkAnswer, emptyWork, focusOf, forTrainee, inStrandOrder, readTopic, review, stagesDone, topicCheckPrompt, weakSpots } from "./trainee-topic.policy";
 import { fixtureTopic } from "./trainee-topic.fixture";
 
 const topic = readTopic(fixtureTopic()) as Topic;
@@ -47,5 +47,10 @@ describe("Trainee topics", () => {
   });
   it("puts a speciality's subjects first, by name and whatever the punctuation", () => {
     expect(focusOf("SNE", ["Agriculture", "Child Development & Psychology", "Inclusive Education"])).toEqual(["Inclusive Education", "Child Development & Psychology"]);
+  });
+  it("lists a lesson the curriculum does not name under its own strand", () => {
+    const at = (strand: string, topic: string) => ({ strand, topic });
+    expect(inStrandOrder([at("2.0 Learners", "Visual"), at("3.0 Setting", "Features")], [at("Learners", "Autism"), at("Learners", "Deafblindness"), at("Other", "Extra")], (n) => n.replace(/^[\d.\s]+/, "").toLowerCase()).map((t) => t.topic))
+      .toEqual(["Visual", "Autism", "Deafblindness", "Features", "Extra"]);
   });
 });
