@@ -1,18 +1,19 @@
 import { BadRequestException, Body, Controller, Get, Header, Injectable, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { KjseaMockAttempt, Prisma, QuestionType, Role } from "@prisma/client";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { KjseaMockAttempt, Prisma, Role } from "@prisma/client";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { AuditAction } from "../common/decorators/audit.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
+import { highestCost } from "../ai/ai-cost.service";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { Answer, Answers, ExamQuestion, Kind, LEVELS, Mark, PaperKind, SURE, advise, answered, buildPaper, confidence, fits, marks, mastery, minutesFor, readQuestion } from "./trainee-exam.policy";
+import { Answer, Answers, ExamQuestion, LEVELS, Mark, PaperKind, SURE, advise, answered, buildPaper, confidence, fits, marks, mastery, minutesFor } from "./trainee-exam.policy";
+import { PRIVATE, coversOf, questionOf } from "./trainee-exam.rows";
+import { ENOUGH, EXAM_JOB, EXAM_SOLVER_TOKENS, EXAM_WRITER_TOKENS, FULL_PAPER, examBudget, examLimit, tidyTopic, topicKey } from "./trainee-exam.writer.policy";
 
 const SOURCE = "TRAINEE_EXAM", VERSION = "trainee-exam-v1";
-/** Trainee questions are never global, so no school, teacher or learner screen can list, select or publish them. */
-const PRIVATE = { isGlobal: false, schoolId: null, grade: "DTE", source: "PLATFORM" } as const satisfies Prisma.QuestionBankWhereInput;
-const TYPES: Record<Kind, QuestionType> = { ONE: "MULTIPLE_CHOICE", MANY: "MULTIPLE_CHOICE", ORDER: "ORDERING", MATCH: "MATCHING", WRITTEN: "ESSAY" };
 /** Late answers are kept for this long after the time ends, to allow for a slow connection. */
 const GRACE = 30_000;
 
@@ -24,10 +25,8 @@ export class StartExamDto {
 }
 export class SaveExamDto { @IsObject() answers!: Record<string, unknown>; }
 export class TickDto { @IsArray() @ArrayMaxSize(8) @IsInt({ each: true }) @Min(0, { each: true }) @Max(7, { each: true }) ticks!: number[]; }
-export class ImportExamDto {
-  @IsString() @IsNotEmpty() @MaxLength(300) subject!: string;
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsObject({ each: true }) questions!: object[];
-}
+export class SubjectDto { @IsString() @IsNotEmpty() @MaxLength(300) subject!: string; }
+export class WriteExamDto extends SubjectDto { @IsOptional() @IsBoolean() more?: boolean; }
 export class LiveDto { @IsBoolean() live!: boolean; }
 
 interface Cover { kind: PaperKind; topics: string[]; extra: boolean; ticks: number[] }
@@ -35,11 +34,12 @@ const paperOf = (a: KjseaMockAttempt) => a.questions as unknown as ExamQuestion[
 const answersOf = (a: KjseaMockAttempt) => (a.answers ?? {}) as Answers;
 const coverOf = (a: KjseaMockAttempt) => a.coverage as unknown as Cover;
 const ends = (a: KjseaMockAttempt) => (a.timeLimitMinutes ? a.createdAt.getTime() + a.timeLimitMinutes * 60_000 : null);
-const questionOf = (row: { config: Prisma.JsonValue }) => (row.config as unknown as { exam: ExamQuestion }).exam;
+/** The most one topic can cost when the writer needs its second attempt. */
+const MOST = () => 2 * (highestCost(16_000, EXAM_WRITER_TOKENS) + highestCost(9_000, EXAM_SOLVER_TOKENS));
 
 @Injectable()
 export class TraineeExamService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly curriculum: CurriculumGroundingService) {}
 
   /** The subjects with an exam, and for one subject its topics, past results and mastery so far. */
   async overview(subject: string | undefined, actor: AuthenticatedUser) {
@@ -108,35 +108,65 @@ export class TraineeExamService {
   }
 
   // --- Administrator ---------------------------------------------------------------------------------------------
+  /** Every diploma subject with approved outcomes, what is saved for it, and the writer's spending this month. */
   async bank(subject?: string) {
-    const rows = await this.db.questionBank.findMany({ where: { ...PRIVATE, ...(subject ? { subject } : {}) }, select: { id: true, subject: true, status: true, config: true }, orderBy: { id: "asc" } });
-    const subjects = [...new Set(rows.map((r) => r.subject))].sort().map((name) => {
-      const own = rows.filter((r) => r.subject === name && r.status === "APPROVED").map(questionOf);
-      return { subject: name, live: own.length, hidden: rows.filter((r) => r.subject === name).length - own.length, levels: LEVELS.map((level) => ({ level, count: own.filter((q) => q.level === level).length })) };
+    const [rows, approved, jobs, spent] = await Promise.all([
+      this.db.questionBank.findMany({ where: PRIVATE, select: { id: true, subject: true, status: true, config: true }, orderBy: { id: "asc" } }), this.curriculum.approvedSubjects(),
+      this.db.contentLibraryJob.findMany({ where: { kind: EXAM_JOB }, select: { status: true, input: true, error: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 400 }), this.spent(),
+    ]);
+    const ready = new Set(approved.filter((a) => a.level === "DTE" && a.outcomes > 0).map((a) => a.subject)), about = (name: string) => jobs.filter((j) => (j.input as { subject?: string }).subject === name);
+    const subjects = [...new Set([...ready, ...rows.map((r) => r.subject)])].sort().map((name) => {
+      const own = rows.filter((r) => r.subject === name), count = (status: string) => own.filter((r) => r.status === status).length, mine = about(name);
+      return {
+        subject: name, live: count("APPROVED"), drafts: count("GENERATED"), hidden: count("REJECTED"), can_write: ready.has(name), waiting: mine.filter((j) => j.status === "QUEUED" || j.status === "RUNNING").length,
+        // Only a problem that is still the latest news.
+        problem: mine[0]?.status === "FAILED" ? mine[0].error : null,
+        levels: LEVELS.map((level) => ({ level, count: own.filter((r) => r.status !== "REJECTED" && questionOf(r).level === level).length })),
+      };
     });
-    return { subjects, questions: subject ? rows.map((r) => ({ id: r.id, live: r.status === "APPROVED", ...questionOf(r) })) : [] };
+    return {
+      subjects, writer: { on: this.writing, limit_usd: examLimit(), spent_usd: spent }, full_paper: FULL_PAPER,
+      topics: subject ? (await this.topics(subject)).map(({ topic, strand, questions }) => ({ topic, strand, questions, enough: questions >= ENOUGH })) : [],
+      questions: subject ? rows.filter((r) => r.subject === subject).map((r) => ({ id: r.id, status: r.status, ...questionOf(r) })) : [],
+    };
   }
-  /** Adds questions, or updates the trainee question with the same code. Finished papers keep the wording they were taken with. */
-  async importAll(dto: ImportExamDto, actor: AuthenticatedUser) {
-    const subject = dto.subject.trim(), results: { code: string; added: boolean; updated?: boolean; reason?: string }[] = [], used = new Set<string>();
-    const rows = new Map((await this.db.questionBank.findMany({ where: { ...PRIVATE, subject }, select: { id: true, config: true } })).map((r) => [questionOf(r).code, r.id]));
-    for (const raw of dto.questions) {
-      const q = readQuestion(raw), code = String((raw as { code?: unknown }).code ?? "No code").slice(0, 20);
-      if (typeof q === "string") { results.push({ code, added: false, reason: q }); continue; }
-      if (used.has(q.code)) { results.push({ code, added: false, reason: "This code is in the file twice." }); continue; }
-      used.add(q.code);
-      const data = {
-        topic: q.topic, questionText: q.text, questionType: TYPES[q.kind], options: (q.kind === "MATCH" ? { left: q.left, right: q.options } : q.options) as Prisma.InputJsonValue,
-        config: { exam: q } as unknown as Prisma.InputJsonValue, correctAnswer: JSON.stringify(q.key), explanation: q.why, points: 1, bloomLevel: q.level,
-      }, id = rows.get(q.code);
-      if (id) await this.db.questionBank.update({ where: { id }, data });
-      else await this.db.questionBank.create({ data: { ...data, ...PRIVATE, subject, status: "APPROVED", createdById: actor.id, reviewedById: actor.id, reviewedAt: new Date() } });
-      results.push({ code, added: !id, updated: !!id });
-    }
-    return { results };
+  private get writing() { return this.curriculum.flag("CURRICULUM_GENERATION_ENABLED") && examLimit() > 0; }
+  private async spent() { return (await this.db.aiGenerationCost.findMany({ where: { budget_key: examBudget() }, select: { actual_usd: true, estimated_usd: true } })).reduce((n, c) => n + Number(c.actual_usd ?? c.estimated_usd), 0); }
+  /** The subject's curriculum topics, and how many questions the computer can mark each has. Hidden ones count, so the same idea is not paid for twice. */
+  private async topics(subject: string) {
+    const [{ sub_strands }, rows] = await Promise.all([this.curriculum.browse("DTE", subject), this.db.questionBank.findMany({ where: { ...PRIVATE, subject }, select: { config: true } })]);
+    const have = new Map<string, number>();
+    for (const r of rows) if (questionOf(r).kind !== "WRITTEN") have.set(topicKey(coversOf(r)), (have.get(topicKey(coversOf(r))) ?? 0) + 1);
+    return sub_strands.map((s) => ({ name: s.sub_strand, topic: tidyTopic(s.sub_strand), strand: s.strand, outcomes: s.ids, questions: have.get(topicKey(s.sub_strand)) ?? 0 }));
   }
+  /** Queues the writer for topics without enough questions or, when asked for more, for every topic. Only a person starts it. */
+  async write(dto: WriteExamDto, actor: AuthenticatedUser) {
+    if (!this.writing) throw new BadRequestException("The exam writer is switched off.");
+    const topics = (await this.topics(dto.subject)).filter((t) => dto.more || t.questions < ENOUGH).sort((a, b) => a.questions - b.questions);
+    if (!topics.length) throw new BadRequestException("Every topic already has questions.");
+    return this.db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('trainee-exam-writer'))`;
+      const waiting = (await tx.contentLibraryJob.findMany({ where: { kind: EXAM_JOB, status: { in: ["QUEUED", "RUNNING"] } }, select: { input: true } })).map((j) => j.input as { subject: string; topic: string });
+      if (waiting.some((w) => w.subject === dto.subject)) throw new BadRequestException("Questions for this subject are already being written.");
+      const room = Math.floor((examLimit() - (await this.spent())) / MOST() - waiting.length + 1e-9), jobs = topics.slice(0, Math.max(0, room));
+      if (!jobs.length) throw new BadRequestException("This month's AI limit for exams has been reached. Everything already written is saved.");
+      await tx.contentLibraryJob.createMany({ data: jobs.map((t) => ({ kind: EXAM_JOB, createdById: actor.id, input: { subject: dto.subject, strand: t.strand, topic: t.name, outcomes: t.outcomes } satisfies Prisma.InputJsonObject })) });
+      return { queued: jobs.length, left: topics.length - jobs.length };
+    });
+  }
+  /** Makes every draft of the subject live. Drafts whose outcomes were withdrawn or changed stay behind. */
+  async publish(dto: SubjectDto, actor: AuthenticatedUser) {
+    const rows = await this.db.questionBank.findMany({ where: { ...PRIVATE, subject: dto.subject, status: { in: ["APPROVED", "GENERATED"] } }, select: { id: true, status: true, config: true } });
+    const drafts = rows.filter((r) => r.status === "GENERATED").map((r) => r.id), stale = await this.curriculum.outdated("question", drafts), ids = drafts.filter((id) => !stale.has(String(id)));
+    if (!ids.length) throw new BadRequestException("There are no drafts to publish.");
+    const marked = rows.filter((r) => (r.status === "APPROVED" || ids.includes(r.id)) && questionOf(r).kind !== "WRITTEN").length;
+    if (marked < FULL_PAPER) throw new BadRequestException(`A full exam needs ${FULL_PAPER} marked questions, and this subject has ${marked}. Create more first.`);
+    const { count } = await this.db.questionBank.updateMany({ where: { id: { in: ids }, ...PRIVATE, status: "GENERATED" }, data: { status: "APPROVED", reviewedById: actor.id, reviewedAt: new Date() } });
+    return { published: count, left: drafts.length - ids.length };
+  }
+  /** Leaves a question out of new papers, or puts it back among the drafts. */
   async setLive(id: number, live: boolean, actor: AuthenticatedUser) {
-    const { count } = await this.db.questionBank.updateMany({ where: { id, ...PRIVATE }, data: { status: live ? "APPROVED" : "REJECTED", reviewedById: actor.id, reviewedAt: new Date() } });
+    const { count } = await this.db.questionBank.updateMany({ where: { id, ...PRIVATE }, data: { status: live ? "GENERATED" : "REJECTED", reviewedById: actor.id, reviewedAt: new Date() } });
     if (!count) throw new NotFoundException("Question not found.");
     return { id, live };
   }
@@ -205,6 +235,7 @@ export class TraineeExamController {
 export class TraineeExamAdminController {
   constructor(private readonly exams: TraineeExamService) {}
   @Get() @Header("Cache-Control", "private, no-store") bank(@Query("subject") subject?: string) { return this.exams.bank(typeof subject === "string" ? subject : undefined); }
-  @Post("import") @AuditAction("trainee_exam.import") importAll(@Body() dto: ImportExamDto, @CurrentUser() actor: AuthenticatedUser) { return this.exams.importAll(dto, actor); }
+  @Post("write") @AuditAction("trainee_exam.write") write(@Body() dto: WriteExamDto, @CurrentUser() actor: AuthenticatedUser) { return this.exams.write(dto, actor); }
+  @Post("publish") @AuditAction("trainee_exam.publish") publish(@Body() dto: SubjectDto, @CurrentUser() actor: AuthenticatedUser) { return this.exams.publish(dto, actor); }
   @Patch(":id") @AuditAction("trainee_exam.visibility") live(@Param("id", ParseIntPipe) id: number, @Body() dto: LiveDto, @CurrentUser() actor: AuthenticatedUser) { return this.exams.setLive(id, dto.live, actor); }
 }

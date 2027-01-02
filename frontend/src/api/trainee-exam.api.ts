@@ -25,8 +25,13 @@ export interface ExamHome {
   history?: { id: string; kind: "FULL" | "FOCUS"; percent: number; questions: number; finished_at: string }[];
   mastery?: Mastery;
 }
-export interface BankQuestion extends MarkedQuestion { id: number; live: boolean }
-export interface Bank { subjects: { subject: string; live: number; hidden: number; levels: { level: Level; count: number }[] }[]; questions: BankQuestion[] }
+export type DraftStatus = "GENERATED" | "APPROVED" | "REJECTED";
+export interface BankQuestion extends MarkedQuestion { id: number; status: DraftStatus }
+export interface BankSubject { subject: string; live: number; drafts: number; hidden: number; can_write: boolean; waiting: number; problem: string | null; levels: { level: Level; count: number }[] }
+export interface Bank {
+  subjects: BankSubject[]; writer: { on: boolean; limit_usd: number; spent_usd: number }; full_paper: number;
+  topics: { topic: string; strand: string; questions: number; enough: boolean }[]; questions: BankQuestion[];
+}
 
 export const traineeExamApi = {
   home: (subject?: string) => api.get<ExamHome>("/trainee/exams", { params: subject ? { subject } : undefined }).then((r) => r.data),
@@ -36,6 +41,7 @@ export const traineeExamApi = {
   submit: (id: string, answers: Answers) => api.post<MarkedPaper>(`/trainee/exams/${id}/submit`, { answers }).then((r) => r.data),
   selfMark: (id: string, ticks: number[]) => api.put<MarkedPaper>(`/trainee/exams/${id}/self-mark`, { ticks }).then((r) => r.data),
   bank: (subject?: string) => api.get<Bank>("/admin/trainee-exams", { params: subject ? { subject } : undefined }).then((r) => r.data),
-  importAll: (subject: string, questions: object[]) => api.post<{ results: { code: string; added: boolean; updated?: boolean; reason?: string }[] }>("/admin/trainee-exams/import", { subject, questions }).then((r) => r.data),
+  write: (subject: string, more = false) => api.post<{ queued: number; left: number }>("/admin/trainee-exams/write", { subject, more }).then((r) => r.data),
+  publish: (subject: string) => api.post<{ published: number; left: number }>("/admin/trainee-exams/publish", { subject }).then((r) => r.data),
   live: (id: number, live: boolean) => api.patch(`/admin/trainee-exams/${id}`, { live }),
 };

@@ -1,5 +1,7 @@
 import { CURRICULUM_RESOURCE, CurriculumBatchService } from "./curriculum-batch.service";
 import { LANGUAGE_JOB } from "../student/language-lab.writer.policy";
+import { EXAM_JOB } from "../workspace/trainee-exam.writer.policy";
+import { TraineeExamWriterService } from "./trainee-exam-writer.service";
 import { LanguageLabWriterService } from "./language-lab-writer.service";
 import {
   enqueueGeneration,
@@ -51,6 +53,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly collections?: CollectionService,
     @Optional() private readonly curriculumBatch?: CurriculumBatchService,
     @Optional() private readonly languages?: LanguageLabWriterService,
+    @Optional() private readonly traineeExams?: TraineeExamWriterService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.work(), 4000);
@@ -68,7 +71,7 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
         _count: { _all: true },
       }),
       this.prisma.contentLibraryJob.findMany({
-        where: { kind: { not: LANGUAGE_JOB } }, // Shown on the Language Lab page.
+        where: { kind: { notIn: [LANGUAGE_JOB, EXAM_JOB] } }, // Shown on their own pages.
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
@@ -643,6 +646,9 @@ export class ContentLibraryService implements OnModuleInit, OnModuleDestroy {
       } else if (job.kind === LANGUAGE_JOB) {
         if (!this.languages) throw Error("The Language Lab writer is unavailable.");
         result = await this.languages.process(job, actor);
+      } else if (job.kind === EXAM_JOB) {
+        if (!this.traineeExams) throw Error("The exam writer is unavailable.");
+        result = await this.traineeExams.process(job, actor);
       } else if (job.kind === "PUBLISH_CONTENT") {
         result = await this.bank.publishContent(input, actor, job.id);
       } else if (job.kind === "IMPORT") {

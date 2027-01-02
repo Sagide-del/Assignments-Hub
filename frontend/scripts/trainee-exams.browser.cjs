@@ -1,13 +1,10 @@
-/* Trainee exams from end to end, against a local API on a disposable database. Nothing here is real customer data.
- * EXAM_API_URL=http://127.0.0.1:4310 EXAM_ACCOUNTS='{"admin":{...,"token":""},"trainee":{...}}' [EXAM_FILE=private.json] node scripts/trainee-exams.browser.cjs */
-const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const base = process.env.AUTH_UI_BASE_URL || 'http://127.0.0.1:4206', api = process.env.EXAM_API_URL, art = process.env.AUTH_UI_ARTIFACT_DIR, who = JSON.parse(process.env.EXAM_ACCOUNTS);
+/* Trainee exams from end to end, against a local API on a disposable database. The API uses scripts/simulated-provider.cjs, so no AI is paid for.
+ * EXAM_API_URL=http://127.0.0.1:4310 EXAM_ACCOUNTS='{"admin":{...,"token":""},"trainee":{...}}' EXAM_SUBJECT="Fixture Teaching" node scripts/trainee-exams.browser.cjs */
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
+const base = process.env.AUTH_UI_BASE_URL || 'http://127.0.0.1:4206', api = process.env.EXAM_API_URL, art = process.env.AUTH_UI_ARTIFACT_DIR, who = JSON.parse(process.env.EXAM_ACCOUNTS), subject = process.env.EXAM_SUBJECT;
 assert.match(api, /^http:\/\/127\.0\.0\.1:/, 'local API only');
-const levels = ['REMEMBER', 'UNDERSTAND', 'APPLY', 'ANALYZE', 'EVALUATE'];
-const made = { exam: 'trainee-exam-v1', subject: 'Fixture Studies', questions: [...Array.from({ length: 40 }, (_, n) => ({ code: `FX-${n + 1}`, strand: '1.0 Fixtures', topic: `Topic ${n % 8}`, level: levels[n % 5], kind: 'ONE', text: `Fixture question ${n + 1}?`, why: 'An explanation of the fixture.', options: ['a', 'b', 'c'].map((t, i) => ({ text: `${t} ${n}`, right: !i, note: 'A fixture note.' })) })), { code: 'FX-90', strand: '1.0 Fixtures', topic: 'Topic 1', level: 'CREATE', kind: 'WRITTEN', text: 'Write about the fixture.', why: 'A guide for the fixture.', points: ['one', 'two', 'three'] }] };
 (async () => {
-  const file = process.env.EXAM_FILE || path.join(os.tmpdir(), `exam-${process.pid}.json`); if (!process.env.EXAM_FILE) fs.writeFileSync(file, JSON.stringify(made));
-  const exam = JSON.parse(fs.readFileSync(file, 'utf8')), truth = new Map(exam.questions.map((q) => [q.text + (q.case ?? ''), q]));
+  const truth = new Map();
   const browser = await chromium.launch({ args: ['--no-sandbox'] }), errors = []; let offline = false;
   try {
     const open = async (u, width, height, extra = {}) => {
@@ -23,10 +20,16 @@ const made = { exam: 'trainee-exam-v1', subject: 'Fixture Studies', questions: [
       const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return p;
     };
     const shot = (p, name, fullPage = true) => { if (!art) return; fs.mkdirSync(art, { recursive: true }); return p.screenshot({ path: `${art}/${name}.png`, fullPage }); };
-    const admin = await open(who.admin, 1280, 900);
-    await admin.goto(`${base}/platform/trainee-exams`); await admin.getByRole('heading', { name: 'Trainee exams' }).waitFor({ timeout: 8000 }).catch(async () => { await shot(admin, 'stuck'); throw Error('not open: ' + admin.url() + ' ' + (await admin.locator('body').innerText()).slice(0, 300)); }); await admin.locator('input[type=file]').setInputFiles(file);
-    await admin.getByText(new RegExp(`${exam.questions.length} (added|updated)|0 left out`)).waitFor(); assert.match(await admin.getByRole('status').first().textContent(), / 0 left out/); await admin.locator('summary').first().click(); await shot(admin, 'admin', false);
-    console.log('ok   the administrator loads a private file');
+    const admin = await open(who.admin, 1280, 900), early = await open(who.trainee, 1280, 900);
+    await early.goto(`${base}/trainee/exams`); await early.getByText('There are no exams to take yet.').waitFor();
+    await admin.goto(`${base}/platform/trainee-exams`); await admin.getByRole('button', { name: new RegExp(subject) }).click();
+    assert.equal(await admin.locator('input[type=file]').count(), 0); await admin.getByRole('button', { name: /^Create questions for/ }).click(); await admin.getByText(/^Writing questions for/).waitFor();
+    await admin.getByRole('button', { name: /^Publish \d+ drafts/ }).and(admin.locator(':enabled')).waitFor({ timeout: 90000 }); await shot(admin, 'admin-drafts', false);
+    await early.reload(); await early.getByText('There are no exams to take yet.').waitFor();
+    await admin.getByRole('button', { name: /^Publish \d+ drafts/ }).click(); await admin.getByText(/questions published/).waitFor(); await shot(admin, 'admin-live', false);
+    await admin.getByRole('button', { name: 'All subjects' }).click(); await admin.getByText('Live', { exact: true }).waitFor(); await shot(admin, 'admin-list', false);
+    for (const q of (await (await fetch(`${api}/api/v1/admin/trainee-exams?subject=${encodeURIComponent(subject)}`, { headers: { authorization: `Bearer ${who.admin.token}` } })).json()).questions) truth.set(q.code, { ...q, options: q.options.map((text, i) => ({ text, right: q.key.includes(i) })) });
+    console.log('ok   the administrator creates and publishes an exam with two buttons and no file');
 
     const phone = await open(who.trainee, 360, 740, { deviceScaleFactor: 2, hasTouch: true, isMobile: true }), fits = async (w) => assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} fits a phone`);
     await phone.goto(`${base}/trainee/exams`); await phone.getByRole('button', { name: 'Start the exam' }).waitFor(); await fits('home'); await shot(phone, 'phone-home');
@@ -37,8 +40,6 @@ const made = { exam: 'trainee-exam-v1', subject: 'Fixture Studies', questions: [
       const text = await card.getByRole('heading').textContent(), body = await card.textContent(), q = [...truth.values()].find((x) => x.text === text && (!x.case || body.includes(x.case))); assert.ok(q, text);
       const good = !(n % 5 === 0 || n % 5 === 3);
       if (q.kind === 'WRITTEN') await card.getByRole('textbox').fill('First I would plan one shared outcome. Then I would prepare the supports.');
-      else if (q.kind === 'ORDER') { for (let i = 0; i < q.steps.length; i++) for (let g = 0; g < 9; g++) { const items = await card.locator('ol > li > span:nth-child(2)').allTextContents(), at = items.indexOf(q.steps[i]); if (at <= i) break; await card.getByRole('button', { name: `Move "${q.steps[i]}" up` }).click(); } }
-      else if (q.kind === 'MATCH') for (const [l, r] of q.pairs) await card.locator('label').filter({ has: p.getByText(l, { exact: true }) }).getByRole('combobox').selectOption({ label: r });
       else for (const o of q.options.filter((o) => (q.kind === 'MANY' ? o.right : o.right === good)).slice(0, q.kind === 'MANY' ? 9 : 1)) await card.getByRole(q.kind === 'MANY' ? 'checkbox' : 'radio', { name: o.text, exact: true }).check();
       if (q.kind !== 'WRITTEN') await card.getByText('Certain', { exact: true }).click();
       return q.kind;
@@ -60,5 +61,5 @@ const made = { exam: 'trainee-exam-v1', subject: 'Fixture Studies', questions: [
     await desk.getByRole('button', { name: 'Save and leave' }).click(); await desk.getByText(/You have a paper open, with 1 of/).waitFor(); await shot(desk, 'desk-home');
     await desk.getByRole('button', { name: 'Continue' }).click(); await desk.getByRole('button', { name: 'Finish now' }).click(); await desk.getByText(/questions? ha(s|ve) no answer yet/).waitFor(); await desk.getByRole('button', { name: 'Finish and mark' }).click(); await desk.getByText('topic practice').waitFor();
     assert.deepEqual(errors, []); console.log('PASS: trainee exams from end to end.');
-  } finally { await browser.close(); if (!process.env.EXAM_FILE) fs.rmSync(file, { force: true }); }
+  } finally { await browser.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

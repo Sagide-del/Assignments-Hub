@@ -37,7 +37,7 @@ export function QuestionInput({ q, answer, onChange }: { q: PaperQuestion; answe
 }
 
 /** The same question after marking, with the reason for every choice. */
-export function QuestionReview({ q, answer }: { q: MarkedQuestion; answer?: Answer }) {
+export function QuestionReview({ q, answer, correct }: { q: MarkedQuestion; answer?: Answer; /** Shows only the right answer, not someone's own. */ correct?: boolean }) {
   const value = answer?.value ?? [], row = (good: boolean, key: string, body: JSX.Element) => <li key={key} className={`${box} ${good ? "border-[#b9d55c] bg-[#f7fbea]" : "border-red-200 bg-red-50/60"}`}>{good ? <Check size={19} className="mt-0.5 shrink-0 text-[#5f7d00]" aria-label="Right" /> : <X size={19} className="mt-0.5 shrink-0 text-red-700" aria-label="Not right" />}<span className="min-w-0">{body}</span></li>;
   if (q.kind === "ORDER") return <ol className="space-y-2">{q.key.map((o, i) => row(value[i] === o, String(o), <><b>{i + 1}.</b> {q.options[o]}{value[i] !== o && <span className="block text-sm text-slate-600">{value.length ? `You put: ${q.options[value[i]]}` : "You did not put these in order."}</span>}</>))}</ol>;
   if (q.kind === "MATCH") return <ul className="space-y-2">{q.left!.map((l, i) => row(value[i] === q.key[i], l, <><b>{l}</b><span className="block">{q.options[q.key[i]]}</span>{value[i] !== q.key[i] && <span className="block text-sm text-slate-600">{value[i] >= 0 ? `You chose: ${q.options[value[i]]}` : "You did not choose."}</span>}</>))}</ul>;
@@ -45,6 +45,6 @@ export function QuestionReview({ q, answer }: { q: MarkedQuestion; answer?: Answ
     const good = q.key.includes(i), mine = value.includes(i);
     return <li key={o} className={`${box} ${good ? "border-[#b9d55c] bg-[#f7fbea]" : mine ? "border-red-200 bg-red-50/60" : "border-slate-200"}`}>
       {good ? <Check size={19} className="mt-0.5 shrink-0 text-[#5f7d00]" aria-label="Right answer" /> : mine ? <X size={19} className="mt-0.5 shrink-0 text-red-700" aria-label="Not right" /> : <span className="w-[19px] shrink-0" />}
-      <span className="min-w-0">{o}{mine && <span className="ml-2 whitespace-nowrap rounded bg-[#101820] px-1.5 py-0.5 text-xs font-medium text-white">Your answer</span>}{q.notes?.[i] && <span className="mt-0.5 block text-sm text-slate-600">{q.notes[i].replace(/^Right\. /, "")}</span>}</span></li>;
+      <span className="min-w-0">{o}{mine && !correct && <span className="ml-2 whitespace-nowrap rounded bg-[#101820] px-1.5 py-0.5 text-xs font-medium text-white">Your answer</span>}{q.notes?.[i] && <span className="mt-0.5 block text-sm text-slate-600">{q.notes[i].replace(/^Right\. /, "")}</span>}</span></li>;
   })}</ul>;
 }

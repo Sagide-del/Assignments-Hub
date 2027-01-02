@@ -6,7 +6,21 @@ let serial = 0;
 const filler = (n) => Array.from({ length: n }, () => Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6) || "word").join(" ");
 const listed = (prompt, before) => (prompt.match(new RegExp(`${before} ([^\\n]+)`)) ?? [])[1] ?? "";
 
+// Examination questions for teacher trainees. The right choice says so, and the checking request finds it that way.
+function examReply(prompt) {
+  if (prompt.includes("You are checking practice questions")) {
+    const list = JSON.parse(prompt.slice(prompt.lastIndexOf("\n[{") + 1).trim());
+    return { answers: Object.fromEntries(list.map((q) => [q.id, [Object.keys(q.choices).find((k) => q.choices[k].startsWith("Right"))]])) };
+  }
+  const n = ++serial, note = "Simulated note. No AI was used.", why = "Simulated explanation. No AI was used.";
+  return { questions: [
+    ...["REMEMBER", "UNDERSTAND", "APPLY", "APPLY", "ANALYZE", "EVALUATE"].map((level, i) => ({ level, kind: "ONE", case: `SIMULATED case ${n}-${i}: ${filler(14)}.`, text: `SIMULATED question ${n}-${i}?`, why, options: ["Right", "Wrong one", "Wrong two", "Wrong three"].map((t, k) => ({ text: `${t} ${n}-${i}`, right: !k, note })) })),
+    { level: "CREATE", kind: "WRITTEN", case: `SIMULATED case ${n}: ${filler(14)}.`, text: `SIMULATED written task ${n}.`, why, points: ["Point one", "Point two", "Point three"] },
+  ] };
+}
+
 function reply(prompt) {
+  if (/original practice examination questions|You are checking practice questions/.test(prompt)) return examReply(prompt);
   const weeks = Number((prompt.match(/(\d+)-week Scheme of Work/) ?? [])[1]);
   if (weeks) return { weeks: Array.from({ length: weeks }, (_, i) => ({ week: i + 1, ...Object.fromEntries(["strand", "sub_strand", "learning_outcomes", "key_inquiry_questions", "learning_experiences", "resources", "assessment_methods"].map((k) => [k, `SIMULATED ${k.replace(/_/g, " ")}`])) })) };
   if (/"questions"/.test(prompt)) {

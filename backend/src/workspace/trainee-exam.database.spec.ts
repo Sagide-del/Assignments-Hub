@@ -4,6 +4,16 @@ import { NestFactory } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { PrismaClient, Role } from "@prisma/client";
 import { randomUUID } from "crypto";
+import { CurriculumAlignmentService } from "../curriculum-registry/alignment.service";
+import { designFixture } from "../curriculum-registry/design.fixture";
+import { DESIGN_SNAPSHOT, DesignImportService } from "../curriculum-registry/design-import.service";
+import { CurriculumEligibilityService } from "../curriculum-registry/eligibility.service";
+import { CurriculumGroundingService } from "../curriculum-registry/grounding.service";
+import { CurriculumReviewService } from "../curriculum-registry/review.service";
+import { TraineeExamWriterService } from "../question-bank/trainee-exam-writer.service";
+import { ExamQuestion, readQuestion } from "./trainee-exam.policy";
+import { PRIVATE, rowOf } from "./trainee-exam.rows";
+import { EXAM_JOB, examBudget } from "./trainee-exam.writer.policy";
 
 // The whole application with every global guard, on a disposable local database. All questions here are made up.
 const DATABASE = process.env.CURRICULUM_REVIEW_TEST_DATABASE_URL;
@@ -44,12 +54,17 @@ suite("Trainee examinations", () => {
   });
   afterAll(async () => { await app?.close(); await db?.$disconnect(); for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
 
-  it("lets only the administrator load questions, and says what is wrong with a bad one", async () => {
-    for (const who of ["one", "teacher", "head"]) { expect((await call("POST", "admin/trainee-exams/import", users[who], { subject, questions: [questions[0]] })).status).toBe(403); expect((await call("GET", "admin/trainee-exams", users[who])).status).toBe(403); }
-    const r = await call("POST", "admin/trainee-exams/import", users.admin, { subject, questions: [...questions, { ...questions[0], code: "FX-50", options: [] }] });
-    expect(r.status).toBe(201); expect(r.body.results.filter((x: any) => x.added)).toHaveLength(31); expect(r.body.results.find((x: any) => !x.added)).toMatchObject({ code: "FX-50", reason: expect.stringMatching(/choices/) });
-    const again = await call("POST", "admin/trainee-exams/import", users.admin, { subject, questions: questions.slice(0, 3) });
-    expect(again.body.results.every((x: any) => x.updated)).toBe(true); expect(await db.questionBank.count({ where: { subject } })).toBe(31);
+  it("lets only the administrator publish, and shows trainees nothing before that", async () => {
+    const add = (list: object[]) => db.questionBank.createMany({ data: list.map((q) => ({ ...rowOf(readQuestion(q) as ExamQuestion), ...PRIVATE, subject, status: "GENERATED" as const, createdById: users.admin.id })) });
+    for (const who of ["one", "teacher", "head"]) { for (const path of ["write", "publish"]) expect((await call("POST", `admin/trainee-exams/${path}`, users[who], { subject })).status).toBe(403); expect((await call("GET", "admin/trainee-exams", users[who])).status).toBe(403); }
+    expect((await call("POST", "admin/trainee-exams/publish", users.admin, { subject })).status).toBe(400);
+    await add(questions.slice(0, 20));
+    const few = await call("POST", "admin/trainee-exams/publish", users.admin, { subject }); expect(few.status).toBe(400); expect(few.text).toContain("has 20");
+    await add(questions.slice(20));
+    expect((await call("GET", "trainee/exams", users.one)).body.subjects.some((x: any) => x.subject === subject)).toBe(false);
+    expect((await call("POST", "trainee/exams", users.one, { subject, kind: "FULL" })).status).toBe(404);
+    expect((await call("GET", "admin/trainee-exams", users.admin)).body.subjects.find((x: any) => x.subject === subject)).toMatchObject({ live: 0, drafts: 31, can_write: false });
+    expect((await call("POST", "admin/trainee-exams/publish", users.admin, { subject })).body).toEqual({ published: 31, left: 0 });
   });
   it("keeps trainee questions out of every school and administrator question list", async () => {
     for (const [path, who] of [["question-bank?take=100", "admin"], ["question-bank/subjects", "admin"], ["admin/question-bank?take=100", "admin"]] as const) { const r = await call("GET", path, users[who]); expect(r.status).toBe(200); expect(r.text).not.toContain("Fixture"); }
@@ -96,8 +111,72 @@ suite("Trainee examinations", () => {
   it("hides a question from new papers without changing finished ones", async () => {
     const bank = (await call("GET", `admin/trainee-exams?subject=${encodeURIComponent(subject)}`, users.admin)).body, q = bank.questions.find((x: any) => x.code === "FX-2");
     expect((await call("PATCH", `admin/trainee-exams/${q.id}`, users.admin, { live: false })).body).toEqual({ id: q.id, live: false });
-    expect((await call("GET", "admin/trainee-exams", users.admin)).body.subjects.find((s: any) => s.subject === subject)).toMatchObject({ live: 30, hidden: 1 });
+    expect((await call("GET", "admin/trainee-exams", users.admin)).body.subjects.find((s: any) => s.subject === subject)).toMatchObject({ live: 30, hidden: 1, drafts: 0 });
+    await call("PATCH", `admin/trainee-exams/${q.id}`, users.admin, { live: true }); expect((await db.questionBank.findUniqueOrThrow({ where: { id: q.id } })).status).toBe("GENERATED");
     const other = await db.questionBank.create({ data: { subject: "Other", grade: "Grade 7", topic: "T", questionText: "Q", createdById: users.admin.id, sourceFileName: tag } });
     expect((await call("PATCH", `admin/trainee-exams/${other.id}`, users.admin, { live: true })).status).toBe(404);
+  });
+
+  describe("the writer", () => {
+    const course = "DTE-fixture-teaching", area = "Fixture Teaching", fingerprint = DESIGN_SNAPSHOT, prompts: string[] = [], costs: any[] = [];
+    let reviews: CurriculumReviewService, grounding: CurriculumGroundingService, admin: any; const env = process.env.CURRICULUM_GENERATION_ENABLED;
+    const decide = async (type: "COURSE" | "EDITION" | "CANDIDATE", id: string, action: any, extra: object = {}) => reviews.decide({ type, id, action, fingerprint, expectedVersion: (await reviews.history({ type, id, fingerprint })).version, ...extra }, admin);
+    const made = (n: number) => ({ questions: [
+      ...["REMEMBER", "UNDERSTAND", "APPLY", "APPLY", "ANALYZE", "EVALUATE"].map((level, i) => ({ level, kind: "ONE", case: `Fixture case ${i} of set ${n} in a classroom.`, text: "What is the best action?", why: "PRIVATE reason for the fixture.", options: [["right", true], ["wrong a", false], ["wrong b", false], ["wrong c", false]].map(([t, right]) => ({ text: `${t} ${i}`, right, note: "PRIVATE note" })) })),
+      { level: "CREATE", kind: "WRITTEN", case: `Fixture written case of set ${n}.`, text: "Plan a fixture lesson.", why: "PRIVATE guide for the fixture.", points: ["PRIVATE a", "PRIVATE b", "PRIVATE c"] },
+    ] });
+    // The checker answers from the choices alone and leaves `misses` of them out.
+    const writer = (answer: () => unknown, misses = 0) => new TraineeExamWriterService(db as any, grounding, { generateAssignment: async (prompt: string, context: any) => {
+      prompts.push(prompt); costs.push(context.cost); const usage = { promptTokens: 1000, completionTokens: 1000, totalTokens: 2000 };
+      if (!prompt.startsWith("You are checking")) return { content: answer(), model: "fake", usage };
+      const list = JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1));
+      return { content: { answers: Object.fromEntries(list.map((q: any, i: number) => [q.id, i < misses ? null : [Object.keys(q.choices).find((k) => q.choices[k].startsWith("right"))]])) }, model: "fake", usage };
+    } } as any);
+    const queued = async () => (await db.contentLibraryJob.findMany({ where: { kind: EXAM_JOB, input: { path: ["subject"], equals: area } }, orderBy: { createdAt: "asc" } }));
+    const clear = async () => { await db.contentLibraryJob.deleteMany({ where: { kind: EXAM_JOB } }); await db.questionBank.deleteMany({ where: { subject: area } }); await db.aiGenerationCost.deleteMany({ where: { budget_key: examBudget() } }); };
+    beforeAll(async () => {
+      // The running app's own worker must not take these jobs.
+      const { ContentLibraryService } = await import("../question-bank/content-library.service"); app.get(ContentLibraryService, { strict: false }).onModuleDestroy();
+      process.env.CURRICULUM_GENERATION_ENABLED = "true"; admin = await db.user.findUniqueOrThrow({ where: { id: users.admin.id } });
+      reviews = new CurriculumReviewService(db as any); grounding = new CurriculumGroundingService(db as any, new CurriculumAlignmentService(db as any, new CurriculumEligibilityService(db as any)));
+      const left = await db.curriculumReview.count({ where: { fingerprint, status: "APPROVED", candidate: { course } } });
+      if (left) await reviews.decideSubject({ fingerprint, course, action: "WITHDRAW", expected: left, reason: "New fixture run" }, admin);
+      for (const r of await db.curriculumReview.findMany({ where: { fingerprint, status: "APPROVED", OR: [{ course_id: course }, { edition: { ranges: { some: { course } } } }] } })) await decide(r.entity_type as any, (r.course_id ?? r.edition_id)!, "WITHDRAW", { reason: "New fixture run" });
+      const version = `fixture ${tag}`;
+      await new DesignImportService(db as any).importSupplied({ buffer: Buffer.from(designFixture(area) + `\n\nTEST FIXTURE ${tag}\n`), originalname: "fixture.md" } as any, { level: "DTE", subject: area, version, publication: "UNCONFIRMED", usageNote: "Invented fixture." } as any);
+      const edition = (await db.curriculumImportEdition.findFirstOrThrow({ where: { fingerprint, version } })).id;
+      await decide("EDITION", edition, "APPROVE", { reason: "Invented fixture", rightsConfirmed: true });
+      const was = (await reviews.history({ type: "COURSE", id: course, fingerprint })).status; if (!["APPROVED", "PENDING"].includes(was)) await decide("COURSE", course, "REOPEN", { reason: "New fixture run" }); if (was !== "APPROVED") await decide("COURSE", course, "APPROVE");
+      for (const c of await db.curriculumImportCandidate.findMany({ where: { fingerprint, edition } })) await decide("CANDIDATE", c.id, "APPROVE", { reason: "Fixture" });
+      await clear();
+    });
+    afterAll(async () => { await clear(); await decide("COURSE", course, "WITHDRAW", { reason: "Test finished" }); if (env === undefined) delete process.env.CURRICULUM_GENERATION_ENABLED; else process.env.CURRICULUM_GENERATION_ENABLED = env; delete process.env.TRAINEE_EXAM_MONTHLY_USD; });
+
+    it("queues each topic once, and nothing when it is off or over the limit", async () => {
+      const ask = (body: object = {}) => call("POST", "admin/trainee-exams/write", users.admin, { subject: area, ...body });
+      process.env.TRAINEE_EXAM_MONTHLY_USD = "0"; expect((await ask()).status).toBe(400);
+      process.env.TRAINEE_EXAM_MONTHLY_USD = "0.01"; expect((await ask()).text).toContain("limit"); expect(await queued()).toHaveLength(0);
+      delete process.env.TRAINEE_EXAM_MONTHLY_USD;
+      const two = await Promise.all([ask(), ask()]); expect(two.map((r) => r.status).sort()).toEqual([201, 400]); expect(await queued()).toHaveLength(2);
+      expect((await call("GET", `admin/trainee-exams?subject=${encodeURIComponent(area)}`, users.admin)).body).toMatchObject({ writer: { on: true, limit_usd: 5 }, topics: [{ topic: "Fixture Rhythm", questions: 0, enough: false }, { topic: "Fixture Movement" }] });
+    });
+    it("saves drafts a second reader agrees with, asks nothing twice, and publishes them together", async () => {
+      const [first, second] = await queued();
+      expect(await writer(() => made(1), 2).process(first, admin)).toMatchObject({ saved: 5, dropped: 2, attempts: 1 });
+      const check = prompts.find((p) => p.startsWith("You are checking"))!; expect(check).not.toMatch(/PRIVATE|"right":|"key"/);
+      expect(costs[0]).toMatchObject({ purpose: "TRAINEE_EXAM", budget: { key: examBudget(), limit_usd: 5 } });
+      const rows = await db.questionBank.findMany({ where: { subject: area }, orderBy: { id: "asc" } }); expect(rows.every((r) => r.status === "GENERATED" && !r.isGlobal && r.topic === "Fixture Rhythm")).toBe(true); expect(rows.map((r) => (r.config as any).exam.code)).toEqual(["FT-101", "FT-102", "FT-103", "FT-104", "FT-105"]);
+      expect(await grounding.provenanceOf("question", rows[0].id)).toMatchObject({ level: "DTE", generation: { model: "fake" } });
+      // The same answer again is refused, because every question has been asked.
+      await expect(writer(() => made(1)).process(first, admin)).rejects.toThrow(/nothing was saved/); await expect(writer(() => ({})).process(second, admin)).rejects.toThrow(/nothing was saved/);
+      await db.contentLibraryJob.deleteMany({ where: { kind: EXAM_JOB } });
+      expect((await call("POST", "admin/trainee-exams/write", users.admin, { subject: area })).body).toEqual({ queued: 1, left: 0 });
+      let n = 2; for (let i = 0; i < 4; i++) await writer(() => made(n++)).process(second, admin);
+      await db.contentLibraryJob.deleteMany({ where: { kind: EXAM_JOB } });
+      expect((await call("POST", "admin/trainee-exams/write", users.admin, { subject: area })).status).toBe(400);
+      expect((await call("POST", "admin/trainee-exams/publish", users.admin, { subject: area })).body).toEqual({ published: 33, left: 0 });
+      const before = prompts.length, paper = await call("POST", "trainee/exams", users.two, { subject: area, kind: "FULL" });
+      expect(paper.body.questions).toHaveLength(25); expect(paper.text).not.toContain("PRIVATE"); expect(prompts).toHaveLength(before);
+    });
   });
 });
