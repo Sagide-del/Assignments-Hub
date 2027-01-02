@@ -134,6 +134,8 @@ const TimetableRecall = lazy(() => import("../../pages/study-hub/recall"));
 const PreviousStudyPlans = lazy(() => import("../../features/student/StudentStudyPlan").then(m=>({default:m.StudentStudyPlan})));
 
 const StudentCsl = lazy(() => import("../../pages/student/csl"));
+const Exams = lazy(() => import('../../features/trainee/exams/Exams').then((m) => ({ default: m.Exams })));
+const TraineeExamBank = lazy(() => import('../../features/platform-admin/TraineeExamBank').then((m) => ({ default: m.TraineeExamBank })));
 const TactileStudio = lazy(() => import('../../features/sne/TactileStudio').then((m) => ({ default: m.TactileStudio })));
 const CurriculumExplorer = lazy(() => import('../../features/trainee/CurriculumExplorer').then((m) => ({ default: m.CurriculumExplorer })));
 const TeacherCsl = lazy(() => import("../../pages/teacher/csl"));
@@ -178,6 +180,7 @@ const studentNav = [
 
 const traineeNav = [
   { to: "/trainee", label: "My workspace" },
+  { to: "/trainee/exams", label: "Examinations" },
   { to: "/trainee/tactile", label: "Tactile Studio" },
   { to: "/trainee/curriculum", label: "Curriculum" },
   { to: "/trainee/transition", label: "Become a teacher" },
@@ -455,6 +458,7 @@ export const router = createBrowserRouter([
         element: <DashboardLayout nav={traineeNav} />,
         children: [
           { path: '/trainee', element: <TraineeWorkspace /> },
+          { path: '/trainee/exams', element: <Exams /> },
           { path: '/trainee/tactile', element: <TactileStudio /> },
           { path: '/trainee/curriculum', element: <CurriculumExplorer /> },
           { path: '/trainee/transition', element: <TraineeTransition /> },
@@ -711,6 +715,7 @@ export const router = createBrowserRouter([
             path: '/platform/question-bank',
             element: <QuestionBankManagement />,
           },
+          { path: '/platform/trainee-exams', element: <TraineeExamBank /> },
           { path: '/platform/language-lab', element: <LanguageLabStudio /> },
           {
             path: '/platform/early-years',

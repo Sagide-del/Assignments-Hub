@@ -13,12 +13,13 @@ import { CurriculumExplorerController, CurriculumExplorerService } from "./explo
 import { LearningProgressController, LearningProgressService } from "./learning.service";
 import { LibraryDocumentService } from "./library.service";
 import { TraineeController, WorkspaceController } from "./workspace.controller";
+import { TraineeExamAdminController, TraineeExamController, TraineeExamService } from "./trainee-exam.service";
 import { WorkspaceService } from "./workspace.service";
 
 @Module({
   imports: [AuthModule, AiModule, LearningCoachModule, TeacherModule],
-  controllers: [CoverageController, TraineeCoachController, ProvisionalTestingController, WorkspaceLibraryController, PlatformLibraryController, PlatformCalendarController, SchoolCalendarController, WorkspaceCalendarController, LearningProgressController, CurriculumExplorerController, WorkspaceController, TraineeController],
-  providers: [CoverageService, TraineeCoachService, ProvisionalTestingService, WorkspaceService, CurriculumExplorerService, AcademicCalendarService, LearningProgressService, LibraryDocumentService, DocumentWriterService],
+  controllers: [CoverageController, TraineeCoachController, TraineeExamController, TraineeExamAdminController, ProvisionalTestingController, WorkspaceLibraryController, PlatformLibraryController, PlatformCalendarController, SchoolCalendarController, WorkspaceCalendarController, LearningProgressController, CurriculumExplorerController, WorkspaceController, TraineeController],
+  providers: [CoverageService, TraineeCoachService, TraineeExamService, ProvisionalTestingService, WorkspaceService, CurriculumExplorerService, AcademicCalendarService, LearningProgressService, LibraryDocumentService, DocumentWriterService],
   exports: [LearningProgressService],
 })
 export class WorkspaceModule {}
