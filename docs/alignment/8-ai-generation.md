@@ -82,3 +82,7 @@ Approval proves that a person checked the text. The system cannot prove that gen
 ## On-demand writing
 
 Teachers and trainees get "Write from the curriculum" under My documents when it is switched on. A teacher needs an active subscription and must teach the grade and subject. The document stays private.
+
+## Teacher-trainee exams
+
+On Trainee exams, an administrator asks for questions on a diploma subject. Each topic is written once from its approved outcomes, checked blind by a second request, and saved as a private draft. Trainees see questions only after an administrator publishes them, and taking an exam makes no AI request. `TRAINEE_EXAM_MONTHLY_USD` sets the monthly limit (default 5, 0 stops it).
