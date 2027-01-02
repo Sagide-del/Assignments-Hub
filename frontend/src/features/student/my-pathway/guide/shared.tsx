@@ -9,7 +9,8 @@ export type Combination = {
   code: string; pathway: string; track: string; subjects: string[]; fit: Fit; opens: string[];
   band: "EXCEEDING" | "MEETING" | "APPROACHING" | "BELOW" | null; built_on: string[]; new_subjects: string[];
 };
-export type School = { slot: number; name: string; code: string; confirmed: boolean };
+export type School = { slot: number; name: string; code: string; confirmed: boolean; school_id?: string };
+export const FINDER = "https://selection-placement.kemis.go.ke/schools";
 export type Guide = {
   items: string[]; types: Record<TypeKey, { name: string; plain: string; meaning: string }>; results: Result[];
   interests: { answered: number; total: number; complete: boolean; clear: boolean; scores: Record<TypeKey, number>; order: TypeKey[] };

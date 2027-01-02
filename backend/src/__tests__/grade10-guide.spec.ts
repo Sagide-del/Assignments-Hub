@@ -6,6 +6,9 @@ import rows from "../career/data/senior-combinations-2026.json";
 import owner from "../career/data/owner-supplied-combinations-20261113.json";
 import { buildGuide, CAREERS, INTEREST_ITEMS, TYPES, TYPE_INFO, correlation, fitBand, foundation, mappedSubjects, scoreInterests, careersOpened, displaySubject } from "../career/guide.engine";
 import { CareerDecisionBriefService } from "../career/career-decision-brief.service";
+import { schoolDetail, schoolPlaces, searchSchools } from "../career/school-directory";
+import schools from "../career/data/senior-schools.json";
+import details from "../career/data/senior-school-details.json";
 import { NEXT_STEPS, SCHOOL_SLOTS } from "../career/guide.content";
 import { SaveGuideDto } from "../career/matcher.dto";
 import { MatcherService } from "../career/matcher.service";
@@ -113,4 +116,39 @@ test("the screen and the report list the same next steps", () => {
   const screen = readFileSync(resolve(__dirname, "../../../frontend/src/features/student/my-pathway/guide/PlanStep.tsx"), "utf8");
   for (const step of NEXT_STEPS) expect(screen).toContain(step);
   expect(SCHOOL_SLOTS).toHaveLength(8);
+});
+
+test("the school list is complete, unique and searchable by cluster, place, name and combination", () => {
+  expect(schools.length).toBeGreaterThanOrEqual(9503);
+  expect(new Set(schools.map((s) => s[0])).size).toBe(schools.length);
+  expect(new Set(schools.map((s) => s[2])).size).toBe(47);
+  for (const s of schools) expect(s[4]).toMatch(/^C[1-4]$/);
+  const { places } = schoolPlaces();
+  expect(Object.keys(places.C1)).toHaveLength(47);
+  expect(places.C4.Baringo).toContain("Marigat");
+  expect(searchSchools({ cluster: "C1", county: "Baringo" }).schools.map((s) => s.name)).toEqual(["Baringo Boys High School", "Kabarnet High School", "Kapropita Girls High School", "Ossen Secondary School"]);
+  expect(searchSchools({ q: "33517201" }).schools[0].name).toBe("Kabarnet High School");
+  expect(searchSchools({ q: "st. mary's" }).total).toBe(searchSchools({ q: "st marys" }).total);
+  expect(searchSchools({ cluster: "C2", q: "kabarnet" }).schools.every((s) => s.cluster === "C2")).toBe(true);
+  expect(searchSchools({}).schools).toHaveLength(40);
+  const teaches = searchSchools({ cluster: "C1", teaches: "ST1048" }).schools;
+  expect(teaches.length).toBeGreaterThan(0);
+  for (const s of teaches) expect(schoolDetail(s.id)!.offered.map((o) => o.code)).toContain("ST1048");
+});
+
+test("every school with details is on the list and every combination has its three subjects", () => {
+  for (const id of Object.keys(details)) for (const o of schoolDetail(id)!.offered) expect([id, o.code, o.subjects.length]).toEqual([id, o.code, 3]);
+  // Nothing is filled in for a school we have no details for.
+  const bare = searchSchools({ cluster: "C4" }).schools.find((s) => !(s.id in details))!;
+  expect(schoolDetail(bare.id)).toMatchObject({ offered: [], postal: null, location: null, page: null });
+  expect(schoolDetail("nope")).toBeNull();
+});
+
+test("a picked school keeps its official name, an unknown one is refused, and the report stays two pages", async () => {
+  const entry = (school_id: string) => plainToInstance(SaveGuideDto, { schools: [{ slot: 0, name: "x", code: "", confirmed: false, school_id }] });
+  expect(await validate(entry("33517201"))).toHaveLength(0);
+  expect(await validate(entry("../etc"))).toHaveLength(1);
+  const longest = [...schools].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+  const pdf = await new CareerDecisionBriefService().render(guideFor({ results: [], saved: { shortlist: ["ST1048"], schools: longest.map((s, slot) => ({ slot, name: s[1], code: "ST1048", confirmed: true, school_id: s[0] })) } }) as any);
+  expect(pages(pdf)).toBe(2);
 });

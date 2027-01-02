@@ -1,0 +1,35 @@
+{
+  "schools": "Ministry of Education senior school lists, clusters 1 to 4, December 2025 (public schools).",
+  "copied_from": [
+    "https://educationnews.co.ke/wp-content/uploads/2025/12/C1-PUBLIC-SENIOR-SCHOOLS-IN-KENYA_092956-1.pdf",
+    "https://educationnews.co.ke/wp-content/uploads/2025/12/C2-PUBLIC-SENIOR-SCHOOLS-IN-KENYA_093006.pdf",
+    "https://educationnews.co.ke/wp-content/uploads/2025/12/C3-PUBLIC-SENIOR-SCHOOLS-IN-KENYA_093027.pdf",
+    "https://educationnews.co.ke/wp-content/uploads/2025/12/C4-PUBLIC-SENIOR-SCHOOLS-IN-KENYA_093108.pdf"
+  ],
+  "sha256": [
+    "c211c3d08d429f74eba744dd83a1321c8db48909c2f3427f020b279cc109e90a",
+    "7a92fba92ff82daec5f2e7ab01d15b39ef71ea0ceb136f4fbc9d473d8df987ba",
+    "15ce973e7e32e61ea70db4c89e743faa8f5e37c1eb1a0af1f94eb9050f23f1bd",
+    "767d9dfed2af2cc82389832737cd8fa5c895fffaad8495490cab65d2fdb75ac2"
+  ],
+  "rows_in_lists": {
+    "C1": 204,
+    "C2": 692,
+    "C3": 1373,
+    "C4": 7234
+  },
+  "details": "Current C1 list, and for C1 schools the combinations offered, location and postal address: https://shulezote.co.ke (Shule Zote), which records the Ministry selection portal as checked on 28 November 2026. Read at one page every 30 seconds; its robots.txt allows these pages and asks for 10. No written reuse permission has been obtained. Postal addresses come from an older school record.",
+  "columns": [
+    "knec code, or sz- id when none is published",
+    "name",
+    "county",
+    "sub-county",
+    "cluster",
+    "gender",
+    "boarding",
+    "takes learners with disabilities"
+  ],
+  "changes": "Names changed from capitals to normal case. Split or cut-off words rejoined. Schools moved to C1 since December 2025 only where name, county and gender agree without doubt.",
+  "independently_retrieved_from_ministry": false,
+  "accessed": "2027-01-02"
+}

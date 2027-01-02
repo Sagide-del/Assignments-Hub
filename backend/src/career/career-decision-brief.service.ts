@@ -3,6 +3,7 @@ import { join } from "node:path";
 import PDFDocument from "pdfkit";
 import { BAND_LABEL, CLUSTERS, FIT_LABEL, NEXT_STEPS, SCHOOL_QUESTIONS } from "./guide.content";
 import { resultPoints } from "./guide.engine";
+import { schoolDetail } from "./school-directory";
 import iconSet from "./data/report-icons.json";
 
 const INK = "#13211c", BODY = "#3d4c46", MUTED = "#66746e", HAIR = "#d9dfdb", MOSS = "#4f6b00", LIME = "#b5e61d", TINT = "#f3f9df", GRID = "#e3e8e4";
@@ -246,8 +247,14 @@ export class CareerDecisionBriefService {
       if (cluster.choices > 1) this.t(doc, `choose ${cluster.choices}`, L + 29, start + 16, { size: 8, color: MUTED, width: 90 });
       for (let n = 0; n < cluster.choices; n++, slot++) {
         const at = top + slot * rowH, s = guide.saved.schools.find((v: any) => v.slot === slot); if (n) this.rule(doc, cols.school, at, R - cols.school);
-        if (s?.name) this.t(doc, this.line(s.name), cols.school, at + 4.5, { font: "S", size: 10, color: INK, width: 222 });
-        if (s?.code) this.t(doc, s.code, cols.code, at + 4.5, { font: "B", size: 10, color: MOSS, width: 60 });
+        const school = s?.school_id ? schoolDetail(s.school_id) : null;
+        if (s?.name) this.t(doc, this.line(s.name), cols.school, at + (school ? 1.1 : 4.5), { font: "S", size: school ? 9.2 : 10, color: INK, width: 222 });
+        if (school) this.t(doc, [[school.sub_county, `${school.county} County`].filter(Boolean).join(", "), school.gender, school.boarding].filter(Boolean).join(" · "), cols.school, at + 11.3, { size: 6.6, color: MUTED, width: 222 });
+        if (s?.code) {
+          const listed = school?.offered.some((o) => o.code === s.code);
+          this.t(doc, s.code, cols.code, at + (school?.offered.length ? 1.1 : 4.5), { font: "B", size: school?.offered.length ? 9.2 : 10, color: MOSS, width: 60 });
+          if (school?.offered.length) this.t(doc, listed ? "on its 2026 list" : "not on its 2026 list", cols.code, at + 11.3, { size: 6.6, color: listed ? MUTED : INK, width: 66 });
+        }
         this.tick(doc, cols.ok, at + 6, Boolean(s?.confirmed));
       }
     });

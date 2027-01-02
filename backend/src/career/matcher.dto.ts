@@ -124,6 +124,15 @@ export class GuideSchoolDto {
   @IsString() @MaxLength(100) name!: string;
   @IsString() @Matches(/^([A-Z]{2}\d{4})?$/) code!: string;
   @IsBoolean() confirmed!: boolean;
+  /** Set when the school was picked from the list, left out when its name was typed. */
+  @IsOptional() @IsString() @Matches(/^(\d{8,9}|sz-[a-z0-9-]{1,40})$/) school_id?: string;
+}
+export class SchoolSearchDto {
+  @IsOptional() @IsIn(["C1", "C2", "C3", "C4"]) cluster?: string;
+  @IsOptional() @IsString() @MaxLength(40) county?: string;
+  @IsOptional() @IsString() @MaxLength(60) sub_county?: string;
+  @IsOptional() @IsString() @MaxLength(80) q?: string;
+  @IsOptional() @IsString() @Matches(/^[A-Z]{2}\d{4}$/) teaches?: string;
 }
 /** Every part is optional: a part that is left out keeps its saved value. */
 export class SaveGuideDto {

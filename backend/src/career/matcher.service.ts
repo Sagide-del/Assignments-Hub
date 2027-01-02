@@ -1,3 +1,4 @@
+import { schoolDetail } from "./school-directory";
 import suppliedCombinations from "./data/owner-supplied-combinations-20261113.json";
 import {
   BadRequestException,
@@ -182,7 +183,7 @@ export class MatcherService {
     const v = (value && typeof value === "object" ? value : {}) as Record<string, any>, list = (x: unknown) => (Array.isArray(x) ? x : []);
     return {
       answers: list(v.answers) as number[], careers: list(v.careers).filter((id) => CAREERS.some((c) => c.id === id)) as string[], shortlist: list(v.shortlist) as string[],
-      schools: list(v.schools) as { slot: number; name: string; code: string; confirmed: boolean }[], steps_done: list(v.steps_done) as number[],
+      schools: list(v.schools) as { slot: number; name: string; code: string; confirmed: boolean; school_id?: string }[], steps_done: list(v.steps_done) as number[],
     };
   }
   async saveGuide(actor: AuthenticatedUser, dto: import("./matcher.dto").SaveGuideDto) {
@@ -193,6 +194,7 @@ export class MatcherService {
       const earlier = await this.prisma.moE_Combination.findFirst({ where: { id: record.combination_id }, select: { code: true } });
       if (earlier) state.shortlist = [earlier.code];
     }
+    if (dto.schools?.some((s) => s.school_id && !schoolDetail(s.school_id))) throw new BadRequestException("Choose a school from the list, or type its name.");
     if (dto.careers?.some((id) => !CAREERS.some((c) => c.id === id))) throw new BadRequestException("Choose careers from the list.");
     let choice = {};
     if (dto.shortlist) {
@@ -203,7 +205,7 @@ export class MatcherService {
     }
     const guide_state = {
       answers: dto.answers ?? state.answers, careers: dto.careers ?? state.careers, shortlist: dto.shortlist ?? state.shortlist, steps_done: dto.steps_done ?? state.steps_done,
-      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: s.name.trim(), code: s.code, confirmed: s.confirmed })).filter((s) => s.name || s.code),
+      schools: (dto.schools ?? state.schools).map((s) => ({ slot: s.slot, name: (s.school_id && schoolDetail(s.school_id)?.name) || s.name.trim(), code: s.code, confirmed: s.confirmed, ...(s.school_id ? { school_id: s.school_id } : {}) })).filter((s) => s.name || s.code),
     };
     const text = (value?: string) => (value === undefined ? undefined : value.trim() || null);
     const data = {

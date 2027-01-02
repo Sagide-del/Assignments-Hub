@@ -8,6 +8,7 @@ mkdirSync(dir, { recursive: true });
 const career = require("node:path").resolve(__dirname, "../../backend/dist/src/career"),
   engine = require(career + "/guide.engine"),
   { CareerDecisionBriefService } = require(career + "/career-decision-brief.service"),
+  directory = require(career + "/school-directory"),
   rows = require("../../backend/src/career/data/senior-combinations-2026.json").map((r) => ({ ...r, id: r.code }));
 const id = "eaf37372-651b-4cb7-8668-ad479c9c9fa2";
 // Synthetic browser fixture; this file never publishes a real official code.
@@ -107,6 +108,9 @@ const combination = {
         };
       else if (path.endsWith("/schools/2"))
         json = { id: 2, name: "Demo school", code: "DEMO" };
+      else if (path.endsWith("/career/schools/places")) json = directory.schoolPlaces();
+      else if (path.endsWith("/career/schools")) json = directory.searchSchools(Object.fromEntries(new URL(req.url()).searchParams));
+      else if (path.includes("/career/schools/")) json = directory.schoolDetail(path.split("/").at(-1));
       else if (path.endsWith("/career/guide")) {
         if (req.method() === "PUT") {
           if (failNext) { failNext = false; return route.fulfill({ status: 503, json: { message: "Service unavailable" } }); }
@@ -167,8 +171,26 @@ const combination = {
     await p.getByText("First choice", { exact: true }).waitFor();
     assert.deepEqual(last("shortlist"), ["ST1048"]);
     await p.getByRole("button", { name: "Next: my plan" }).click();
-    await p.getByLabel("School 1 name").fill("Demo Senior School");
+    // Pick a real school: county, then name. Only the slot's own cluster is offered.
+    await p.getByRole("button", { name: "Choose school 1, C1" }).click();
+    await p.getByLabel("County", { exact: true }).selectOption("Baringo");
+    assert(!(await p.getByLabel("Sub-county").isDisabled()));
+    await p.getByLabel("School name or KNEC code").fill("kabarnet");
+    await p.getByRole("button", { name: /^Ossen Secondary School/ }).waitFor({ state: "detached" });
+    await p.getByRole("button", { name: /^Kabarnet High School/ }).click();
+    await p.getByText("Baringo Central, Baringo County · Boys · Boarding").waitFor();
     await p.getByLabel("School 1 combination").selectOption("ST1048");
+    await p.getByText("On this school's 2026 list").waitFor();
+    await p.getByRole("button", { name: "Details and combinations" }).click();
+    await p.getByText("combinations listed for this school").waitFor();
+    await p.screenshot({ path: dir + "/school-details.png", fullPage: true });
+    // The same school cannot be chosen twice, and a school that is not listed can still be typed.
+    await p.getByRole("button", { name: "Choose school 2, C1" }).click();
+    assert(await p.getByRole("button", { name: /^Kabarnet High School/ }).isDisabled());
+    await p.screenshot({ path: dir + "/school-picker.png", fullPage: true });
+    await p.getByLabel("School not on the list? Type its name").fill("Demo Senior School");
+    await p.getByRole("button", { name: "Use this name" }).click();
+    await p.getByText("Name typed in. Not checked against the list.").waitFor();
     await p.getByLabel("What our family hopes for").fill("A school close to home.");
     const pdf = p.waitForEvent("download");
     await p.getByRole("button", { name: "Save and download report" }).click();
@@ -176,7 +198,7 @@ const combination = {
     assert.equal(file.suggestedFilename(), "grade-10-selection-report.pdf");
     const bytes = require("node:fs").readFileSync(await file.path(), "latin1");
     assert(bytes.startsWith("%PDF-") && bytes.match(/\/Type \/Page\b/g).length === 2, "the report is a two-page PDF");
-    assert.equal(last("schools")[0].code, "ST1048");
+    assert.deepEqual(last("schools").map((x) => [x.slot, x.name, x.code, x.school_id]), [[0, "Kabarnet High School", "ST1048", "33517201"], [1, "Demo Senior School", "", undefined]]);
     assert.equal(last("family_hopes"), "A school close to home.");
     assert(s.writes.every((w) => !("student_id" in w.body) && !("user_id" in w.body)));
     await p.reload();
@@ -200,6 +222,11 @@ const combination = {
       path: dir + "/grade9-guide-mobile.png",
       fullPage: true,
     });
+    await p.goto(base + "/student/my-pathway?step=plan");
+    await p.getByRole("button", { name: "Choose school 4, C2" }).click();
+    await p.getByText(/Showing 40 of/).waitFor();
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await p.screenshot({ path: dir + "/school-picker-mobile.png", fullPage: true });
     await s.ctx.close();
     const senior = await context(10),
       q = await senior.ctx.newPage();
@@ -267,7 +294,7 @@ const combination = {
     );
     await admin.ctx.close();
     console.log(
-"PASS: 60-item interest test with no skipping, results, careers, shortlist, honest failed save, school plan, two-page report, self-only writes, Grade 10 gating, empty catalogue, responsive UI and reviewed admin import.",
+"PASS: 60-item interest test with no skipping, results, careers, shortlist, honest failed save, school search and details, two-page report, self-only writes, Grade 10 gating, empty catalogue, responsive UI and reviewed admin import.",
     );
   } finally {
     await browser.close();

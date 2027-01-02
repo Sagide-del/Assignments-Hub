@@ -4,9 +4,11 @@ import {
   Delete,
   Get,
   Param,
+  NotFoundException,
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
@@ -16,6 +18,7 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { Role } from "../common/enums/role.enum";
 import { AuthenticatedUser } from "../auth/interfaces/authenticated-user.interface";
 import { guideView } from "./guide.engine";
+import { schoolDetail, schoolPlaces, searchSchools } from "./school-directory";
 import { MatcherService } from "./matcher.service";
 import { CareerDecisionBriefService } from "./career-decision-brief.service";
 import {
@@ -25,6 +28,7 @@ import {
   SaveKjseaResultsDto,
   SaveDecisionProfileDto,
   SaveGuideDto,
+  SchoolSearchDto,
 } from "./matcher.dto";
 @Controller("career")
 export class MatcherController {
@@ -64,6 +68,23 @@ export class MatcherController {
   @Roles(Role.STUDENT)
   async saveGuide(@CurrentUser() actor: AuthenticatedUser, @Body() dto: SaveGuideDto) {
     return guideView(await this.matcher.saveGuide(actor, dto));
+  }
+  @Get("schools")
+  @Roles(Role.STUDENT)
+  schools(@Query() query: SchoolSearchDto) {
+    return searchSchools(query);
+  }
+  @Get("schools/places")
+  @Roles(Role.STUDENT)
+  places() {
+    return schoolPlaces();
+  }
+  @Get("schools/:id")
+  @Roles(Role.STUDENT)
+  school(@Param("id") id: string) {
+    const found = schoolDetail(id);
+    if (!found) throw new NotFoundException("That school is not on the list.");
+    return found;
   }
   @Post("recommend-combinations")
   @Roles(Role.STUDENT)
